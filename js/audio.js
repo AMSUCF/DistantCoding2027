@@ -5,16 +5,16 @@
 'use strict';
 
 const Sound = (() => {
-  let ac = null, master = null, muted = false, voice = null, step = 0, nextT = 0, timer = null;
+  let ac = null, master = null, muted = false, level = 2.2, voice = null, step = 0, nextT = 0, timer = null;
   const MOTIF = [64, 67, 69, 72, 71, 67, 69, 64];
   const BASS = [45, 45, 41, 41, 48, 48, 43, 43];
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const VOICES = {
     attract: { bpm: 132, lead: 'square', vol: 0.05, bass: 'triangle', bvol: 0.07, arp: true },
-    parser: { bpm: 80, lead: 'square', vol: 0.04, sparse: true },
+    parser: { bpm: 80, lead: 'square', vol: 0.05, sparse: true },
     lab: { bpm: 98, lead: 'triangle', vol: 0.09, bass: 'square', bvol: 0.025 },
     desk: { bpm: 108, lead: 'sine', vol: 0.09, bass: 'triangle', bvol: 0.06, bell: true },
-    battle: { bpm: 150, lead: 'sawtooth', vol: 0.04, bass: 'square', bvol: 0.035, hat: true, arp: true },
+    battle: { bpm: 150, lead: 'sawtooth', vol: 0.055, bass: 'square', bvol: 0.04, hat: true, arp: true },
     map: { bpm: 116, lead: 'triangle', vol: 0.09, bass: 'triangle', bvol: 0.07, arp: true },
     net: null,
     room: { bpm: 66, lead: 'sine', vol: 0.08, bass: 'sine', bvol: 0.06, pad: true }
@@ -80,13 +80,17 @@ const Sound = (() => {
       if (ac) { if (ac.state === 'suspended') { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } return; }
       try {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-        ac = new AC(); master = ac.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ac.destination);
+        ac = new AC(); master = ac.createGain(); master.gain.value = muted ? 0 : level;
+        const limit = ac.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 12; limit.attack.value = 0.003; limit.release.value = 0.2;
+        master.connect(limit); limit.connect(ac.destination);
         timer = setInterval(schedule, 60);
       } catch (e) { ac = null; }
     },
     shell(name) { const v = VOICES[name] || null; if (v !== voice) { voice = v; step = 0; nextT = 0; } },
     fx(name, o) { if (!ac || muted || !FX[name]) return; try { FX[name](ac.currentTime + 0.01, o); } catch (e) { /* sound is never worth a crash */ } },
-    mute(v) { muted = v === undefined ? !muted : v; if (master) master.gain.value = muted ? 0 : 0.9; return muted; },
+    mute(v) { muted = v === undefined ? !muted : v; if (master) master.gain.value = muted ? 0 : level; return muted; },
+    /** Turn the music up or down a step. Returns the level from 0 to 10. */
+    volume(d) { level = Math.max(0, Math.min(4.4, level + d * 0.44)); if (master && !muted) master.gain.value = level; return Math.round(level / 0.44); },
     get muted() { return muted; }, get on() { return !!ac; }
   };
 })();
