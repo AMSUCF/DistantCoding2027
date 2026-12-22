@@ -339,7 +339,7 @@ const Cups = {
     Tx(c, 'WHERE IS THE EXPERTISE HIDING NOW?', 160, 47, { f: 'ps', size: 6, align: 'center', c: '#ffd866' });
     Tx(c, C.round, 160, 58, { f: 'ps', size: 4.4, align: 'center', c: '#c9bfff' });
     if (shown) {
-      Tx(c, C.word, 160, 121, { f: 'ps', size: 9, align: 'center', c: C.empty ? '#ff7a9a' : '#ffffff', shadow: '#000', sd: 0.8 });
+      Tx(c, C.word, 160, 121, { f: 'ps', size: 9, align: 'center', c: C.gold ? '#ffd866' : C.empty ? '#ff7a9a' : '#ffffff', shadow: '#000', sd: 0.8 });
       if (C.sub) Tx(c, C.sub, 160, 138.5, { f: 'ps', size: 4.4, align: 'center', c: '#c9bfff' });
     }
   }

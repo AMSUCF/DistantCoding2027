@@ -117,10 +117,10 @@ const Parser = {
   init() { return { mode: 'old', lines: [], input: '', typing: null, dead: false }; },
   print(S, s, k) { for (const l of wrap(s, 62)) S.lines.push({ s: l, k: k || 'o' }); if (S.lines.length > 200) S.lines.splice(0, 50); },
   /** Run one command through the real parser and print what it says. */
-  submit(S, text) {
+  submit(S, text, real) {
     text = text.trim(); if (!text) return;
     Parser.print(S, '> ' + text.toUpperCase(), 'i');
-    G.n.typed++;
+    (real ? G.room.extra : G.n).typed++;
     const looksLikeCode = /^(import|from|def|print|for|if|while)\b|[()=;{}]/i.test(text);
     const out = S.mode === 'wake' ? understandWake(S, text) : looksLikeCode ? runCode(S, text) : understandOld(S, text);
     const bad = S.mode !== 'wake' && (out[0].startsWith("I don't know") || S.dead);
@@ -137,7 +137,7 @@ const Parser = {
   settle(S) { if (!S.typing) return; const text = S.typing.text; S.typing = null; S.input = ''; Parser.submit(S, text); },
   key(S, e) {
     if (S.typing) return false;
-    if (e.key === 'Enter' && S.input) { const v = S.input; S.input = ''; Parser.submit(S, v); return true; }
+    if (e.key === 'Enter' && S.input) { const v = S.input; S.input = ''; Parser.submit(S, v, true); return true; }
     if (e.key === 'Backspace' && S.input) { S.input = S.input.slice(0, -1); return true; }
     if (e.key === ' ' && S.input) { S.input += ' '; return true; }
     if (e.key.length === 1 && e.key !== ' ' && !e.shiftKey && S.input.length < 58) { S.input += e.key; sfx('key'); return true; }
@@ -214,7 +214,7 @@ const Lab = {
     sfx(S.msg.startsWith("That doesn't") ? 'error' : 'ok');
   },
   pick(S, name, x) {
-    G.n.clicked++;
+    G.room.extra.clicked++;
     if (x !== undefined) S.hero.tx = clamp(x, 24, 296);
     if (!S.verb) { S.verb = 'LOOK AT'; }
     if (S.verb === 'USE' && !S.a && LAB_INV.includes(name) && name === 'GRANT APPLICATION') { S.a = name; S.sentence = 'USE ' + name + ' WITH'; return; }
@@ -223,7 +223,7 @@ const Lab = {
   click(S, x, y) {
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
       if (x >= 8 + c * 62 && x < 68 + c * 62 && y >= 146 + r * 10 && y < 156 + r * 10) {
-        S.verb = LAB_VERBS[r][c]; S.a = null; S.sentence = S.verb; S.msg = ''; G.n.clicked++; sfx('click'); return true;
+        S.verb = LAB_VERBS[r][c]; S.a = null; S.sentence = S.verb; S.msg = ''; G.room.extra.clicked++; sfx('click'); return true;
       }
     }
     for (let k = 0; k < 5; k++) if (x >= 198 + k * 24 && x < 220 + k * 24 && y >= 146 && y < 174) { Lab.pick(S, LAB_INV[k]); return true; }
@@ -309,13 +309,13 @@ const Desk = {
     S.spin = 1.3; sfx('reel');
   },
   /** One lap of the human clipboard: code over, error back. */
-  lap(S) {
+  lap(S, real) {
     if (G.instant) { S.laps++; G.n.pasted += 2; return; }
-    if (!S.carry) S.carry = { p: 0, dir: 1 };
+    if (!S.carry) S.carry = { p: 0, dir: 1, real: !!real };
   },
   click(S, x, y) {
     if (x >= 194 && x < 312 && y >= 116 && y < 146) { Desk.pull(S); return true; }
-    if (x >= 194 && x < 312 && y >= 34 && y < 114) { Desk.lap(S); return true; }
+    if (x >= 194 && x < 312 && y >= 34 && y < 114) { Desk.lap(S, true); return true; }
     return false;
   },
   update(S, dt) {
@@ -325,14 +325,14 @@ const Desk = {
     if (c) {
       c.p += dt * 0.75;
       if (c.p >= 1) {
-        G.n.pasted++;
-        if (c.dir === 1) { S.err = 1.2; sfx('error'); S.carry = { p: 0, dir: -1 }; } else { S.laps++; S.carry = null; sfx('click'); }
+        (c.real ? G.room.extra : G.n).pasted++;
+        if (c.dir === 1) { S.err = 1.2; sfx('error'); S.carry = { p: 0, dir: -1, real: c.real }; } else { S.laps++; S.carry = null; sfx('click'); }
       }
     }
   },
   settle(S) {
     if (S.spin > 0) { S.spin = 0; S.reels = S.land; }
-    if (S.carry) { G.n.pasted += S.carry.dir === 1 ? 2 : 1; S.laps++; S.carry = null; }
+    if (S.carry) { (S.carry.real ? G.room.extra : G.n).pasted += S.carry.dir === 1 ? 2 : 1; S.laps++; S.carry = null; }
   },
   paint(g, S, t) {
     R(g, 0, 0, BW, BH, '#0f7a7a');

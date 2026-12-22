@@ -18,7 +18,9 @@ const SND = ['parser', 'lab', 'desk', 'battle', 'map', 'net', 'room'];
 const G = {
   t: 0, instant: false, still: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   s: {}, n: { typed: 0, clicked: 0, pasted: 0 }, fx: {}, cups: null, input: null, issues: [],
-  room: { hands0: null, quest: 0, votes: {}, clockStart: null },
+  room: { hands0: null, quest: 0, votes: {}, clockStart: null, extra: { typed: 0, clicked: 0, pasted: 0 } },
+  /** Scripted actions plus whatever the room really did. */
+  did(k) { return G.n[k] + ((G.room.extra && G.room.extra[k]) || 0); },
   cam: { mode: 'attract', z: 0, from: 0, to: 0, t: 0, dur: 0, diving: false },
   clock: { started: false, text: '15:00', left: TALK },
   startClock() { if (!G.instant || !G.room.clockStart) { G.room.clockStart = Date.now(); save(); } }
@@ -27,7 +29,7 @@ const G = {
 const issue = (where, e) => { const m = where + ': ' + (e && e.message || e); if (!G.issues.includes(m)) { G.issues.push(m); console.error('[shell game] ' + m, e); } };
 const safe = (where, fn) => { try { return fn(); } catch (e) { issue(where, e); } };
 function save() { try { localStorage.setItem('shellgame.room', JSON.stringify(G.room)); } catch (e) { /* private mode */ } }
-function load() { try { const r = JSON.parse(localStorage.getItem('shellgame.room') || 'null'); if (r && r.votes) G.room = Object.assign(G.room, r); } catch (e) { /* ignore */ } }
+function load() { try { const r = JSON.parse(localStorage.getItem('shellgame.room') || 'null'); if (r && r.votes) G.room = Object.assign(G.room, r); } catch (e) { /* ignore */ } if (!G.room.extra) G.room.extra = { typed: 0, clicked: 0, pasted: 0 }; }
 
 /* ---------------- the quest: a real agent working during the talk ---------------- */
 const Quest = {
@@ -35,7 +37,8 @@ const Quest = {
   poll() {
     if (Quest.forced || location.protocol === 'file:') { Quest.live = false; return; }
     fetch('quest/status.json?' + Date.now()).then(r => (r.ok ? r.json() : Promise.reject())).then(j => {
-      Quest.live = !!(j && j.live); Quest.commits = (j && j.commits) || []; Quest.url = (j && j.url) || null;
+      // LIVE only while the watcher is still writing: a stale file must never be shown as live.
+      Quest.live = !!(j && j.live && j.updated && Date.now() - Date.parse(j.updated) < 15000); Quest.commits = (j && j.commits) || []; Quest.url = (j && j.url) || null;
     }).catch(() => { Quest.live = false; });
   },
   /** The rehearsed build for the quest the room chose. */
@@ -112,7 +115,7 @@ function moveCam(to, ms, instant) {
 }
 
 /* ---------------- the director ---------------- */
-let idx = -1, autoTimer = null, cupTimer = null;
+let idx = -1, autoTimer = null, cupTimer = null, volTimer = null;
 const val = (v) => (typeof v === 'function' ? safe('script', v) : v);
 const levelOf = (b) => (b.sh === 'attract' ? -1 : b.sh);
 
@@ -135,7 +138,7 @@ function runBeat(i, instant) {
   }
   Sound.shell(lv < 0 ? 'attract' : (b.snd || SND[lv]));
   G.cups = b.cups ? Object.assign({ t0: G.t }, b.cups) : null;
-  if (b.cups && !instant) cupTimer = setTimeout(() => sfx(b.cups.empty ? 'empty' : 'cup'), 1900);
+  if (b.cups && !instant) cupTimer = setTimeout(() => sfx(b.cups.empty && !b.cups.gold ? 'empty' : 'cup'), 1900);
   G.input = b.input || null;
   showCaption(b); showCard(b); hud(true);
   try { history.replaceState(null, '', '#' + i); } catch (e) { /* file:// */ }
@@ -180,13 +183,13 @@ const CARD = {
   photo: (c) => { const v = G.room.votes[c.key]; return `<div class="photo"><img src="${c.src}" alt="${esc(c.alt)}"><div><h2>WHICH IS IT?</h2><ol class="opts">${c.opts.map((o, i) => `<li class="${v === i + 1 ? 'on' : ''}"><b>${i + 1}</b><span>${o}</span></li>`).join('')}</ol><p class="keys">PRESS 1, 2 OR 3</p></div></div>`; },
   board: () => {
     const t = tally(), bf = G.room.votes.butterfly, row = (k, v) => `<li><span>${k}</span><b>${v}</b></li>`;
-    return `<h2>WHAT THIS ROOM DID</h2><ul class="score">${row('HANDS AT MINUTE ZERO', G.room.hands0 == null ? '\u2014' : G.room.hands0)}${row('COMMANDS TYPED', G.n.typed)}${row('THINGS CLICKED', G.n.clicked)}${row('PASTES', G.n.pasted)}${row('APPROVED', t.approved)}${row('READ FIRST', t.read)}${row('REFUSED', t.refused)}${row('LET THE DEFAULT RUN', t.none)}${row('ON THE BUTTERFLY', ['NO ANSWER', 'GUESSED', 'GUESSED', 'WOULD CHECK'][bf || 0])}</ul>
+    return `<h2>WHAT THIS ROOM DID</h2><ul class="score">${row('HANDS AT MINUTE ZERO', G.room.hands0 == null ? '\u2014' : G.room.hands0)}${row('COMMANDS TYPED', G.did('typed'))}${row('THINGS CLICKED', G.did('clicked'))}${row('PASTES', G.did('pasted'))}${row('APPROVED', t.approved)}${row('READ FIRST', t.read)}${row('REFUSED', t.refused)}${row('LET THE DEFAULT RUN', t.none)}<li class="wide"><span>THE ROOM SAID THE BUTTERFLY IS</span><b>${['NO ANSWER', 'A CABBAGE WHITE', 'A GREAT SOUTHERN WHITE', 'WORTH CHECKING'][bf || 0]}</b></li></ul>
       <blockquote class="sm">\u201cwhat did you actually review before merging, and what shipped without your eyes on it?\u201d</blockquote><cite>Salter, \u201cTeaching AI\u201d</cite>`;
   },
   credits: () => {
     const m = typeof META !== 'undefined' ? META : { commits: [], total: { files: 0, lines: 0 } };
     return `<h2>CREDITS</h2><div class="roll"><div><p><b>SHELL GAME</b><br>Distant Coding II</p><p>Anastasia Salter &amp; John Murray</p>
-      <p>${m.total.lines} lines in ${m.total.files} files.<br>Written by an AI coding agent, directed by the presenters.<br>No art assets. No libraries. No audio files.</p><p><b>THE COMMIT LOG</b></p>
+      <p>${m.total.lines} lines in ${m.total.files} files.<br>Code written by Claude Code, a commercial coding agent from Anthropic,<br>directed by the presenters.<br>No art assets. No libraries. No audio files.</p><p><b>THE COMMIT LOG</b></p>
       ${m.commits.map(c => `<p class="commit"><i>${esc(c.date)}</i> ${esc(c.msg)}</p>`).join('')}
       <p><b>WITH THANKS</b><br>Lai-Tze Fan \u00b7 the DHSI 2026 cohort \u00b7 the Humanities and AI seminar</p><p><b>FONTS</b><br>Press Start 2P, VT323, Silkscreen (SIL Open Font License)</p><p>INSERT PROMPT</p></div></div>`;
   },
@@ -223,7 +226,7 @@ function hud(force) {
   $('time').textContent = G.clock.text; $('time').classList.toggle('over', left < 0); $('time').classList.toggle('warn', left >= 0 && left < 120);
   $('gauge-mark').style.top = (6 - (cam.mode === 'attract' ? 0 : cam.z)) * 15 + 2 + '%';
   const maxLost = BEATS.slice(0, idx + 1).reduce((m, x) => (x.lost ? Math.max(m, levelOf(x)) : m), 0);
-  const key = [idx, G.n.typed, G.n.clicked, G.n.pasted, t.approved, t.read, t.refused, Quest.count(), Quest.live, Math.round(cam.z * 4), Sound.muted, G.fx.toast, G.fx.broadcast].join('|');
+  const key = [idx, G.did('typed'), G.did('clicked'), G.did('pasted'), t.approved, t.read, t.refused, Quest.count(), Quest.live, Math.round(cam.z * 4), Sound.muted, G.fx.toast, G.fx.broadcast, G.fx.vol].join('|');
   if (key === lastHud && !force) return; lastHud = key;
   // In the Net no verb is lit: the five old ones are behind us and READ has not been earned yet.
   const verb = lv < 0 ? -1 : (b.verb !== undefined ? b.verb : lv <= 4 ? lv : 5), lit = !(lv === 5 && b.verb === undefined);
@@ -232,7 +235,7 @@ function hud(force) {
   $('shell-name').textContent = lv < 0 ? 'INSERT PROMPT' : 'SHELL ' + (lv + 1) + ' \u00b7 ' + SHELLS[lv].name;
   document.body.dataset.shell = lv < 0 ? 'attract' : SHELLS[lv].id;
   const set = (id, v) => { $(id).textContent = v; };
-  set('n-typed', G.n.typed); set('n-clicked', G.n.clicked); set('n-pasted', G.n.pasted); set('n-approved', t.approved); set('n-read', t.read); set('n-refused', t.refused);
+  set('n-typed', G.did('typed')); set('n-clicked', G.did('clicked')); set('n-pasted', G.did('pasted')); set('n-approved', t.approved); set('n-read', t.read); set('n-refused', t.refused);
   $('stamp').textContent = b.lost ? 'NOW OUT OF SIGHT: ' + b.lost : ''; $('stamp').classList.toggle('hidden', !b.lost);
   $('toast').textContent = G.fx.toast || ''; $('toast').classList.toggle('hidden', !G.fx.toast);
   $('broadcast').classList.toggle('hidden', !G.fx.broadcast);
@@ -240,7 +243,7 @@ function hud(force) {
   $('quest-mode').textContent = Quest.live ? 'LIVE' : 'REPLAY'; $('quest-mode').className = Quest.live ? 'live' : 'replay';
   $('quest-n').textContent = Quest.count() + ' COMMITS';
   drawGhost(Quest.count());
-  $('mute').textContent = Sound.muted ? 'SOUND OFF' : '';
+  $('mute').textContent = Sound.muted ? 'SOUND OFF' : (G.fx.vol || '');
   if (document.body.classList.contains('debug')) $('debug').textContent = `beat ${idx}/${BEATS.length - 1} ${b.id} · z ${cam.z.toFixed(2)} · ${G.issues.length ? '⚠ ' + G.issues.join(' | ') : 'ok'}`;
 }
 /** The quest's ghost in the corner. Its shell fills in, one piece for each commit. */
@@ -279,7 +282,7 @@ function onKey(e) {
     else if (c === 'f') safe('full screen', () => { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); });
     else if (c === 'd') document.body.classList.toggle('debug'); else if (c === 'b') $('blackout').classList.add('on');
     else if (c === 'q') { Quest.forced = !Quest.forced; Quest.poll(); }
-    else if (c === 'r' && e.shiftKey) { G.room = { hands0: null, quest: 0, votes: {}, clockStart: null }; save(); goto(0, true); }
+    else if (c === 'r' && e.shiftKey) { G.room = { hands0: null, quest: 0, votes: {}, clockStart: null, extra: { typed: 0, clicked: 0, pasted: 0 } }; save(); goto(0, true); }
     hud(true); return;
   }
   const inp = G.input;
@@ -292,12 +295,13 @@ function onKey(e) {
     if (inp.key === 'quest') G.room.quest = +k; else G.room.votes[inp.key] = +k;
     save(); showCard(b); hud(true); sfx('vote'); e.preventDefault(); return;
   }
+  if (k === '[' || k === ']') { G.fx.vol = 'VOLUME ' + Sound.volume(k === ']' ? 1 : -1); clearTimeout(volTimer); volTimer = setTimeout(() => { G.fx.vol = ''; hud(true); }, 1200); hud(true); e.preventDefault(); return; }
   if (k === '.' && !(atParser && G.s[0].input)) { $('blackout').classList.add('on'); e.preventDefault(); return; }
   if (k === 'ArrowRight' || k === 'PageDown') { e.preventDefault(); next(); return; }
   if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); prev(); return; }
   if (k === 'Home') { e.preventDefault(); goto(0, true); return; }
   if (k === 'End') { e.preventDefault(); goto(BEATS.length - 1, true); return; }
-  if (atParser && G.cam.dur === 0 && safe('parser.key', () => Parser.key(G.s[0], e))) { e.preventDefault(); hud(); return; }
+  if (atParser && G.cam.dur === 0 && safe('parser.key', () => Parser.key(G.s[0], e))) { e.preventDefault(); if (k === 'Enter') save(); hud(); return; }
   if (k === ' ' || k === 'Enter') { e.preventDefault(); next(); return; }
   if (idx === 0 && k.length === 1) next();
 }
@@ -307,7 +311,7 @@ function onClick(e) {
   const cam = G.cam; if (idx === 0) { next(); return; }
   if (cam.mode !== 'shells' || cam.dur > 0 || G.cups) return;
   const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * BW, y = (e.clientY - r.top) / r.height * BH, k = Math.round(cam.z), sh = SHELLS[k];
-  if (sh.click && safe(sh.id + '.click', () => sh.click(G.s[k], x, y))) hud();
+  if (sh.click && safe(sh.id + '.click', () => sh.click(G.s[k], x, y))) { save(); hud(); }
 }
 
 /* ---------------- the loop ---------------- */
@@ -338,7 +342,7 @@ function boot() {
   Quest.poll(); setInterval(Quest.poll, 5000); setInterval(tellPresenter, 1000);
   const h = parseInt(location.hash.slice(1), 10), hot = window.claude && window.claude.hot;
   let started = false;
-  const start = (d) => { if (started) return; started = true; if (d && d.room && d.room.votes) G.room = Object.assign(G.room, d.room); goto(d && typeof d.i === 'number' ? d.i : isNaN(h) ? 0 : h, true); };
+  const start = (d) => { if (started) return; started = true; if (d && d.room && d.room.votes) G.room = Object.assign(G.room, d.room); if (!G.room.extra) G.room.extra = { typed: 0, clicked: 0, pasted: 0 }; goto(d && typeof d.i === 'number' ? d.i : isNaN(h) ? 0 : h, true); };
   if (hot && hot.ready) { safe('resume', () => hot.ready(start)); setTimeout(() => start({}), 1500); } else start((hot && hot.data) || {});
   if (hot && hot.snapshot) safe('snapshot', () => hot.snapshot(() => ({ room: G.room, i: idx })));
   window.addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (!isNaN(n) && n !== idx) goto(n, true); });
