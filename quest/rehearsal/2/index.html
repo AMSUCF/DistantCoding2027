@@ -114,7 +114,7 @@
   /* ---------- finding aid: controls ---------- */
   .controls {
     display: grid; gap: .5rem .75rem; align-items: end;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.35fr) auto;
     margin: .6rem 0 .4rem;
   }
   .controls label { display: block; font-size: .875rem; font-style: italic; color: var(--muted); }
@@ -341,7 +341,7 @@
       (<!--[shortest_words]-->6<!--[/shortest_words]--> words).</p>
 
     <form class="controls" id="controls" onsubmit="return false">
-      <div class="wide"><label for="q">Search</label><input type="search" id="q" autocomplete="off" placeholder="e.g. Whitby, telegram, Renfield"></div>
+      <div class="wide"><label for="q">Search</label><input type="search" id="q" autocomplete="off" placeholder="e.g. Renfield"></div>
       <div><label for="f-type">Type</label><select id="f-type"><option value="">All types</option></select></div>
       <div><label for="f-author">Hand</label><select id="f-author"><option value="">All hands</option></select></div>
       <div><label for="f-sort">Sort by</label><select id="f-sort">
