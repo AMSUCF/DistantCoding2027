@@ -1,0 +1,13 @@
+{
+  "title": "WHO GETS AN EPIGRAPH",
+  "steps": [
+    "Read the brief",
+    "Read all 86 chapter openings by eye",
+    "Strip Gutenberg header, footer, contents",
+    "Parse epigraph blocks and attributions",
+    "Fix prose rule that misread 3 chapters",
+    "Group names, count, guess form, language",
+    "Build one-file page with chart and list",
+    "Test at 700x400, 390x800; spot-check 22"
+  ]
+}

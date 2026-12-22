@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every Door in Jane Eyre</title>
+<style>
+  :root {
+    --paper: #f6f1e4;
+    --ink: #1a1626;
+    --accent: #8a3a3a;
+    --muted: #544e5e;
+    --rule: #d6ccb4;
+    --wash: #ede6d3;
+    --serif: Georgia, "Iowan Old Style", serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 17px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+  .wrap { max-width: 62rem; margin: 0 auto; padding: 0 clamp(14px, 3.2vw, 30px); }
+  cite { font-style: italic; }
+  h1, h2 { font-weight: normal; margin: 0; }
+  p { margin: 0 0 .8rem; }
+  .skip {
+    position: absolute; left: -999px; top: 0;
+    background: var(--ink); color: var(--paper); padding: .4rem .8rem;
+  }
+  .skip:focus { left: 0; z-index: 10; }
+  .vh {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+
+  /* ---------- First screen ---------- */
+  .top { padding-top: .55rem; padding-bottom: .9rem; border-bottom: 1px solid var(--ink); }
+  .status {
+    margin: 0 0 .45rem;
+    padding: .15rem 0 .15rem .6rem;
+    border-left: 4px solid var(--accent);
+    font-style: italic;
+    font-size: .95rem;
+    line-height: 1.3;
+  }
+  .titleline { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .9rem; }
+  h1 {
+    font-size: clamp(1.2rem, 3.6vw, 1.5rem);
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+  h1 cite { font-style: normal; }
+  .kicker { margin: 0; color: var(--muted); font-style: italic; font-size: .95rem; }
+  .hero {
+    display: flex; align-items: center; column-gap: clamp(.7rem, 2.5vw, 1.3rem);
+    margin: .1rem 0 .35rem;
+  }
+  .hero-n {
+    font-size: clamp(4.4rem, 14.5vw, 6.2rem);
+    line-height: .95;
+    color: var(--accent);
+    font-variant-numeric: lining-nums;
+  }
+  .hero-t { font-size: clamp(1.25rem, 3.7vw, 1.75rem); line-height: 1.2; }
+  .split-intro { margin: 0 0 .25rem; color: var(--muted); font-size: .95rem; }
+  .split {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem;
+  }
+  .split li {
+    border-top: 4px solid var(--accent);
+    background: var(--wash);
+    padding: .2rem .55rem .35rem;
+    display: flex; flex-direction: column;
+  }
+  .split li.none { border-top-color: var(--muted); grid-column: 1 / -1; }
+  .split .num { font-size: clamp(2.2rem, 6.6vw, 2.9rem); line-height: 1.05; font-variant-numeric: lining-nums; }
+  .split .lab { font-size: clamp(1rem, 2.6vw, 1.1rem); line-height: 1.2; }
+  .sum-note { margin: .4rem 0 .15rem; font-size: .92rem; color: var(--muted); }
+  .source { margin: 0; font-size: .92rem; }
+  @media (min-width: 560px) {
+    .split { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .split li.none { grid-column: auto; }
+  }
+
+  /* ---------- Sections ---------- */
+  section { padding: 1.3rem 0 1.1rem; border-bottom: 1px solid var(--rule); scroll-margin-top: .5rem; }
+  h2 { font-size: 1.45rem; line-height: 1.25; margin-bottom: .4rem; }
+  h2.second { margin-top: 1.2rem; }
+  h2:focus { outline: none; }
+  .wide-only { display: none; }
+  .small { font-size: .92rem; color: var(--muted); }
+  details { margin-top: .7rem; }
+  summary { cursor: pointer; color: var(--accent); width: fit-content; }
+  summary:focus-visible, button:focus-visible, select:focus-visible,
+  input[type="search"]:focus-visible, input[type="checkbox"]:focus-visible {
+    outline: 3px solid var(--ink); outline-offset: 2px;
+  }
+
+  /* ---------- Chart ---------- */
+  .chart { margin: .9rem 0 .2rem; }
+  .ytitle { margin: 0 0 .55rem; font-size: .85rem; color: var(--muted); }
+  .plot {
+    position: relative;
+    height: clamp(140px, 30vw, 200px);
+    margin-left: 1.9rem;
+    border-bottom: 1px solid var(--ink);
+  }
+  .gl { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--rule); }
+  .gl span {
+    position: absolute; right: 100%; margin-right: .4rem; top: -.75em;
+    font-size: .85rem; color: var(--muted); line-height: 1.5;
+  }
+  .bars { position: absolute; inset: 0; display: flex; align-items: stretch; }
+  .bar {
+    flex: 1 1 0; min-width: 0; position: relative;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 0 1px; margin: 0; border: 0; background: none;
+    font: inherit; color: inherit; cursor: pointer;
+  }
+  .bar .fill {
+    display: block; width: 100%; max-width: 22px;
+    background: var(--accent); border-radius: 3px 3px 0 0;
+  }
+  .bar:hover .fill, .bar:focus-visible .fill, .bar[aria-pressed="true"] .fill { background: var(--ink); }
+  .bar:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+  .bar .val {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    font-size: .85rem; line-height: 1; padding-bottom: 3px; pointer-events: none;
+  }
+  .bar .tick {
+    position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+    margin-top: 5px; font-size: .85rem; line-height: 1; color: var(--muted); pointer-events: none;
+  }
+  .xtitle { margin: 1.5rem 0 0 1.9rem; text-align: center; font-size: .85rem; color: var(--muted); }
+  .tip {
+    position: absolute; z-index: 2; display: none; pointer-events: none;
+    transform: translate(-50%, -100%);
+    background: var(--ink); color: var(--paper);
+    font-size: .88rem; line-height: 1.2; padding: .25rem .55rem; border-radius: 3px; white-space: nowrap;
+  }
+  table { border-collapse: collapse; margin-top: .5rem; font-variant-numeric: tabular-nums lining-nums; }
+  caption { text-align: left; color: var(--muted); font-size: .92rem; padding-bottom: .3rem; }
+  th, td { padding: .15rem .9rem .15rem 0; text-align: right; border-bottom: 1px solid var(--rule); }
+  th { font-weight: normal; color: var(--muted); font-size: .92rem; vertical-align: bottom; }
+  th:first-child, td:first-child { text-align: left; }
+
+  /* ---------- How this was counted ---------- */
+  .method p { max-width: 46rem; }
+  .cues { margin: .2rem 0 .8rem; max-width: 46rem; }
+  .cues div { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); column-gap: .6rem; padding: .2rem 0; border-top: 1px solid var(--rule); }
+  .cues dt { font-weight: bold; }
+  .cues dd { margin: 0; font-family: var(--mono); font-size: .88rem; line-height: 1.6; }
+  .limits { max-width: 46rem; padding-left: 1.2rem; margin: .2rem 0 .8rem; }
+  .limits li { margin-bottom: .35rem; }
+
+  /* ---------- Concordance controls ---------- */
+  .controls { margin: .6rem 0 .5rem; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0; font-size: .92rem; color: var(--muted); margin-bottom: .25rem; }
+  .cats { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .cats label { position: relative; display: inline-flex; cursor: pointer; }
+  .cats input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .cats span {
+    display: inline-block; padding: .25rem .7rem; border: 1px solid var(--ink); border-radius: 2px;
+    background: var(--paper); line-height: 1.3;
+  }
+  .cats span i { font-style: normal; color: var(--muted); margin-left: .25rem; font-variant-numeric: lining-nums; }
+  .cats input:checked + span { background: var(--ink); color: var(--paper); }
+  .cats input:checked + span i { color: var(--paper); }
+  .cats input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem .9rem; margin-top: .7rem; }
+  .field { display: flex; flex-direction: column; min-width: 0; }
+  .field label { font-size: .92rem; color: var(--muted); }
+  input[type="search"], select, .plain-button {
+    font: inherit; color: var(--ink); background: #fffdf6;
+    border: 1px solid var(--ink); border-radius: 2px; padding: .3rem .5rem; min-height: 2.3rem;
+  }
+  input[type="search"] { width: 14rem; max-width: 100%; }
+  .plain-button { background: var(--paper); cursor: pointer; }
+  .plain-button:hover { background: var(--wash); }
+  .align-toggle { display: none; align-items: center; gap: .4rem; min-height: 2.3rem; cursor: pointer; }
+  .align-toggle input { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); margin: 0; }
+  .count { margin: .7rem 0 .3rem; font-style: italic; }
+  .key { margin: 0 0 .3rem; }
+
+  /* ---------- Concordance lines ---------- */
+  .kwic { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+  .kwic li { padding: .45rem 0 .5rem; border-bottom: 1px solid var(--rule); }
+  .kwic li[hidden] { display: none; }
+  .meta { display: flex; flex-wrap: wrap; column-gap: .7rem; font-size: .88rem; color: var(--muted); line-height: 1.4; }
+  .meta .no { font-variant-numeric: tabular-nums lining-nums; }
+  .meta .tags { color: var(--ink); font-style: italic; }
+  .txt { display: block; font-family: var(--mono); font-size: .88rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .k { background: none; color: var(--accent); font-weight: bold; }
+  .cue { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+  @media (min-width: 620px) {
+    .align-toggle { display: inline-flex; }
+    .wide-only { display: inline; }
+    .kwic.aligned li {
+      display: grid;
+      grid-template-columns: 2.5rem 3.8rem minmax(0, 1fr) minmax(0, 1.15fr) 5.6rem;
+      column-gap: 0;
+      align-items: baseline;
+      padding: .16rem 0;
+    }
+    .kwic.aligned li[hidden] { display: none; }
+    .kwic.aligned .meta, .kwic.aligned .txt { display: contents; }
+    .kwic.aligned .no { grid-column: 1; grid-row: 1; text-align: right; padding-right: .55rem; }
+    .kwic.aligned .ch { grid-column: 2; grid-row: 1; padding-right: .5rem; }
+    .kwic.aligned .tags { grid-column: 5; grid-row: 1; font-size: .88rem; white-space: nowrap; padding-left: .55rem; }
+    .kwic.aligned .no, .kwic.aligned .ch { font-size: .88rem; color: var(--muted); white-space: nowrap; }
+    .kwic.aligned .l {
+      grid-column: 3; grid-row: 1;
+      display: flex; justify-content: flex-end; overflow: hidden; white-space: pre;
+      font-family: var(--mono); font-size: .88rem; line-height: 1.5;
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 1.6rem);
+      mask-image: linear-gradient(to right, transparent 0, #000 1.6rem);
+    }
+    .kwic.aligned .l > span { flex: none; }
+    .kwic.aligned .kr {
+      grid-column: 4; grid-row: 1;
+      overflow: hidden; white-space: pre; text-overflow: ellipsis;
+      font-family: var(--mono); font-size: .88rem; line-height: 1.5;
+    }
+  }
+  .empty { padding: 1rem 0; font-style: italic; }
+  .left-out { list-style: none; padding: 0; margin: .5rem 0 0; }
+  .left-out li { padding: .35rem 0; border-top: 1px solid var(--rule); }
+  .left-out .txt { color: var(--ink); }
+  footer { padding: 1rem 0 2rem; font-size: .92rem; color: var(--muted); }
+  footer code { font-family: var(--mono); font-size: .85rem; overflow-wrap: anywhere; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#concordance">Skip to the concordance</a>
+
+<header class="top">
+  <div class="wrap">
+    <p class="status">Built by an AI agent in rehearsal, 22 December 2026. Not yet checked by a human.</p>
+    <div class="titleline">
+      <h1>Every Door in <cite>Jane Eyre</cite></h1>
+      <p class="kicker">A concordance nobody asked for</p>
+    </div>
+    <p class="hero">
+      <span class="hero-n" data-fill="mentions"></span>
+      <span class="hero-t">mentions of a door<br>in the novel’s <span data-fill="chapters"></span> chapters</span>
+    </p>
+    <p class="split-intro" id="split-intro">Sorted by the words that stand near each one:</p>
+    <ul class="split" aria-labelledby="split-intro">
+      <li><span class="num" data-fill="open"></span><span class="lab">open</span></li>
+      <li><span class="num" data-fill="shut"></span><span class="lab">shut</span></li>
+      <li><span class="num" data-fill="lock"></span><span class="lab">lock or bolt</span></li>
+      <li><span class="num" data-fill="knock"></span><span class="lab">knock or ring</span></li>
+      <li class="none"><span class="num" data-fill="none"></span><span class="lab">none of these</span></li>
+    </ul>
+    <p class="sum-note"><span data-fill="several"></span> mentions carry <span data-fill="several-kind"></span>, so the five figures add up to <span data-fill="sum"></span>, not <span data-fill="mentions"></span>.</p>
+    <p class="source">Source text: Charlotte Brontë, <cite>Jane Eyre</cite>, Project Gutenberg ebook #1260.</p>
+  </div>
+</header>
+
+<noscript><p class="wrap">The counts, the chart and the list on this page are drawn by a short script from data stored in the page itself. They need JavaScript to appear.</p></noscript>
+
+<main class="wrap">
+
+  <section id="chapters" aria-labelledby="h-chapters">
+    <h2 id="h-chapters">Doors per chapter</h2>
+    <p id="chart-summary"></p>
+    <div class="chart">
+      <p class="ytitle" aria-hidden="true">Mentions of a door</p>
+      <div class="plot" id="plot">
+        <div id="grid" aria-hidden="true"></div>
+        <div class="bars" id="bars" role="group" aria-label="Bar chart of door mentions in each chapter. Left and right arrow keys move between chapters. Enter lists the lines from that chapter."></div>
+        <div class="tip" id="tip" aria-hidden="true"></div>
+      </div>
+      <p class="xtitle" aria-hidden="true">Chapter</p>
+    </div>
+    <p class="small">Select a bar to list the lines from that chapter. Chapters are not the same length, so the table gives a rate as well.</p>
+    <details>
+      <summary>The same counts as a table</summary>
+      <table id="chapter-table">
+        <caption>Door mentions in each chapter of <cite>Jane Eyre</cite></caption>
+        <thead><tr><th scope="col">Chapter</th><th scope="col">Mentions</th><th scope="col">Words in chapter</th><th scope="col">Mentions per 10,000 words</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </details>
+  </section>
+
+  <section id="method" class="method" aria-labelledby="h-method">
+    <h2 id="h-method">How this was counted</h2>
+    <p>The text is Project Gutenberg ebook #1260. The Gutenberg header and footer were cut off, and so were the title page, the Preface and the Note to the Third Edition. That leaves chapters I to XXXVIII, <span data-fill="words"></span> words.</p>
+    <p>A mention is any word that contains <em>door</em>: <span id="forms"></span>. Left out: <em>indoor</em>, <em>indoors</em> and <em>outdoor</em> (<span data-fill="left-out-words"></span> times), and <em>doors</em> in the phrase <em>out of doors</em> (<span data-fill="left-out-phrase"></span> times). Gates, wickets, portals and thresholds are not counted. What is counted is the word, not the door: one door named twice counts twice, and a door that is only called “it” is not counted at all.</p>
+    <p>Each mention was then labelled by a rule. If one of the cue words below stands within <span data-fill="window"></span> words either side of the mention, and in the same sentence, the mention gets that label. It can get more than one. The cue words are also looked for inside the mention, so <em>door-bell</em> counts as a ring. The word <em>close</em> is ignored when it means near (<em>close to</em>, <em>close up</em>).</p>
+    <dl class="cues" id="cues"></dl>
+    <p>The labels are a rough rule, not a reading. The rule takes no account of who is acting, of “not”, or of what the verb belongs to. “Lock or bolt” includes unbolting and any mention of a key. The window of <span data-fill="window"></span> words was chosen by trying 4 to 10 on this text, so it is fitted to this novel.</p>
+    <h2 id="h-limits" class="second">What is probably wrong</h2>
+    <ul class="limits">
+      <li>The rule does not understand “not”. “Not even little Adèle had tapped at the door” is labelled as a knock, and a door that Jane only expects to open is labelled as open.</li>
+      <li>The rule picks up verbs that belong to other things. Closed shutters beside a door make the door “shut”.</li>
+      <li>Actions more than <span data-fill="window"></span> words away, or in the next sentence, are missed. So are actions without a cue word, such as “raised the trap-door”.</li>
+      <li>Knocks and openings where the word <em>door</em> is absent are not here at all. “I now drew near and knocked” is one of them.</li>
+      <li>Bookcase, cupboard and carriage doors are counted with house doors, and so is “the doors of the soul’s cell”.</li>
+    </ul>
+    <p class="small">The agent that built this page read all <span data-fill="mentions"></span> lines once and then checked a fixed random sample of 20. In the sample, 18 labels matched its own reading and 2 lines had no label where it would have given one. The file NOTES.md, kept beside this page, lists the specific lines it doubts.</p>
+  </section>
+
+  <section id="concordance" aria-labelledby="h-conc">
+    <h2 id="h-conc" tabindex="-1">The concordance</h2>
+    <p class="small key">Every mention, in the order of the novel, with <span data-fill="context"></span> words either side. <u class="cue">Underlined</u> words are the cue words the rule reacted to.<span class="wide-only"> Untick “Line up on the keyword” to read the lines in full.</span></p>
+    <form class="controls" id="controls" role="search" aria-label="Filter the concordance">
+      <fieldset>
+        <legend>Show mentions labelled</legend>
+        <div class="cats" id="cats"></div>
+      </fieldset>
+      <div class="fields">
+        <div class="field">
+          <label for="q">Search the lines</label>
+          <input type="search" id="q" autocomplete="off" spellcheck="false" placeholder="for example, key">
+        </div>
+        <div class="field">
+          <label for="chsel">Chapter</label>
+          <select id="chsel"></select>
+        </div>
+        <button type="button" class="plain-button" id="reset">Clear filters</button>
+        <label class="align-toggle"><input type="checkbox" id="align" checked> Line up on the keyword</label>
+      </div>
+    </form>
+    <p class="count" id="count" role="status" aria-live="polite"></p>
+    <ol class="kwic aligned" id="kwic"></ol>
+    <p class="empty" id="empty" hidden>No lines match. Clear the filters to see all of them.</p>
+
+    <details>
+      <summary>The <span data-fill="left-out"></span> lines that were left out</summary>
+      <ul class="left-out" id="left-out"></ul>
+    </details>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <p>The counting script is build.py, kept beside this page. Source file SHA-256: <code data-fill="sha"></code></p>
+</footer>
+
+<!-- DATA:START (written by build.py; do not edit by hand) -->
+<script type="application/json" id="door-data">
+{"title":"EVERY DOOR IN JANE EYRE","source":{"name":"Project Gutenberg ebook #1260","sha256":"13414dee2951c3ee731d76d2ffd822016b2479c892162760c5d0eb2aa5fa7631","chapters":38,"words_counted":186160,"front_matter_words_dropped":945},"rules":{"window":8,"context_words":12,"cues":{"open":["open","opens","opened","opening","unclose","unclosed","unclosing","ajar"],"shut":["shut","shuts","shutting","close","closes","closed","closing","slapped","clapped"],"lock":["lock","locks","locked","locking","unlocked","bolt","bolts","bolted","bolting","unbolt","fasten","fastened","fastening","barred","key","keys"],"knock":["knock","knocks","knocked","knocking","knocker","rap","raps","tap","taps","tapped","ring","rang","rung","ringing","bell"]},"excluded_words":["indoor","indoors","outdoor","outdoors"],"excluded_phrase":"out of doors"},"totals":{"mentions":201,"open":66,"shut":33,"lock":24,"knock":15,"none":80,"several":17},"forms":[["door",155],["doors",17],["trap-door",4],["side-door",4],["door-bell",3],["kitchen-door",3],["hall-door",2],["chamber-door",2],["front-door",2],["nursery-door",1],["door-handle",1],["glass-door",1],["coach-door",1],["folding-doors",1],["back-door",1],["library-door",1],["doorstep",1],["door-stones",1]],"chapters":[{"n":1,"roman":"I","count":4,"words":1934},{"n":2,"roman":"II","count":3,"words":2751},{"n":3,"roman":"III","count":3,"words":3202},{"n":4,"roman":"IV","count":8,"words":5819},{"n":5,"roman":"V","count":13,"words":5007},{"n":6,"roman":"VI","count":0,"words":2912},{"n":7,"roman":"VII","count":1,"words":3588},{"n":8,"roman":"VIII","count":1,"words":2995},{"n":9,"roman":"IX","count":8,"words":3253},{"n":10,"roman":"X","count":2,"words":4374},{"n":11,"roman":"XI","count":18,"words":6483},{"n":12,"roman":"XII","count":5,"words":4188},{"n":13,"roman":"XIII","count":5,"words":4037},{"n":14,"roman":"XIV","count":1,"words":4935},{"n":15,"roman":"XV","count":11,"words":5037},{"n":16,"roman":"XVI","count":8,"words":3757},{"n":17,"roman":"XVII","count":8,"words":8109},{"n":18,"roman":"XVIII","count":6,"words":5895},{"n":19,"roman":"XIX","count":0,"words":3795},{"n":20,"roman":"XX","count":18,"words":5837},{"n":21,"roman":"XXI","count":3,"words":8826},{"n":22,"roman":"XXII","count":1,"words":2913},{"n":23,"roman":"XXIII","count":1,"words":3967},{"n":24,"roman":"XXIV","count":2,"words":7179},{"n":25,"roman":"XXV","count":3,"words":5050},{"n":26,"roman":"XXVI","count":7,"words":4286},{"n":27,"roman":"XXVII","count":8,"words":11239},{"n":28,"roman":"XXVIII","count":15,"words":6934},{"n":29,"roman":"XXIX","count":6,"words":4563},{"n":30,"roman":"XXX","count":0,"words":3746},{"n":31,"roman":"XXXI","count":2,"words":3130},{"n":32,"roman":"XXXII","count":3,"words":4609},{"n":33,"roman":"XXXIII","count":6,"words":4835},{"n":34,"roman":"XXXIV","count":6,"words":9324},{"n":35,"roman":"XXXV","count":1,"words":4369},{"n":36,"roman":"XXXVI","count":7,"words":3944},{"n":37,"roman":"XXXVII","count":6,"words":7510},{"n":38,"roman":"XXXVIII","count":1,"words":1828}],"hits":[{"id":1,"ch":1,"l":"I feared nothing but interruption, and that came too soon. The breakfast-room ","k":"door","r":" opened. “Boh! Madam Mope!” cried the voice of John Reed; then he","t":["open"],"cl":[],"cr":[[1,7]]},{"id":2,"ch":1,"l":"vision or conception; but Eliza just put her head in at the ","k":"door","r":", and said at once— “She is in the window-seat, to be sure","t":[],"cl":[],"cr":[]},{"id":3,"ch":1,"l":"or will do in a few years. Go and stand by the ","k":"door","r":", out of the way of the mirror and the windows.” I did","t":[],"cl":[],"cr":[]},{"id":4,"ch":1,"l":"flung, it hit me, and I fell, striking my head against the ","k":"door","r":" and cutting it. The cut bled, the pain was sharp: my terror","t":[],"cl":[],"cr":[]},{"id":5,"ch":2,"l":"come down the chimney and fetch you away.” They went, shutting the ","k":"door","r":", and locking it behind them. The red-room was a square chamber, very","t":["shut","lock"],"cl":[[54,62]],"cr":[[6,13]]},{"id":6,"ch":2,"l":"and room. I was not quite sure whether they had locked the ","k":"door","r":"; and when I dared move, I got up and went to see","t":["lock"],"cl":[[48,54]],"cr":[]},{"id":7,"ch":2,"l":"me; I was oppressed, suffocated: endurance broke down; I rushed to the ","k":"door","r":" and shook the lock in desperate effort. Steps came running along the","t":["lock"],"cl":[],"cr":[[15,19]]},{"id":8,"ch":3,"l":"sat in the chair near my pillow; and as he closed the ","k":"door","r":" after him, all the room darkened and my heart again sank: inexpressible","t":["shut"],"cl":[[43,49]],"cr":[]},{"id":9,"ch":3,"l":"A great black dog behind him”—“Three loud raps on the chamber ","k":"door","r":"”—“A light in the churchyard just over his grave,” &c., &c. At","t":["knock"],"cl":[[42,46]],"cr":[]},{"id":10,"ch":3,"l":"saw sometimes nursing their children or washing their clothes at the cottage ","k":"doors","r":" of the village of Gateshead: no, I was not heroic enough to","t":[],"cl":[],"cr":[]},{"id":11,"ch":4,"l":"refreshments were handed, to the broken hum of conversation as the drawing-room ","k":"door","r":" opened and closed. When tired of this occupation, I would retire from","t":["open","shut"],"cl":[],"cr":[[1,7],[12,18]]},{"id":12,"ch":4,"l":"whom I was interested; it stopped in front of the house, the ","k":"door-bell","r":" rang loudly, the new-comer was admitted. All this being nothing to me","t":["knock"],"cl":[],"cr":[[1,5]]},{"id":13,"ch":4,"l":"Reed was there; but Bessie was already gone, and had closed the ","k":"nursery-door","r":" upon me. I slowly descended. For nearly three months, I had never","t":["shut"],"cl":[[53,59]],"cr":[]},{"id":14,"ch":4,"l":"I now stood in the empty hall; before me was the breakfast-room ","k":"door","r":", and I stopped, intimidated and trembling. What a miserable little poltroon had","t":[],"cl":[],"cr":[]},{"id":15,"ch":4,"l":"me?” I asked inwardly, as with both hands I turned the stiff ","k":"door-handle","r":", which, for a second or two, resisted my efforts. “What should I","t":[],"cl":[],"cr":[]},{"id":16,"ch":4,"l":"in the apartment?—a man or a woman?” The handle turned, the ","k":"door","r":" unclosed, and passing through and curtseying low, I looked up at—a","t":["open"],"cl":[],"cr":[[1,9]]},{"id":17,"ch":4,"l":"with extreme though suppressed irritation. I got up, I went to the ","k":"door","r":"; I came back again; I walked to the window, across the room","t":[],"cl":[],"cr":[]},{"id":18,"ch":4,"l":"me and the page I had usually found fascinating. I opened the ","k":"glass-door","r":" in the breakfast-room: the shrubbery was quite still: the black frost reigned","t":["open"],"cl":[[51,57]],"cr":[]},{"id":19,"ch":5,"l":"as we passed through the hall and went out at the front ","k":"door","r":". The moon was set, and it was very dark; Bessie carried a","t":[],"cl":[],"cr":[]},{"id":20,"ch":5,"l":"which had been carried down the evening before, stood corded at the ","k":"door","r":". It wanted but a few minutes of six, and shortly after that","t":[],"cl":[],"cr":[]},{"id":21,"ch":5,"l":"distant roll of wheels announced the coming coach; I went to the ","k":"door","r":" and watched its lamps approach rapidly through the gloom. “Is she going","t":[],"cl":[],"cr":[]},{"id":22,"ch":5,"l":"he lifted me into the inside. “Ay, ay!” was the answer: the ","k":"door","r":" was slapped to, a voice exclaimed “All right,” and on we drove","t":["shut"],"cl":[],"cr":[[5,12]]},{"id":23,"ch":5,"l":"not long slumbered when the sudden cessation of motion awoke me; the ","k":"coach-door","r":" was open, and a person like a servant was standing at it","t":["open"],"cl":[],"cr":[[5,9]]},{"id":24,"ch":5,"l":"the air; nevertheless, I dimly discerned a wall before me and a ","k":"door","r":" open in it; through this door I passed with my new guide","t":["open"],"cl":[],"cr":[[1,5]]},{"id":25,"ch":5,"l":"a wall before me and a door open in it; through this ","k":"door","r":" I passed with my new guide: she shut and locked it behind","t":["open","shut"],"cl":[[28,32]],"cr":[[33,37]]},{"id":26,"ch":5,"l":"up a broad pebbly path, splashing wet, and were admitted at a ","k":"door","r":"; then the servant led me through a passage into a room with","t":[],"cl":[],"cr":[]},{"id":27,"ch":5,"l":"make out the subject of a picture on the wall, when the ","k":"door","r":" opened, and an individual carrying a light entered; another followed close behind","t":["open"],"cl":[],"cr":[[1,7]]},{"id":28,"ch":5,"l":"Miss Miller signed to me to sit on a bench near the ","k":"door","r":", then walking up to the top of the long room she cried","t":[],"cl":[],"cr":[]},{"id":29,"ch":5,"l":"Miss Miller assumed the fourth vacant chair, which was that nearest the ","k":"door","r":", and around which the smallest of the children were assembled: to this","t":[],"cl":[],"cr":[]},{"id":30,"ch":5,"l":"windows, which gave it a church-like aspect; a stone tablet over the ","k":"door","r":" bore this inscription:— LOWOOD INSTITUTION. This portion was rebuilt A.D. ——, by","t":[],"cl":[],"cr":[]},{"id":31,"ch":5,"l":"Can you tell me what the writing on that stone over the ","k":"door","r":" means? What is Lowood Institution?” “This house where you are come to","t":[],"cl":[],"cr":[]},{"id":32,"ch":7,"l":"the great people sailed in state from the room. Turning at the ","k":"door","r":", my judge said— “Let her stand half-an-hour longer on that stool, and","t":[],"cl":[],"cr":[]},{"id":33,"ch":8,"l":"her go more reluctantly; it was Helen her eye followed to the ","k":"door","r":"; it was for her she a second time breathed a sad sigh","t":[],"cl":[],"cr":[]},{"id":34,"ch":9,"l":"which we knew to be the surgeon’s, was standing at the garden ","k":"door","r":". Mary Ann remarked that she supposed some one must be very ill","t":[],"cl":[],"cr":[]},{"id":35,"ch":9,"l":"amid that chaos. While pondering this new idea, I heard the front ","k":"door","r":" open; Mr. Bates came out, and with him was a nurse. After","t":["open"],"cl":[],"cr":[[1,5]]},{"id":36,"ch":9,"l":"him mount his horse and depart, she was about to close the ","k":"door","r":", but I ran up to her. “How is Helen Burns?” “Very poorly","t":["shut"],"cl":[[49,54]],"cr":[]},{"id":37,"ch":9,"l":"stop out when the dew is falling.” The nurse closed the front ","k":"door","r":"; I went in by the side entrance which led to the schoolroom","t":["shut"],"cl":[[45,51]],"cr":[]},{"id":38,"ch":9,"l":"me when I came near the fever room: and I passed its ","k":"door","r":" quickly, fearful lest the nurse who sat up all night should hear","t":[],"cl":[],"cr":[]},{"id":39,"ch":9,"l":"the house below, and succeeded in opening and shutting, without noise, two ","k":"doors","r":", I reached another flight of steps; these I mounted, and then just","t":["open","shut"],"cl":[[34,41],[46,54]],"cr":[]},{"id":40,"ch":9,"l":"Temple’s room. A light shone through the keyhole and from under the ","k":"door","r":"; a profound stillness pervaded the vicinity. Coming near, I found the door","t":[],"cl":[],"cr":[]},{"id":41,"ch":9,"l":"door; a profound stillness pervaded the vicinity. Coming near, I found the ","k":"door","r":" slightly ajar; probably to admit some fresh air into the close abode","t":["open"],"cl":[],"cr":[[10,14]]},{"id":42,"ch":10,"l":"downstairs without inquiry. I was passing the back-parlour or teachers’ sitting-room, the ","k":"door","r":" of which was half open, to go to the kitchen, when some","t":["open"],"cl":[],"cr":[[19,23]]},{"id":43,"ch":10,"l":"while I was waiting for the coach. We parted finally at the ","k":"door","r":" of the Brocklehurst Arms there: each went her separate way; she set","t":[],"cl":[],"cr":[]},{"id":44,"ch":11,"l":"and hastened into the inn-passage: a man was standing by the open ","k":"door","r":", and in the lamp-lit street I dimly saw a one-horse conveyance. “This","t":["open"],"cl":[[61,65]],"cr":[]},{"id":45,"ch":11,"l":"get there?” “Happen an hour and a half.” He fastened the car ","k":"door","r":", climbed to his own seat outside, and we set off. Our progress","t":["lock"],"cl":[[44,52]],"cr":[]},{"id":46,"ch":11,"l":"bow-window; all the rest were dark. The car stopped at the front ","k":"door","r":"; it was opened by a maid-servant; I alighted and went in. “Will","t":["open"],"cl":[],"cr":[[9,15]]},{"id":47,"ch":11,"l":"the girl; and I followed her across a square hall with high ","k":"doors","r":" all round: she ushered me into a room whose double illumination of","t":[],"cl":[],"cr":[]},{"id":48,"ch":11,"l":"followed her from the room. First she went to see if the ","k":"hall-door","r":" was fastened; having taken the key from the lock, she led the","t":["lock"],"cl":[],"cr":[[5,13],[32,35]]},{"id":49,"ch":11,"l":"and latticed; both it and the long gallery into which the bedroom ","k":"doors","r":" opened looked as if they belonged to a church rather than a","t":["open"],"cl":[],"cr":[[1,7]]},{"id":50,"ch":11,"l":"Fairfax had bidden me a kind good-night, and I had fastened my ","k":"door","r":", gazed leisurely round, and in some measure effaced the eerie impression made","t":["lock"],"cl":[[51,59]],"cr":[]},{"id":51,"ch":11,"l":"to me; but then I was so little accustomed to grandeur. The ","k":"hall-door","r":", which was half of glass, stood open; I stepped over the threshold","t":["open"],"cl":[],"cr":[[33,37]]},{"id":52,"ch":11,"l":"dame like Mrs. Fairfax to inhabit, when that lady appeared at the ","k":"door","r":". “What! out already?” said she. “I see you are an early riser","t":[],"cl":[],"cr":[]},{"id":53,"ch":11,"l":"as the schoolroom. Most of the books were locked up behind glass ","k":"doors","r":"; but there was one bookcase left open containing everything that could be","t":["open","lock"],"cl":[[42,48]],"cr":[[34,38]]},{"id":54,"ch":11,"l":"over now, I suppose,” said she. She was in a room the ","k":"folding-doors","r":" of which stood open: I went in when she addressed me. It","t":["open"],"cl":[],"cr":[[16,20]]},{"id":55,"ch":11,"l":"of those wide and heavy beds: shut in, some of them, with ","k":"doors","r":" of oak; shaded, others, with wrought old English hangings crusted with thick","t":["shut"],"cl":[[30,34]],"cr":[]},{"id":56,"ch":11,"l":"staircase to the attics, and thence by a ladder and through a ","k":"trap-door","r":" to the roof of the hall. I was now on a level","t":[],"cl":[],"cr":[]},{"id":57,"ch":11,"l":"but all was pleasing. When I turned from it and repassed the ","k":"trap-door","r":", I could scarcely see my way down the ladder; the attic seemed","t":[],"cl":[],"cr":[]},{"id":58,"ch":11,"l":"gazing with delight. Mrs. Fairfax stayed behind a moment to fasten the ","k":"trap-door","r":"; I, by dint of groping, found the outlet from the attic, and","t":["lock"],"cl":[[60,66]],"cr":[]},{"id":59,"ch":11,"l":"the far end, and looking, with its two rows of small black ","k":"doors","r":" all shut, like a corridor in some Bluebeard’s castle. While I paced","t":["shut"],"cl":[],"cr":[[5,9]]},{"id":60,"ch":11,"l":"it originated but in one, and I could have pointed out the ","k":"door","r":" whence the accents issued. “Mrs. Fairfax!” I called out: for I now","t":[],"cl":[],"cr":[]},{"id":61,"ch":11,"l":"I was a fool for entertaining a sense even of surprise. The ","k":"door","r":" nearest me opened, and a servant came out,—a woman of between","t":["open"],"cl":[],"cr":[[12,18]]},{"id":62,"ch":12,"l":"made jellies in the storeroom, I climbed the three staircases, raised the ","k":"trap-door","r":" of the attic, and having reached the leads, looked out afar over","t":[],"cl":[],"cr":[]},{"id":63,"ch":12,"l":"paced backwards and forwards on the pavement; the shutters of the glass ","k":"door","r":" were closed; I could not see into the interior; and both my","t":["shut"],"cl":[],"cr":[[6,12]]},{"id":64,"ch":12,"l":"the hall; that sufficed; I turned from moon and stars, opened a ","k":"side-door","r":", and went in. The hall was not dark, nor yet was it","t":["open"],"cl":[[55,61]],"cr":[]},{"id":65,"ch":12,"l":"oak staircase. This ruddy shine issued from the great dining-room, whose two-leaved ","k":"door","r":" stood open, and showed a genial fire in the grate, glancing on","t":["open"],"cl":[],"cr":[[7,11]]},{"id":66,"ch":12,"l":"amongst which I seemed to distinguish the tones of Adèle, when the ","k":"door","r":" closed. I hastened to Mrs. Fairfax’s room; there was a fire there","t":["shut"],"cl":[],"cr":[[1,7]]},{"id":67,"ch":13,"l":"church, it echoed every hour or two to a knock at the ","k":"door","r":", or a clang of the bell; steps, too, often traversed the hall","t":["knock"],"cl":[[41,46]],"cr":[[20,24]]},{"id":68,"ch":13,"l":"teach that day; she could not apply: she kept running to the ","k":"door","r":" and looking over the banisters to see if she could get a","t":[],"cl":[],"cr":[]},{"id":69,"ch":13,"l":"the comparative silence below, and from the cessation of appeals to the ","k":"door-bell","r":", I conjectured that Mr. Rochester was now at liberty. Left alone, I","t":["knock"],"cl":[],"cr":[]},{"id":70,"ch":13,"l":"Go, then, into the library; take a candle with you; leave the ","k":"door","r":" open; sit down to the piano, and play a tune.” I departed","t":["open"],"cl":[],"cr":[[1,5]]},{"id":71,"ch":13,"l":"good-night, now,” said he, making a movement of the hand towards the ","k":"door","r":", in token that he was tired of our company, and wished to","t":[],"cl":[],"cr":[]},{"id":72,"ch":14,"l":"the master, half rising from his seat to look round to the ","k":"door","r":", near which I still stood. “Ah! well, come forward; be seated here","t":[],"cl":[],"cr":[]},{"id":73,"ch":15,"l":"leant upon. The carriage stopped, as I had expected, at the hotel ","k":"door","r":"; my flame (that is the very word for an opera inamorata) alighted","t":[],"cl":[],"cr":[]},{"id":74,"ch":15,"l":"far down in the hall, struck two. Just then it seemed my ","k":"chamber-door","r":" was touched; as if fingers had swept the panels in groping a","t":[],"cl":[],"cr":[]},{"id":75,"ch":15,"l":"at once I remembered that it might be Pilot, who, when the ","k":"kitchen-door","r":" chanced to be left open, not unfrequently found his way up to","t":["open"],"cl":[],"cr":[[20,24]]},{"id":76,"ch":15,"l":"deep—uttered, as it seemed, at the very keyhole of my chamber ","k":"door","r":". The head of my bed was near the door, and I thought","t":[],"cl":[],"cr":[]},{"id":77,"ch":15,"l":"of my chamber door. The head of my bed was near the ","k":"door","r":", and I thought at first the goblin-laugher stood at my bedside—or","t":[],"cl":[],"cr":[]},{"id":78,"ch":15,"l":"Ere long, steps retreated up the gallery towards the third-storey staircase: a ","k":"door","r":" had lately been made to shut in that staircase; I heard it","t":["shut"],"cl":[],"cr":[[25,29]]},{"id":79,"ch":15,"l":"my frock and a shawl; I withdrew the bolt and opened the ","k":"door","r":" with a trembling hand. There was a candle burning just outside, and","t":["open","lock"],"cl":[[37,41],[46,52]],"cr":[]},{"id":80,"ch":15,"l":"aware of a strong smell of burning. Something creaked: it was a ","k":"door","r":" ajar; and that door was Mr. Rochester’s, and the smoke rushed in","t":["open"],"cl":[],"cr":[[1,5]]},{"id":81,"ch":15,"l":"smell of burning. Something creaked: it was a door ajar; and that ","k":"door","r":" was Mr. Rochester’s, and the smoke rushed in a cloud from thence","t":["open"],"cl":[[51,55]],"cr":[]},{"id":82,"ch":15,"l":"light withdraw. He passed up the gallery very softly, unclosed the staircase ","k":"door","r":" with as little noise as possible, shut it after him, and the","t":["open","shut"],"cl":[[54,62]],"cr":[[35,39]]},{"id":83,"ch":15,"l":"forget whether you said you saw anything when you opened your chamber ","k":"door","r":".” “No, sir, only the candlestick on the ground.” “But you heard an","t":["open"],"cl":[[50,56]],"cr":[]},{"id":84,"ch":16,"l":"the room, in going downstairs to dinner, I saw through the open ","k":"door","r":" that all was again restored to complete order; only the bed was","t":["open"],"cl":[[59,63]],"cr":[]},{"id":85,"ch":16,"l":"speaking to him this morning.” “You did not think of opening your ","k":"door","r":" and looking out into the gallery?” she further asked. She appeared to","t":["open"],"cl":[[53,60]],"cr":[]},{"id":86,"ch":16,"l":"be on my guard. “On the contrary,” said I, “I bolted my ","k":"door","r":".” “Then you are not in the habit of bolting your door every","t":["lock"],"cl":[[46,52]],"cr":[]},{"id":87,"ch":16,"l":"my door.” “Then you are not in the habit of bolting your ","k":"door","r":" every night before you get into bed?” “Fiend! she wants to know","t":["lock"],"cl":[[44,51]],"cr":[]},{"id":88,"ch":16,"l":"I always think it best to err on the safe side; a ","k":"door","r":" is soon fastened, and it is as well to have a drawn","t":["lock"],"cl":[],"cr":[[9,17]]},{"id":89,"ch":16,"l":"sometimes I heard Mr. Rochester’s own tread, and I turned to the ","k":"door","r":", expecting it to open and admit him. The door remained shut; darkness","t":["open"],"cl":[],"cr":[[18,22]]},{"id":90,"ch":16,"l":"turned to the door, expecting it to open and admit him. The ","k":"door","r":" remained shut; darkness only came in through the window. Still it was","t":["shut"],"cl":[],"cr":[[10,14]]},{"id":91,"ch":16,"l":"Mrs. Fairfax: what was she like?” “Yes, I saw her. The dining-room ","k":"doors","r":" were thrown open; and, as it was Christmas-time, the servants were allowed","t":["open"],"cl":[],"cr":[[13,17]]},{"id":92,"ch":17,"l":"dark conjectures. This was when I chanced to see the third-storey staircase ","k":"door","r":" (which of late had always been kept locked) open slowly, and give","t":["lock"],"cl":[],"cr":[[37,43]]},{"id":93,"ch":17,"l":"tripping through the gallery, and soft cheerful laughs, and opening and closing ","k":"doors","r":", and, for a time, a hush. “Elles changent de toilettes,” said Adèle","t":["open","shut"],"cl":[[60,67],[72,79]],"cr":[]},{"id":94,"ch":17,"l":"hasty retreat. I had regained the gallery, and was just shutting the ","k":"back-door","r":" behind me, when an accelerated hum warned me that the ladies were","t":["shut"],"cl":[[56,64]],"cr":[]},{"id":95,"ch":17,"l":"I could not proceed to the schoolroom without passing some of their ","k":"doors","r":", and running the risk of being surprised with my cargo of victualage","t":[],"cl":[],"cr":[]},{"id":96,"ch":17,"l":"I had never before received. I found Adèle peeping through the schoolroom ","k":"door","r":", which she held ajar. “What beautiful ladies!” cried she in English. “Oh","t":["open"],"cl":[],"cr":[[17,21]]},{"id":97,"ch":17,"l":"for she declared she could not possibly go to sleep while the ","k":"doors","r":" kept opening and shutting below, and people bustling about. Besides, she added","t":["open","shut"],"cl":[],"cr":[[6,13],[18,26]]},{"id":98,"ch":17,"l":"I then quitted my sheltered corner and made my exit by the ","k":"side-door","r":", which was fortunately near. Thence a narrow passage led into the hall","t":[],"cl":[],"cr":[]},{"id":99,"ch":17,"l":"the mat at the foot of the staircase. I heard the dining-room ","k":"door","r":" unclose; a gentleman came out; rising hastily, I stood face to face","t":["open"],"cl":[],"cr":[[1,8]]},{"id":100,"ch":18,"l":"and moved to another casement. The post-chaise stopped; the driver rang the ","k":"door-bell","r":", and a gentleman alighted attired in travelling garb; but it was not","t":["knock"],"cl":[[67,71]],"cr":[]},{"id":101,"ch":18,"l":"my musings. Mr. Mason, shivering as some one chanced to open the ","k":"door","r":", asked for more coal to be put on the fire, which had","t":["open"],"cl":[[56,60]],"cr":[]},{"id":102,"ch":18,"l":"cry; but she swept past her in stately silence, passed through the ","k":"door","r":" which Colonel Dent held open, and we heard her enter the library","t":["open"],"cl":[],"cr":[[25,29]]},{"id":103,"ch":18,"l":"little frightened. The minutes passed very slowly: fifteen were counted before the ","k":"library-door","r":" again opened. Miss Ingram returned to us through the arch. Would she","t":["open"],"cl":[],"cr":[[7,13]]},{"id":104,"ch":18,"l":"library; and at the end of about twenty minutes they burst the ","k":"door","r":" open, and came running across the hall, as if they were half-scared","t":["open"],"cl":[],"cr":[[1,5]]},{"id":105,"ch":18,"l":"one mass about the trembling trio just returned—and I closed the ","k":"door","r":" quietly behind me. “If you like, miss,” said Sam, “I’ll wait in","t":["shut"],"cl":[[54,60]],"cr":[]},{"id":106,"ch":20,"l":"distinguished through plank and plaster:— “Rochester! Rochester! for God’s sake, come!” A ","k":"chamber-door","r":" opened: some one ran, or rushed, along the gallery. Another step stamped","t":["open"],"cl":[],"cr":[[1,7]]},{"id":107,"ch":20,"l":"The sleepers were all aroused: ejaculations, terrified murmurs sounded in every room; ","k":"door","r":" after door unclosed; one looked out and another looked out; the gallery","t":["open"],"cl":[],"cr":[[12,20]]},{"id":108,"ch":20,"l":"were all aroused: ejaculations, terrified murmurs sounded in every room; door after ","k":"door","r":" unclosed; one looked out and another looked out; the gallery filled. Gentlemen","t":["open"],"cl":[],"cr":[[1,9]]},{"id":109,"ch":20,"l":"shouted in return. “Be composed, all of you: I’m coming.” And the ","k":"door","r":" at the end of the gallery opened, and Mr. Rochester advanced with","t":["open"],"cl":[],"cr":[[27,33]]},{"id":110,"ch":20,"l":"to take off my shoes, a cautious hand tapped low at the ","k":"door","r":". “Am I wanted?” I asked. “Are you up?” asked the voice I","t":["knock"],"cl":[[38,44]],"cr":[]},{"id":111,"ch":20,"l":"held a key in his hand: approaching one of the small, black ","k":"doors","r":", he put it in the lock; he paused, and addressed me again","t":["lock"],"cl":[],"cr":[[19,23]]},{"id":112,"ch":20,"l":"and steady,” was his remark: he turned the key and opened the ","k":"door","r":". I saw a room I remembered to have seen before, the day","t":["open","lock"],"cl":[[43,46],[51,57]],"cr":[]},{"id":113,"ch":20,"l":"tapestry was now looped up in one part, and there was a ","k":"door","r":" apparent, which had then been concealed. This door was open; a light","t":[],"cl":[],"cr":[]},{"id":114,"ch":20,"l":"and there was a door apparent, which had then been concealed. This ","k":"door","r":" was open; a light shone out of the room within: I heard","t":["open"],"cl":[],"cr":[[5,9]]},{"id":115,"ch":20,"l":"heard a low voice address him: he came out and closed the ","k":"door","r":" behind him. “Here, Jane!” he said; and I walked round to the","t":["shut"],"cl":[[47,53]],"cr":[]},{"id":116,"ch":20,"l":"eyes and hands; a murderess hardly separated from me by a single ","k":"door","r":": yes—that was appalling—the rest I could bear; but I shuddered","t":[],"cl":[],"cr":[]},{"id":117,"ch":20,"l":"the hangings of the vast old bed, and quiver strangely over the ","k":"doors","r":" of a great cabinet opposite—whose front, divided into twelve panels, bore","t":[],"cl":[],"cr":[]},{"id":118,"ch":20,"l":"Jane, trip on before us away to the backstairs; unbolt the side-passage ","k":"door","r":", and tell the driver of the post-chaise you will see in the","t":["lock"],"cl":[[48,54]],"cr":[]},{"id":119,"ch":20,"l":"rising; but I found the kitchen still dark and silent. The side-passage ","k":"door","r":" was fastened; I opened it with as little noise as possible: all","t":["open","lock"],"cl":[],"cr":[[5,13],[17,23]]},{"id":120,"ch":20,"l":"and will do it,” was the answer: he shut up the chaise ","k":"door","r":", and the vehicle drove away. “Yet would to God there was an","t":["shut"],"cl":[[36,40]],"cr":[]},{"id":121,"ch":20,"l":"This done, he moved with slow step and abstracted air towards a ","k":"door","r":" in the wall bordering the orchard. I, supposing he had done with","t":[],"cl":[],"cr":[]},{"id":122,"ch":20,"l":"one coming out of the inner room.” “But I had fastened the ","k":"door","r":"—I had the key in my pocket: I should have been a","t":["lock"],"cl":[[46,54]],"cr":[[11,14]]},{"id":123,"ch":20,"l":"fingers! They were warmer last night when I touched them at the ","k":"door","r":" of the mysterious chamber. Jane, when will you watch with me again","t":[],"cl":[],"cr":[]},{"id":124,"ch":21,"l":"Well, Jane?” he said, as he rested his back against the schoolroom ","k":"door","r":", which he had shut. “If you please, sir, I want leave of","t":["shut"],"cl":[],"cr":[[15,19]]},{"id":125,"ch":21,"l":"How long is he going to stand with his back against that ","k":"door","r":"?” I asked myself; “I want to commence my packing.” The dinner-bell rang","t":[],"cl":[],"cr":[]},{"id":126,"ch":21,"l":"reprimand in former days. I hastened before Bessie; I softly opened the ","k":"door","r":": a shaded light stood on the table, for it was now getting","t":["open"],"cl":[[61,67]],"cr":[]},{"id":127,"ch":22,"l":"bourne; and all day long she stayed in her own room, her ","k":"door","r":" bolted within, filling trunks, emptying drawers, burning papers, and holding no communication","t":["lock"],"cl":[],"cr":[[1,7]]},{"id":128,"ch":23,"l":"experienced no fear and little awe. Mr. Rochester came thrice to my ","k":"door","r":" in the course of it, to ask if I was safe and","t":[],"cl":[],"cr":[]},{"id":129,"ch":24,"l":"the tempest of the night; and to feel, through the open glass ","k":"door","r":", the breathing of a fresh and fragrant breeze. Nature must be gladsome","t":["open"],"cl":[[51,55]],"cr":[]},{"id":130,"ch":24,"l":"in my natural and wonted respectful manner, I slipped out by the ","k":"side-door","r":" and got away. The system thus entered on, I pursued during the","t":[],"cl":[],"cr":[]},{"id":131,"ch":25,"l":"had come in. There was a light in the dressing-table, and the ","k":"door","r":" of the closet, where, before going to bed, I had hung my","t":[],"cl":[],"cr":[]},{"id":132,"ch":25,"l":"it saw dawn approaching, for, taking the candle, it retreated to the ","k":"door","r":". Just at my bedside, the figure stopped: the fiery eyes glared upon","t":[],"cl":[],"cr":[]},{"id":133,"ch":25,"l":"I shall be very glad to do so, sir.” “And fasten the ","k":"door","r":" securely on the inside. Wake Sophie when you go upstairs, under pretence","t":["lock"],"cl":[[42,48]],"cr":[]},{"id":134,"ch":26,"l":"mirror: you have not taken one peep.” So I turned at the ","k":"door","r":": I saw a robed and veiled figure, so unlike my usual self","t":[],"cl":[],"cr":[]},{"id":135,"ch":26,"l":"and I doubted not they were going to enter by the side-aisle ","k":"door","r":" and witness the ceremony. By Mr. Rochester they were not observed; he","t":[],"cl":[],"cr":[]},{"id":136,"ch":26,"l":"he left the church: the three gentlemen came after. At the front ","k":"door","r":" of the hall we found the carriage. “Take it back to the","t":[],"cl":[],"cr":[]},{"id":137,"ch":26,"l":"passed up the gallery, proceeded to the third storey: the low, black ","k":"door","r":", opened by Mr. Rochester’s master-key, admitted us to the tapestried room, with","t":["open","lock"],"cl":[],"cr":[[2,8],[28,38]]},{"id":138,"ch":26,"l":"you here.” He lifted the hangings from the wall, uncovering the second ","k":"door","r":": this, too, he opened. In a room without a window, there burnt","t":["open"],"cl":[],"cr":[[16,22]]},{"id":139,"ch":26,"l":"take leave of Mr. Rochester, they made their exit at the hall ","k":"door","r":". The clergyman stayed to exchange a few sentences, either of admonition or","t":[],"cl":[],"cr":[]},{"id":140,"ch":26,"l":"too departed. I heard him go as I stood at the half-open ","k":"door","r":" of my own room, to which I had now withdrawn. The house","t":["open"],"cl":[[47,56]],"cr":[]},{"id":141,"ch":27,"l":"me to come down: not even little Adèle had tapped at the ","k":"door","r":"; not even Mrs. Fairfax had sought me. “Friends always forget those whom","t":["knock"],"cl":[[43,49]],"cr":[]},{"id":142,"ch":27,"l":"was. But I’ll shut up Thornfield Hall: I’ll nail up the front ","k":"door","r":" and board the lower windows: I’ll give Mrs. Poole two hundred a","t":[],"cl":[],"cr":[]},{"id":143,"ch":27,"l":"could not go out of doors. I was in my room; the ","k":"door","r":" was ajar: I could both listen and watch. Adèle claimed your outward","t":["open"],"cl":[],"cr":[[5,9]]},{"id":144,"ch":27,"l":"baffled his fury; I must elude his sorrow: I retired to the ","k":"door","r":". “You are going, Jane?” “I am going, sir.” “You are leaving me","t":[],"cl":[],"cr":[]},{"id":145,"ch":27,"l":"lips. Then came a deep, strong sob. I had already gained the ","k":"door","r":"; but, reader, I walked back—walked back as determinedly as I had","t":[],"cl":[],"cr":[]},{"id":146,"ch":27,"l":"room. “Farewell, kind Mrs. Fairfax!” I whispered, as I glided past her ","k":"door","r":". “Farewell, my darling Adèle!” I said, as I glanced towards the nursery","t":[],"cl":[],"cr":[]},{"id":147,"ch":27,"l":"do, and I did it mechanically. I sought the key of the ","k":"side-door","r":" in the kitchen; I sought, too, a phial of oil and a","t":["lock"],"cl":[[44,47]],"cr":[]},{"id":148,"ch":27,"l":"break down. All this I did without one sound. I opened the ","k":"door","r":", passed out, shut it softly. Dim dawn glimmered in the yard. The","t":["open","shut"],"cl":[[48,54]],"cr":[[14,18]]},{"id":149,"ch":28,"l":"I stopped at it. What business had I to approach the white ","k":"door","r":" or touch the glittering knocker? In what way could it possibly be","t":["knock"],"cl":[],"cr":[[25,32]]},{"id":150,"ch":28,"l":"I drew near and knocked. A mild-looking, cleanly-attired young woman opened the ","k":"door","r":". In such a voice as might be expected from a hopeless heart","t":["open"],"cl":[[69,75]],"cr":[]},{"id":151,"ch":28,"l":"she “was sorry she could give me no information,” and the white ","k":"door","r":" closed, quite gently and civilly: but it shut me out. If she","t":["shut"],"cl":[],"cr":[[1,7],[42,46]]},{"id":152,"ch":28,"l":"strength, I pushed on. I reached the house, and knocked at the ","k":"kitchen-door","r":". An old woman opened: I asked was this the parsonage? “Yes.” “Was","t":["knock"],"cl":[[48,55]],"cr":[]},{"id":153,"ch":28,"l":"subject. A little before dark I passed a farm-house, at the open ","k":"door","r":" of which the farmer was sitting, eating his supper of bread and","t":["open"],"cl":[[60,64]],"cr":[]},{"id":154,"ch":28,"l":"before, I starved; but once did food pass my lips. At the ","k":"door","r":" of a cottage I saw a little girl about to throw a","t":[],"cl":[],"cr":[]},{"id":155,"ch":28,"l":"of me, what would it avail? I should but knock at the ","k":"door","r":" to have it shut in my face.” And I sank down where","t":["shut","knock"],"cl":[[41,46]],"cr":[[12,16]]},{"id":156,"ch":28,"l":"retired to rest? I feared it must be so. In seeking the ","k":"door","r":", I turned an angle: there shot out the friendly gleam again, from","t":[],"cl":[],"cr":[]},{"id":157,"ch":28,"l":"at the fire in the parlour?” The woman rose: she opened a ","k":"door","r":", through which I dimly saw a passage: soon I heard her stir","t":["open"],"cl":[[49,55]],"cr":[]},{"id":158,"ch":28,"l":"to vouchsafe a rest for my wanderings! As I groped out the ","k":"door","r":", and knocked at it hesitatingly, I felt that last idea to be","t":["knock"],"cl":[],"cr":[[6,13]]},{"id":159,"ch":28,"l":"me, and I have no strength to go farther. Don’t shut the ","k":"door","r":":—oh, don’t, for God’s sake!” “I must; the rain is driving in","t":["shut"],"cl":[[48,52]],"cr":[]},{"id":160,"ch":28,"l":"and dogs, and guns.” Here the honest but inflexible servant clapped the ","k":"door","r":" to and bolted it within. This was the climax. A pang of","t":["shut","lock"],"cl":[[60,67]],"cr":[[8,14]]},{"id":161,"ch":28,"l":"was; not another step could I stir. I sank on the wet ","k":"doorstep","r":": I groaned—I wrung my hands—I wept in utter anguish. Oh","t":[],"cl":[],"cr":[]},{"id":162,"ch":28,"l":"from distinguishing. With a loud long knock, the new-comer appealed to the ","k":"door","r":". “Is it you, Mr. St. John?” cried Hannah. “Yes—yes; open quickly","t":["knock"],"cl":[[38,43]],"cr":[]},{"id":163,"ch":28,"l":"I heard one ask. “I cannot tell: I found her at the ","k":"door","r":",” was the reply. “She does look white,” said Hannah. “As white as","t":[],"cl":[],"cr":[]},{"id":164,"ch":29,"l":"her in.” “Yes; she would certainly have been found dead at the ","k":"door","r":" in the morning had she been left out all night. I wonder","t":[],"cl":[],"cr":[]},{"id":165,"ch":29,"l":"though,” I continued, rather severely, “you wished to turn me from the ","k":"door","r":", on a night when you should not have shut out a dog","t":[],"cl":[],"cr":[]},{"id":166,"ch":29,"l":"within the time Hannah had allotted them: they entered by the kitchen ","k":"door","r":". Mr. St. John, when he saw me, merely bowed and passed through","t":[],"cl":[],"cr":[]},{"id":167,"ch":29,"l":"or when Hannah is baking, brewing, washing, or ironing.” She closed the ","k":"door","r":", leaving me solus with Mr. St. John, who sat opposite, a book","t":["shut"],"cl":[[61,67]],"cr":[]},{"id":168,"ch":29,"l":"women of other days decorated the stained walls; a cupboard with glass ","k":"doors","r":" contained some books and an ancient set of china. There was no","t":[],"cl":[],"cr":[]},{"id":169,"ch":29,"l":"that you, Mr. Rivers, forbade me to perish of want at your ","k":"door","r":", and took me under the shelter of your roof. I know all","t":[],"cl":[],"cr":[]},{"id":170,"ch":31,"l":"brought my eventide musings to this point, I rose, went to my ","k":"door","r":", and looked at the sunset of the harvest-day, and at the quiet","t":[],"cl":[],"cr":[]},{"id":171,"ch":31,"l":"my eyes, and leant my head against the stone frame of my ","k":"door","r":"; but soon a slight noise near the wicket which shut in my","t":[],"cl":[],"cr":[]},{"id":172,"ch":32,"l":"the course of her morning ride. She would canter up to the ","k":"door","r":" on her pony, followed by a mounted livery servant. Anything more exquisite","t":[],"cl":[],"cr":[]},{"id":173,"ch":32,"l":"not see it; and when he was looking quite away from the ","k":"door","r":", if she appeared at it, his cheek would glow, and his marble-seeming","t":[],"cl":[],"cr":[]},{"id":174,"ch":32,"l":"the execution of these nice details, when, after one rapid tap, my ","k":"door","r":" unclosed, admitting St. John Rivers. “I am come to see how you","t":["open","knock"],"cl":[[59,62]],"cr":[[1,9]]},{"id":175,"ch":33,"l":"almost impassable. I had closed my shutter, laid a mat to the ","k":"door","r":" to prevent the snow from blowing in under it, trimmed my fire","t":["shut"],"cl":[[25,31]],"cr":[]},{"id":176,"ch":33,"l":"in music. I heard a noise: the wind, I thought, shook the ","k":"door","r":". No; it was St. John Rivers, who, lifting the latch, came in","t":[],"cl":[],"cr":[]},{"id":177,"ch":33,"l":"are!” he answered, removing his cloak and hanging it up against the ","k":"door","r":", towards which he again coolly pushed the mat which his entrance had","t":[],"cl":[],"cr":[]},{"id":178,"ch":33,"l":"I asked him presently if he felt any cold draught from the ","k":"door","r":", which was behind him. “No, no!” he responded shortly and somewhat testily","t":[],"cl":[],"cr":[]},{"id":179,"ch":33,"l":"it.” “Another time.” “No; to-night!—to-night!” and as he turned from the ","k":"door","r":", I placed myself between it and him. He looked rather embarrassed. “You","t":[],"cl":[],"cr":[]},{"id":180,"ch":33,"l":"rest.” Again he was going, but I set my back against the ","k":"door","r":". “Do let me speak,” I said; “let me have one moment to","t":[],"cl":[],"cr":[]},{"id":181,"ch":34,"l":"classes, now numbering sixty girls, file out before me, and locked the ","k":"door","r":", I stood with the key in my hand, exchanging a few words","t":["lock"],"cl":[[60,66]],"cr":[[19,22]]},{"id":182,"ch":34,"l":"make the tour of the house. He just looked in at the ","k":"doors","r":" I opened; and when he had wandered upstairs and downstairs, he said","t":["open"],"cl":[],"cr":[[3,9]]},{"id":183,"ch":34,"l":"They are coming! they are coming!” cried Hannah, throwing open the parlour ","k":"door","r":". At the same moment old Carlo barked joyfully. Out I ran. It","t":["open"],"cl":[[58,62]],"cr":[]},{"id":184,"ch":34,"l":"lit. The vehicle had stopped at the wicket; the driver opened the ","k":"door","r":": first one well-known form, then another, stepped out. In a minute I","t":["open"],"cl":[[55,61]],"cr":[]},{"id":185,"ch":34,"l":"enjoyment, about an hour after tea, a rap was heard at the ","k":"door","r":". Hannah entered with the intimation that “a poor lad was come, at","t":["knock"],"cl":[[38,41]],"cr":[]},{"id":186,"ch":34,"l":"that must be you. Put on your things; go out by the ","k":"kitchen-door","r":": take the road towards the head of Marsh Glen: I will join","t":[],"cl":[],"cr":[]},{"id":187,"ch":35,"l":"cried. “Wait for me! Oh, I will come!” I flew to the ","k":"door","r":" and looked into the passage: it was dark. I ran out into","t":[],"cl":[],"cr":[]},{"id":188,"ch":36,"l":"Meantime, I heard St. John quit his room. He stopped at my ","k":"door","r":": I feared he would knock—no, but a slip of paper was","t":["knock"],"cl":[],"cr":[[20,25]]},{"id":189,"ch":36,"l":"would knock—no, but a slip of paper was passed under the ","k":"door","r":". I took it up. It bore these words— “You left me too","t":[],"cl":[],"cr":[]},{"id":190,"ch":36,"l":"overcast and chilly: rain beat fast on my casement. I heard the ","k":"front-door","r":" open, and St. John pass out. Looking through the window, I saw","t":["open"],"cl":[],"cr":[[1,5]]},{"id":191,"ch":36,"l":"shook the foundations of Paul and Silas’s prison; it had opened the ","k":"doors","r":" of the soul’s cell and loosed its bands—it had wakened it","t":["open"],"cl":[[57,63]],"cr":[]},{"id":192,"ch":36,"l":"lattices, fearing life was astir behind them! No need to listen for ","k":"doors","r":" opening—to fancy steps on the pavement or the gravel-walk! The lawn","t":["open"],"cl":[],"cr":[[1,8]]},{"id":193,"ch":36,"l":"brought my breakfast into the parlour. I requested him to shut the ","k":"door","r":" and sit down: I had some questions to ask him. But when","t":["shut"],"cl":[[58,62]],"cr":[]},{"id":194,"ch":36,"l":"leave England?” “Leave England? Bless you, no! He would not cross the ","k":"door-stones","r":" of the house, except at night, when he walked just like a","t":[],"cl":[],"cr":[]},{"id":195,"ch":37,"l":"gables in its front; the windows were latticed and narrow: the front ","k":"door","r":" was narrow too, one step led up to it. The whole looked","t":[],"cl":[],"cr":[]},{"id":196,"ch":37,"l":"of some kind there was; for I heard a movement—that narrow ","k":"front-door","r":" was unclosing, and some shape was about to issue from the grange","t":["open"],"cl":[],"cr":[[5,14]]},{"id":197,"ch":37,"l":"groped his way back to the house, and, re-entering it, closed the ","k":"door","r":". I now drew near and knocked: John’s wife opened for me. “Mary","t":["shut"],"cl":[[55,61]],"cr":[]},{"id":198,"ch":37,"l":"I took it from her hand: she pointed me out the parlour ","k":"door","r":". The tray shook as I held it; the water spilt from the","t":[],"cl":[],"cr":[]},{"id":199,"ch":37,"l":"glass; my heart struck my ribs loud and fast. Mary opened the ","k":"door","r":" for me, and shut it behind me. This parlour looked gloomy: a","t":["open","shut"],"cl":[[51,57]],"cr":[[13,17]]},{"id":200,"ch":37,"l":"I can build a house of my own close up to your ","k":"door","r":", and you may come and sit in my parlour when you want","t":[],"cl":[],"cr":[]},{"id":201,"ch":38,"l":"Without waiting to hear more, I left the kitchen. In passing the ","k":"door","r":" of that sanctum some time after, I caught the words— “She’ll happen","t":[],"cl":[],"cr":[]}],"excluded":[{"ch":1,"l":"with it clouds so sombre, and a rain so penetrating, that further ","k":"outdoor","r":" exercise was now out of the question. I was glad of it","why":"names a place (inside or outside), not a door"},{"ch":5,"l":"I stood and looked round me: it was an inclement day for ","k":"outdoor","r":" exercise; not positively rainy, but darkened by a drizzling yellow fog; all","why":"names a place (inside or outside), not a door"},{"ch":9,"l":"May shone unclouded over the bold hills and beautiful woodland out of ","k":"doors","r":". Its garden, too, glowed with flowers: hollyhocks had sprung up tall as","why":"the phrase “out of doors” means outside"},{"ch":18,"l":"rain set in for some days, no damp seemed cast over enjoyment: ","k":"indoor","r":" amusements only became more lively and varied, in consequence of the stop","why":"names a place (inside or outside), not a door"},{"ch":18,"l":"became more lively and varied, in consequence of the stop put to ","k":"outdoor","r":" gaiety. I wondered what they were going to do the first evening","why":"names a place (inside or outside), not a door"},{"ch":25,"l":"am feverish: I hear the wind blowing: I will go out of ","k":"doors","r":" and feel it.” It was not only the hurry of preparation that","why":"the phrase “out of doors” means outside"},{"ch":27,"l":"a snowy day, I recollect, and you could not go out of ","k":"doors","r":". I was in my room; the door was ajar: I could both","why":"the phrase “out of doors” means outside"},{"ch":30,"l":"for them—wound round my faculties the same spell that entranced theirs. ","k":"Indoors","r":" we agreed equally well. They were both more accomplished and better read","why":"names a place (inside or outside), not a door"}]}
+</script>
+<!-- DATA:END -->
+
+<script>
+(function () {
+  'use strict';
+
+  // Everything on the page is drawn from the data block that build.py wrote above.
+  var dataNode = document.getElementById('door-data');
+  if (!dataNode) { return; }
+  var D = JSON.parse(dataNode.textContent);
+
+  var NAMES = { open: 'open', shut: 'shut', lock: 'lock or bolt', knock: 'knock or ring' };
+  var SHORT = { open: 'open', shut: 'shut', lock: 'lock', knock: 'knock' };
+  var ORDER = ['open', 'shut', 'lock', 'knock'];
+
+  function byId(id) { return document.getElementById(id); }
+  function make(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text !== undefined && text !== null) { node.textContent = text; }
+    return node;
+  }
+  function number(n) { return n.toLocaleString('en-GB'); }
+  function listOf(items) {
+    if (items.length < 2) { return items.join(''); }
+    return items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
+  }
+
+  // ---------- Numbers in the prose ----------
+  var totals = D.totals;
+  var leftOutWords = D.excluded.filter(function (x) { return x.k.toLowerCase() !== 'doors'; }).length;
+  var fills = {
+    'mentions': number(totals.mentions),
+    'chapters': String(D.source.chapters),
+    'open': String(totals.open), 'shut': String(totals.shut),
+    'lock': String(totals.lock), 'knock': String(totals.knock),
+    'none': String(totals.none), 'several': String(totals.several),
+    'several-kind': D.hits.some(function (h) { return h.t.length > 2; }) ? 'more than one label' : 'two labels',
+    'sum': String(totals.open + totals.shut + totals.lock + totals.knock + totals.none),
+    'words': number(D.source.words_counted),
+    'window': String(D.rules.window),
+    'context': String(D.rules.context_words),
+    'left-out': String(D.excluded.length),
+    'left-out-words': String(leftOutWords),
+    'left-out-phrase': String(D.excluded.length - leftOutWords),
+    'sha': D.source.sha256
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-fill]'), function (node) {
+    var key = node.getAttribute('data-fill');
+    if (Object.prototype.hasOwnProperty.call(fills, key)) { node.textContent = fills[key]; }
+  });
+
+  // The word forms that were counted, with how often each occurs.
+  byId('forms').textContent = D.forms.map(function (pair) {
+    return pair[0] + ' (' + pair[1] + ')';
+  }).join(', ');
+
+  // The cue-word lists, taken from the script's own lists.
+  ORDER.forEach(function (label) {
+    var row = make('div');
+    row.appendChild(make('dt', null, NAMES[label]));
+    row.appendChild(make('dd', null, D.rules.cues[label].join(', ')));
+    byId('cues').appendChild(row);
+  });
+
+  // ---------- Chart ----------
+  var chapters = D.chapters;
+  var maxCount = Math.max.apply(null, chapters.map(function (c) { return c.count; }));
+  var step = 5;
+  var axisTop = Math.max(step, Math.ceil(maxCount / step) * step);
+  var plot = byId('plot'), bars = byId('bars'), grid = byId('grid'), tip = byId('tip');
+
+  for (var g = 0; g <= axisTop; g += step) {
+    var line = make('div', 'gl');
+    line.style.bottom = (g / axisTop * 100) + '%';
+    line.appendChild(make('span', null, String(g)));
+    grid.appendChild(line);
+  }
+
+  var tickAt = {};
+  [1, 5, 10, 15, 20, 25, 30, 35, chapters.length].forEach(function (n) { tickAt[n] = true; });
+  var barNodes = chapters.map(function (c, index) {
+    var bar = make('button', 'bar');
+    bar.type = 'button';
+    bar.tabIndex = index === 0 ? 0 : -1;
+    bar.setAttribute('aria-pressed', 'false');
+    bar.setAttribute('aria-label', 'Chapter ' + c.n + ': ' +
+      (c.count === 0 ? 'no mentions' : c.count + (c.count === 1 ? ' mention' : ' mentions')));
+    var height = c.count / axisTop * 100;
+    var fill = make('span', 'fill');
+    fill.style.height = height + '%';
+    bar.appendChild(fill);
+    if (c.count >= 0.6 * maxCount) {            // label only the tallest bars
+      var value = make('span', 'val', String(c.count));
+      value.style.bottom = height + '%';
+      bar.appendChild(value);
+    }
+    if (tickAt[c.n]) { bar.appendChild(make('span', 'tick', String(c.n))); }
+    bar.addEventListener('click', function () {
+      setChapter(state.ch === c.n ? 0 : c.n);
+      if (state.ch) {
+        byId('concordance').scrollIntoView({ block: 'start' });
+        byId('h-conc').focus({ preventScroll: true });
+      }
+    });
+    bar.addEventListener('mouseenter', function () { showTip(bar, c, height); });
+    bar.addEventListener('focus', function () { showTip(bar, c, height); });
+    bar.addEventListener('mouseleave', hideTip);
+    bar.addEventListener('blur', hideTip);
+    bar.addEventListener('keydown', function (event) {
+      var target = null;
+      if (event.key === 'ArrowRight') { target = barNodes[Math.min(index + 1, barNodes.length - 1)]; }
+      if (event.key === 'ArrowLeft') { target = barNodes[Math.max(index - 1, 0)]; }
+      if (event.key === 'Home') { target = barNodes[0]; }
+      if (event.key === 'End') { target = barNodes[barNodes.length - 1]; }
+      if (target) {
+        event.preventDefault();
+        barNodes.forEach(function (b) { b.tabIndex = -1; });
+        target.tabIndex = 0;
+        target.focus();
+      }
+    });
+    bars.appendChild(bar);
+    return bar;
+  });
+
+  function showTip(bar, c, height) {
+    tip.textContent = 'Chapter ' + c.n + ': ' + c.count + (c.count === 1 ? ' mention' : ' mentions');
+    tip.style.display = 'block';
+    var half = tip.offsetWidth / 2;
+    var centre = bar.offsetLeft + bar.offsetWidth / 2;
+    centre = Math.max(half, Math.min(plot.clientWidth - half, centre));
+    tip.style.left = centre + 'px';
+    tip.style.top = (plot.clientHeight * (1 - height / 100) - 22) + 'px';
+  }
+  function hideTip() { tip.style.display = 'none'; }
+
+  // One plain sentence that says what the chart shows.
+  var most = chapters.filter(function (c) { return c.count === maxCount; }).map(function (c) { return c.n; });
+  var empty = chapters.filter(function (c) { return c.count === 0; }).map(function (c) { return c.n; });
+  var summary = (most.length === 1
+    ? 'Chapter ' + most[0] + ' has the most mentions, ' + maxCount + '.'
+    : 'Chapters ' + listOf(most) + ' have the most mentions, ' + maxCount + ' each.');
+  if (empty.length === 1) { summary += ' Chapter ' + empty[0] + ' has none.'; }
+  if (empty.length > 1) { summary += ' Chapters ' + listOf(empty) + ' have none.'; }
+  byId('chart-summary').textContent = summary;
+
+  var tableBody = byId('chapter-table').tBodies[0];
+  chapters.forEach(function (c) {
+    var row = make('tr');
+    row.appendChild(make('td', null, c.n + ' (' + c.roman + ')'));
+    row.appendChild(make('td', null, String(c.count)));
+    row.appendChild(make('td', null, number(c.words)));
+    row.appendChild(make('td', null, (c.count / c.words * 10000).toFixed(1)));
+    tableBody.appendChild(row);
+  });
+
+  // ---------- Concordance ----------
+  // Put underlines on the cue words. "ranges" are [start, end] positions in the text.
+  function withCues(text, ranges) {
+    var holder = make('span');
+    var at = 0;
+    ranges.forEach(function (range) {
+      if (range[0] > at) { holder.appendChild(document.createTextNode(text.slice(at, range[0]))); }
+      holder.appendChild(make('u', 'cue', text.slice(range[0], range[1])));
+      at = range[1];
+    });
+    if (at < text.length) { holder.appendChild(document.createTextNode(text.slice(at))); }
+    return holder;
+  }
+  function plainQuotes(text) { return text.toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"'); }
+
+  function lineNode(hit, cueLeft, cueRight) {
+    var text = make('span', 'txt');
+    var left = make('span', 'l');
+    left.appendChild(withCues(hit.l, cueLeft));
+    var keywordAndRight = make('span', 'kr');
+    keywordAndRight.appendChild(make('mark', 'k', hit.k));
+    var right = withCues(hit.r, cueRight);
+    right.className = 'r';
+    keywordAndRight.appendChild(right);
+    text.appendChild(left);
+    text.appendChild(keywordAndRight);
+    return text;
+  }
+
+  var list = byId('kwic');
+  var rows = D.hits.map(function (hit) {
+    var item = make('li');
+    var meta = make('span', 'meta');
+    var no = make('span', 'no', String(hit.id));
+    var chapter = make('span', 'ch', 'ch. ' + hit.ch);
+    var tags = make('span', 'tags');
+    if (hit.t.length) {
+      tags.textContent = hit.t.map(function (t) { return SHORT[t]; }).join(', ');
+    } else {
+      tags.appendChild(make('span', 'vh', 'no label'));
+    }
+    meta.appendChild(no); meta.appendChild(chapter); meta.appendChild(tags);
+    item.appendChild(meta);
+    item.appendChild(lineNode(hit, hit.cl, hit.cr));
+    list.appendChild(item);
+    return { node: item, hit: hit, text: plainQuotes(hit.l + hit.k + hit.r) };
+  });
+
+  // The lines that were left out, for anyone who wants to disagree.
+  D.excluded.forEach(function (x) {
+    var item = make('li');
+    item.appendChild(make('span', 'meta', 'ch. ' + x.ch + ': ' + x.why));
+    item.appendChild(lineNode(x, [], []));
+    byId('left-out').appendChild(item);
+  });
+
+  // ---------- Filters ----------
+  var state = { cat: 'all', ch: 0, q: '' };
+
+  var cats = [['all', 'All', totals.mentions]];
+  ORDER.forEach(function (label) {
+    cats.push([label, NAMES[label].charAt(0).toUpperCase() + NAMES[label].slice(1), totals[label]]);
+  });
+  cats.push(['none', 'None of these', totals.none]);
+  cats.forEach(function (cat) {
+    var label = make('label');
+    var input = make('input');
+    input.type = 'radio'; input.name = 'cat'; input.value = cat[0];
+    input.checked = cat[0] === 'all';
+    input.addEventListener('change', function () { state.cat = cat[0]; apply(); });
+    var face = make('span', null, cat[1]);
+    face.appendChild(make('i', null, String(cat[2])));
+    label.appendChild(input); label.appendChild(face);
+    byId('cats').appendChild(label);
+  });
+
+  var select = byId('chsel');
+  select.appendChild(new Option('All chapters', '0'));
+  chapters.forEach(function (c) {
+    select.appendChild(new Option('Chapter ' + c.n + ' (' + c.count + ')', String(c.n)));
+  });
+  select.addEventListener('change', function () { setChapter(Number(select.value)); });
+
+  var search = byId('q');
+  search.addEventListener('input', function () { state.q = plainQuotes(search.value.trim()); apply(); });
+  byId('controls').addEventListener('submit', function (event) { event.preventDefault(); });
+
+  byId('reset').addEventListener('click', function () {
+    state.cat = 'all'; state.q = ''; search.value = '';
+    document.querySelector('input[name="cat"][value="all"]').checked = true;
+    setChapter(0);
+  });
+
+  byId('align').addEventListener('change', function () {
+    list.classList.toggle('aligned', byId('align').checked);
+  });
+
+  function setChapter(n) {
+    state.ch = n;
+    select.value = String(n);
+    barNodes.forEach(function (bar, index) {
+      bar.setAttribute('aria-pressed', chapters[index].n === n ? 'true' : 'false');
+    });
+    apply();
+  }
+
+  function apply() {
+    var shown = 0;
+    rows.forEach(function (row) {
+      var hit = row.hit;
+      var keep = (state.cat === 'all') ||
+                 (state.cat === 'none' ? hit.t.length === 0 : hit.t.indexOf(state.cat) !== -1);
+      if (keep && state.ch) { keep = hit.ch === state.ch; }
+      if (keep && state.q) { keep = row.text.indexOf(state.q) !== -1; }
+      row.node.hidden = !keep;
+      if (keep) { shown += 1; }
+    });
+    byId('count').textContent = 'Showing ' + shown + ' of ' + totals.mentions + ' mentions.';
+    byId('empty').hidden = shown !== 0;
+  }
+
+  apply();
+})();
+</script>
+</body>
+</html>

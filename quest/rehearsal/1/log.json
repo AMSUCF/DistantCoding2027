@@ -1,0 +1,13 @@
+{
+  "title": "EVERY DOOR IN JANE EYRE",
+  "steps": [
+    "Read the brief",
+    "Strip Gutenberg header and prefaces",
+    "Read all 209 raw door lines",
+    "Write counting rules in build.py",
+    "Tune cue window by reading changes",
+    "Build page: headline, chart, list",
+    "Test at 700x400 and 390x800",
+    "Spot-check 20 lines, write notes"
+  ]
+}
