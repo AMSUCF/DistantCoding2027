@@ -1,0 +1,13 @@
+{
+  "title": "DRACULA'S PAPERWORK",
+  "steps": [
+    "Read the brief",
+    "Read the text, list its headings",
+    "Strip Gutenberg header, TOC and adverts",
+    "Parse headings and dated openings",
+    "Fix ship's log and chapter-break bugs",
+    "Spot-check 22 documents against text",
+    "Build page: headline, chart, table",
+    "Test at 700x400 and 390x800; fix bars"
+  ]
+}
