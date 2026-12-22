@@ -25,7 +25,8 @@ back down to read one thing closely.
 | A real agent | The room's quest can be built live during the talk (`quest/`). Three rehearsed builds stand behind it, labelled as replays. |
 | It reads itself | In the last shell, `LOOK` lists this repository's real files, `READ CLAUDE.md` prints the real instructions file, and `READ js/shells-a.js` prints the lines of the parser that say "I don't know the word." The credits are the real commit log. |
 
-No framework, no library, no build step, no network. About 2,400 lines.
+No framework, no library, no build step, no network. About 2,500 lines,
+plus the three quest builds.
 
 ## Running the talk
 
@@ -73,36 +74,73 @@ and fails on any error).
 | 12:30 | 1 again | Text adventure, from the other side | READ | | |
 | 14:00 | 7 The Room | Where you are sitting | | | |
 
-The whole script is in `js/script.js`: 80 beats, about 1,580 spoken words
-(roughly eleven minutes of speech, leaving four for the room). Two passages
-are marked `cut: true` and go first if you are behind: the committee joke in
-the Guild, and reading the parser's source at the end.
+The whole script is in `js/script.js`: 82 beats, about 1,760 spoken words.
+That is twelve minutes of speech at an unhurried pace, which leaves three
+for the room's moves, the zooms and the door. It is tight. Rehearse it
+against the clock. Three passages are marked `cut: true` and go first if you
+are behind: the committee joke in the Guild, reading the parser's source at
+the end, and the "be fair to this room" beat in the Toolbox.
 
 ## Written for a skeptical room
 
 The audience is humanities faculty, many of whom distrust AI. The game is
 built around that, not around persuading them otherwise.
 
-- **It starts from agreement.** Shell 3 says the skeptics are right about
-  chatbots, and that if chatbots were the whole story the talk would stop.
-- **REFUSE is a move.** It is on every permission vote and on the scoreboard,
-  and it changes what happens: refuse the upload and the game uses a model on
-  the laptop.
+- **It starts from agreement.** Round three of the cups says prompt
+  engineering was never a skill, "and on that the skeptics in this room were
+  right."
+- **REFUSE is a move.** It is on every permission vote and on the scoreboard.
+  The script does not call refusal costly: "if they get labels, a person
+  writes them. For eight photographs that may be the right call." One line
+  also says you can refuse the whole thing and the talk will not argue.
 - **Every level up names what you can no longer see.** The left-hand gauge
-  keeps the list: the code, whose writing trained it, each step, who did
-  what, the labor, the power and the water.
+  keeps the list: the code, whose writing trained it ("some of it is yours,
+  and nobody asked"), each step, who did what, the labor, the power, the
+  water, the bill.
 - **The talk goes quiet for the costs.** The Net has no music. It carries the
-  accountability rule and the warning about labor from MLA 2026.
+  accountability rule and the workload warning from MLA 2026, framed as a
+  prediction and not as advice.
+- **The cups show what each era's table says**, not where expertise really
+  was. The last round lifts all three: judgment was never under a cup, and
+  "whoever is selling cups this year will tell you otherwise."
+- **It applies its own definition to its own best result.** The agent's
+  butterfly label is "slop until somebody checks it," and checking takes
+  longer than writing it did.
+- **It admits what the presenters do not know:** which butterfly it is, and
+  how a student learns to check without first doing the slow work.
+- **Reading closely is not offered as payment.** "Nothing in this game pays
+  for what is on that list."
 - **It never tells the room what it will be able to do.** The ending shows
   the hands from minute zero and does not ask for them again.
-- **Nothing is revealed that we do not know.** The butterfly has two labels
-  from two runs of the same demo on the same file. Which is right is not
-  established, so the game does not say.
-- **Quotations carry their sources on screen.** Presenters' own lines use
-  "the agent" and "the model". Brand names appear only inside quotations and
-  citations.
-- **The credits are honest.** They are the commit log, the line count, and a
-  statement the presenters must make true: what they did and did not read.
+- **Quotations carry their sources on screen.** The presenters say "the
+  agent" and "the model". The tool is named once, in the credits, with the
+  statement that the list of costs applies to it too.
+
+### An independent skeptical read
+
+Before hand-off, a separate agent with no knowledge of the design was asked
+to read the script as an unconvinced MLA member and report what would lose
+the room. Its findings changed about twenty beats: the cups, both refusal
+branches, the "one of those names is wrong" claim (we only know two runs
+disagreed), "no data center" (true of running a model, not of training it),
+the line that made a model launch the hinge of the story, and the ending.
+A quotation card that turned out to be nobody's sentence was removed.
+
+It also raised things only the two of you can settle:
+
+1. **No labor, environmental or refusal scholarship is quoted.** Of the
+   quotations on screen, most are your own or your co-presenter's from last
+   year. One outside voice in the Net would change how that section lands.
+   None was added, because it has to be a source you have read.
+2. **The terms-of-use card names one company critically**, and that company
+   competes with the one whose tool built this game. Cut it, balance it, or
+   keep it knowingly.
+3. **The butterfly needs an expert, not a close reader.** The script now says
+   so. Decide whether to find out before MLA, or to leave it open on purpose.
+4. **Refusal mostly lives inside the game.** Refusing the tools altogether
+   gets one sentence.
+5. **The show of hands can sound like a competence test** to people who have
+   written code for decades. Consider how you ask it.
 
 ## What is real, what is draft, what is placeholder
 
@@ -130,25 +168,38 @@ Each of these is also flagged in the beat's `note`, which the presenter
 window shows.
 
 - **Autumn 2026 readings** (Martin, Kirschenbaum, Mollick) are quoted from
-  the Humanities and AI course slides, not from the originals.
-- **"The skill that survives the shift isn't syntax; it's judgment about
-  evidence."** This is the DHSI Day 4 recap writer's sentence, not something
-  either presenter said aloud. Decide whose it is before it is a card.
+  the Humanities and AI course slides, not from the originals. The slides
+  give the same date, 9 November 2026, for both Kirschenbaum and Mollick.
+  The script says Kirschenbaum's piece is a warning, on the strength of its
+  title alone.
+- **Who built the toolbox.** The script credits Voyant to Sinclair and
+  Rockwell, Twine to Klimas, Tracery to Compton and Bitsy to Le Doux. Those
+  names are from the agent's memory, not from your materials.
 - **DHSI lines** given to John (Java in longhand, "multiple turns taken by
   the AI without human intervention", the time machine, kung fu) come from
   recaps that often do not name the speaker. Confirm who said what.
 - **The Copilot terms line** ("for entertainment purposes only") is from the
-  DHSI Day 1 recap. Confirm the current wording of the terms.
+  DHSI Day 1 recap. Confirm the current wording. It is a liability
+  disclaimer, so do not present it as the product's purpose.
+- **"Chocolate-covered broccoli."** Your Pragmatic Agents talk credits Brenda
+  Laurel. The phrase is more often credited to Amy Bruckman (1999). The
+  script now names nobody.
+- **"A computer can never be held accountable."** The chain you have is
+  Willison, via Fan. It is often traced to a 1979 IBM training slide.
 - **"June ninth, Montréal, day two"** for the mid-course model launch is from
   the DHSI course index. Confirm the date.
 - **The slop definition** is attributed as it was in the Pragmatic Agents
   talk. Confirm the source you want to name.
-- **Brenda Laurel** and "chocolate-covered broccoli": confirm the citation.
+- **"I did not catch it. The agent that built this game did."** True as far
+  as the agent knows: it found the same photograph under two species names
+  in two of your repositories. Change the line if you already knew.
 - **Demo Day project titles** are from the public course page. Ask the
   participants before their work appears on an MLA screen.
-- **The credits line** "we have not read every line; we read the ones that
-  make claims" must be true when you say it.
+- **The credits** name the tool that wrote the code, and say "we have not
+  read every line; we read the ones that make claims." Both must be true
+  when you say them.
 - **The hand count from DHSI** ("about eight hands") is from the Day 4 recap.
+- **The three rehearsed quests** have not been checked by a person.
 
 ## Files
 
@@ -169,14 +220,14 @@ window shows.
 
 ## Decisions still open
 
-1. **Naming DHSI participants' projects** on screen. Ask first.
-2. **How sharp Shell 3 is.** "If you hate chatbots the way I hate chatbots"
-   and the terms-of-use card are pointed. Keep, soften, or sharpen.
-3. **Live or replay.** The rig works. Whether to risk it in the room is a
+1. **An outside voice in the Net.** See the skeptical read above.
+2. **The terms-of-use card.** Keep, balance or cut.
+3. **Naming DHSI participants' projects** on screen. Ask first.
+4. **Live or replay.** The rig works. Whether to risk it in the room is a
    rehearsal decision.
-4. **The quests.** The three here are playful and public-domain. Quests from
+5. **The quests.** The three here are playful and public-domain. Quests from
    your own research would land harder.
-5. **Whose line is "judgment about evidence."**
+6. **The butterfly.** Find out, or leave it open on purpose.
 
 ## Sources
 

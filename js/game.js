@@ -320,7 +320,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; G.t += dt;
   const cam = G.cam;
   if (cam.dur > 0) { cam.t += dt; const k = clamp(cam.t / cam.dur, 0, 1); cam.z = cam.from + (cam.to - cam.from) * ease(k); if (k >= 1) { cam.z = cam.to; cam.dur = 0; cam.diving = false; } }
-  SHELLS.forEach((sh, k) => sh.update && safe(sh.id + '.update', () => sh.update(G.s[k], dt)));
+  if (idx >= 0) SHELLS.forEach((sh, k) => sh.update && safe(sh.id + '.update', () => sh.update(G.s[k], dt)));
   safe('draw', draw); safe('hud', hud);
   requestAnimationFrame(frame);
 }
