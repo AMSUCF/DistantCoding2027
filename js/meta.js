@@ -134,6 +134,14 @@ const META = {
   {
    "date": "2026-12-22",
    "msg": "Add the third rehearsed quest built by a sub-agent: a finding aid for Dracula"
+  },
+  {
+   "date": "2026-12-22",
+   "msg": "Refresh the generated credits and quest logs"
+  },
+  {
+   "date": "2026-12-22",
+   "msg": "Dracula quest: widen the sort menu and shorten the search hint"
   }
  ],
  "quests": [
