@@ -126,6 +126,14 @@ const META = {
   {
    "date": "2026-12-22",
    "msg": "Record the skeptical review in the README; guard the loop before the first beat"
+  },
+  {
+   "date": "2026-12-22",
+   "msg": "Generate the game's description of itself: files, excerpts, credits"
+  },
+  {
+   "date": "2026-12-22",
+   "msg": "Add the third rehearsed quest built by a sub-agent: a finding aid for Dracula"
   }
  ],
  "quests": [
@@ -144,9 +152,18 @@ const META = {
    "built": true
   },
   {
-   "title": "",
-   "steps": [],
-   "built": false
+   "title": "DRACULA'S PAPERWORK",
+   "steps": [
+    "Read the brief",
+    "Read the text, list its headings",
+    "Strip Gutenberg header, TOC and adverts",
+    "Parse headings and dated openings",
+    "Fix ship's log and chapter-break bugs",
+    "Spot-check 22 documents against text",
+    "Build page: headline, chart, table",
+    "Test at 700x400 and 390x800; fix bars"
+   ],
+   "built": true
   },
   {
    "title": "WHO GETS AN EPIGRAPH",
