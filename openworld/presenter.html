@@ -215,7 +215,7 @@ const cardText = (b) => { const c = b.card, out = [];
   else if (c.k === 'file') out.push({ text: c.name + ', the first ' + c.lines.length + ' lines.', cite: c.foot });
   else if (c.k === 'list') out.push({ text: c.title + ': ' + c.items.map(i => i[0]).join(', '), cite: c.foot });
   else if (c.k === 'forecast') { out.push({ text: c.title }); c.rows.forEach(r => out.push({ text: r[0] + ': ' + r[1], cite: r[2] })); }
-  else if (c.k === 'unseen') out.push({ text: c.n ? 'Lit over the lake: ' + script.unseen.slice(0, c.n).join(', ') : 'Dark words over the lake, not lit yet.' });
+  else if (c.k === 'unseen') out.push({ text: c.n ? 'Lit over the lake: ' + script.unseen.slice(0, c.n).join(', ') : 'Seven names, not lit yet.' });
   else if (c.k === 'board') out.push({ text: c.title + ': ' + c.quotes.map(x => x.q).join(' '), cite: c.foot });
   else out.push({ text: c.title || c.name || '' }); return out; };
 /* Enough of a source to know it by; the card on the big screen has all of it. */

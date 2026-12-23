@@ -296,7 +296,7 @@ const bigScreen = () => {
   const live = f.live({ x: 0, y: Y, z: 1.39, w: W, h: H, px: 44 }); const back = live.mesh.clone(), p = f.at(0, -1.39); back.position.set(p[0], Y, p[1]); back.rotation.set(0, s.ry + PI, 0); SSM.world.add(back); api.screen.bind(live); api.screen.back = back; api.screen.at = { x: s.x, y: Y + H / 2, z: s.z, ry: s.ry, w: W, h: H };
   /* a weather radar that never stops looking */
   const rb = build('radar'); rb.cyl(0, 0, 0, 0.25, 0.3, 1.1, C.steel, { mat: 'gloss', seg: 10 }); sheet(rb, 'gloss', 14, 6, (u, v) => { const a = (u - 0.5) * 1.9, e = (v - 0.5) * 1.5; return [Math.sin(a) * 2.2, 1.9 + e, Math.cos(a) * 1.4 - 1.3 + e * e * 0.2]; }, '#ffffff', { both: true, back: C.orange }); const dish = bake(rb, undefined, { static: false }); const dp = f.at(11.5, 0); dish.position.set(dp[0], Y + H + 1.1, dp[1]);
-  tick.push((dt, t) => { dish.rotation.y = t * 1.1; if (camNear(s.x, s.z, 420)) { const i = Math.floor(t / 9) % SLIDES.length; api.screen.auto(SLIDES[i][1], SLIDES[i][0]); } }); api.screen.auto(drawForecast, 'cone');
+  tick.push((dt, t) => { dish.rotation.y = t * 1.1; if (camNear(s.x, s.z, 420)) { const i = SSM.mode === 'auto' ? 0 : Math.floor(t / 9) % SLIDES.length; api.screen.auto(SLIDES[i][1], SLIDES[i][0]); } }); api.screen.auto(drawForecast, 'cone');
 };
 
 /* ================================================================ I-4 (EVENTUALLY) */

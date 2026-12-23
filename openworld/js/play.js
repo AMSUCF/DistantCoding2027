@@ -62,7 +62,7 @@ W.swap = () => { if (W.locked) return; const a = cast(W.lead); W.lead = other();
 const heardFrom = {}; W.talking = null;
 W.talk = (P, id) => W.run(async () => { const T = SSM.TALK[id]; if (!T || W.talking) return; const c = SSM.CAST[id]; W.talking = id; W.lock(true); const st = heardFrom[id] = heardFrom[id] || { n: 0, asked: false };
   me.P.stop(); me.P.anim('idle'); P.stop && P.stop(); const ang = Math.atan2(me.x - P.x, me.z - P.z); P.place(P.x, P.z, ang, P.y); me.ry = ang + PI; me.P.place(me.x, me.z, me.ry, me.y); P.look(me.P); me.P.look(P); let who = P;
-  W.shot((k, t) => { const a = who.head(), b = (who === P ? me.P : P).head(), dx = a.x - b.x, dz = a.z - b.z, n = Math.hypot(dx, dz) || 1, ux = dx / n, uz = dz / n; const hx = a.x, hy = a.y, hz = a.z; return { p: [hx - ux * 2.0 - uz * 0.85, hy + 0.06, hz - uz * 2.0 + ux * 0.85], l: [hx, hy - 0.1, hz], f: 36, h: 0.012 }; });
+  W.shot((k, t) => { const a = who.head().clone(), b = (who === P ? me.P : P).head(), dx = a.x - b.x, dz = a.z - b.z, n = Math.hypot(dx, dz) || 1, ux = dx / n, uz = dz / n; const hx = a.x, hy = a.y, hz = a.z; return { p: [hx - ux * 2.0 - uz * 0.85, hy + 0.06, hz - uz * 2.0 + ux * 0.85], l: [hx, hy - 0.1, hz], f: 36, h: 0.012 }; });
   if (!st.met) { st.met = true; hud.intro({ name: c.name, role: c.role, color: c.color }, 2.2); }
   const pick = (title, options) => new Promise(r => hud.choice({ title, sub: '', options, secs: null, onPick: r }));
   try { await W.say(id, T.lines[st.n++ % T.lines.length]); for (;;) { const n = await pick(c.name, [{ label: 'LISTEN' }, { label: st.asked ? 'ASK AGAIN' : 'ASK WHAT THEY WANT TO KNOW' }, { label: 'WALK AWAY' }]); hud.choice(null); if (n === 3 || !W.talking) break;

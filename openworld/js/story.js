@@ -31,6 +31,8 @@ const Q = SSM.QUOTES = {
   risk: { text: 'If an agent can write the code, what is left for us to learn, and what do we risk losing if we stop learning it?', cite: 'Salter, Critical Making course, Spring 2027' },
   weird: { text: 'AI literacy without computational literacy is weird.', cite: 'Murray, DHSI 2026, as recorded in the course recap' },
   line: { text: 'we need a command line for the humanities', cite: 'Meredith Martin, \u201cCommand Lines for the Humanities,\u201d PMLA 139.3 (2024)' },
+  tips: { text: 'Both sexes share the species\u2019 signature turquoise antennal clubs.', cite: 'Elora Pfriender, \u201cGreat southern white,\u201d Know Your Native Pollinators, Florida Wildflower Foundation' },
+  label: { text: 'the dark compound eyes and slender antennae with clubbed tips are clearly visible', cite: 'Alt text an agent wrote for this photograph, from the demo run that said Great Southern White' },
   parnas: { text: 'automatic programming always has been a euphemism for programming with a higher-level language than was then available to the programmer.', cite: 'David Lorge Parnas, \u201cSoftware Aspects of Strategic Defense Systems,\u201d Communications of the ACM 28.12 (1985)' }
 };
 Object.values(Q).forEach(q => { q.k = 'quote'; });
@@ -155,8 +157,10 @@ SSM.SCRIPT = [
   { id: 'd1', sc: 'read', who: S, say: 'Morning. The power is out, and there is a butterfly on the wiper.', pad: 1.6 },
   { id: 'd2', sc: 'read', who: M, say: 'One run of our demo called it a Cabbage White. Another run, same file, called it a Great Southern White.', pad: 2.4, vote: 'butterfly',
     card: { k: 'photo', src: '../images/screenshot-8.jpg', alt: 'A white butterfly with folded wings perched on a green stem.', title: 'WHICH IS IT?', options: ['CABBAGE WHITE', 'GREAT SOUTHERN WHITE', 'WE WOULD HAVE TO CHECK'], foot: 'Photograph 8 of 8. Both labels were written by an agent.' } },
-  { id: 'd3', sc: 'read', who: S, say: 'We don\u2019t know which is right. Both labels sat in my own repositories.', pad: 0.8, note: 'Change this line if you already knew.' },
-  { id: 'd5', sc: 'read', who: M, say: 'Checking takes a field guide and somebody who knows butterflies. It takes longer than the label did.', pad: 0.6 },
+  { id: 'd3', sc: 'read', who: S, say: 'So we looked. The tips of the antennae are blue. A Florida guide calls that the signature of the Great Southern White.', pad: 1.4,
+    card: { k: 'photo', src: '../images/screenshot-8.jpg', zoom: [0.6125, 0.33, 3], alt: 'The same photograph, close up. The tips of both antennae are turquoise.', title: 'LOOK AT THE TIPS', text: Q.tips.text, cite: Q.tips.cite },
+    note: 'VERIFY with somebody who knows butterflies before you say this. The agent that built this game noticed the blue tips and looked them up on 23 December 2026. The Alabama Butterfly Atlas sheet also lists turquoise antennal clubs as a reliable marker, and mentions a yellow spot at the base of the hindwing, which the photograph shows too.' },
+  { id: 'd5', sc: 'read', who: M, say: 'That label was right. It says the antennae are clearly visible. It never says they are blue. Right answer, no work shown.', pad: 1, card: Q.label, note: 'The other run said Cabbage White and did not mention antennae. Both alt texts are in your own demo repositories.' },
   { id: 'd6', sc: 'read', who: 'grad', say: 'My script kept crashing on chapter nine. That\u2019s how I learned chapter nine was the interesting one.', pad: 1.2 },
   { id: 'd7', sc: 'read', who: S, say: 'So how does a student find chapter nine if nothing ever crashes? We would like this room\u2019s help.', pad: 1.2 },
   { id: 'd8', sc: 'read', who: 'hustler', say: 'Last round, friends. Where is it?', pad: 0.8, cone: ['JUDGMENT', 'IT WAS NEVER UNDER A CONE'] },

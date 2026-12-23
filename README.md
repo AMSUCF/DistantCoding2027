@@ -6,6 +6,11 @@ by Anastasia Salter and John Murray.
 
 Open `index.html`. Press any key.
 
+There is a second, separate version of the talk in this repository:
+**Sunshine State Machine**, a 3D open world that can be played, or can play
+itself for ten minutes while you talk. Open `openworld/index.html` and read
+`openworld/README.md`. The rest of this page is about the first one.
+
 Every era of coding is a different game genre. The talk starts inside a text
 parser that will not understand a humanist, then pulls the camera back six
 times. Each pull-back shows that the last game was running on a screen
@@ -193,6 +198,14 @@ window shows.
 - **"I did not catch it. The agent that built this game did."** True as far
   as the agent knows: it found the same photograph under two species names
   in two of your repositories. Change the line if you already knew.
+- **The butterfly can probably be checked after all.** The script says "we
+  do not know" which label is right. On 23 December 2026 the agent noticed
+  that the antenna tips in the photograph are turquoise. The Florida
+  Wildflower Foundation calls those the species' "signature" for the Great
+  Southern White, and the Alabama Butterfly Atlas lists them as a reliable
+  marker. Somebody in the room may well say so. The open-world version now
+  uses this. This version's script has not been changed: decide what you want
+  beats `butterfly`, `judgment` and `check` to say.
 - **Demo Day project titles** are from the public course page. Ask the
   participants before their work appears on an MLA screen.
 - **The credits** name the tool that wrote the code, and say "we have not

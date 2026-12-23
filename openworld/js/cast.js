@@ -11,9 +11,9 @@
    legs.type:  pants, jeans, skirt, shorts        extras: lanyard, tote, backpack, scarf, earrings, watch, headphones */
 'use strict';
 SSM.CAST = {
-  salter: { name: 'ANASTASIA SALTER', short: 'SALTER', color: '#4cc9c4', lead: true, tagline: 'digital humanist. Assigns games. Has rewritten this syllabus nine times.',
+  salter: { name: 'ANASTASIA SALTER', short: 'SALTER', color: '#4cc9c4', lead: true, tagline: 'Digital humanist. Assigns games as homework.',
     skin: '#f0c9ae', hair: { style: 'wavy', color: '#6b4a8a' }, top: { type: 'blazer', color: '#138f96', shirt: '#17172a' }, legs: { type: 'jeans', color: '#2a3350' }, shoes: '#e23d3d', glasses: '#17172a', height: 1.7, build: 1, extras: ['lanyard', 'earrings'] },
-  murray: { name: 'JOHN MURRAY', short: 'MURRAY', color: '#ffb24d', lead: true, tagline: 'has read the source code. Was graded on Java, on paper.',
+  murray: { name: 'JOHN MURRAY', short: 'MURRAY', color: '#ffb24d', lead: true, tagline: 'Has read the source code. Was graded on Java, on paper.',
     skin: '#e9bd9b', hair: { style: 'short', color: '#4a3524' }, beard: '#4a3524', top: { type: 'blazer', color: '#8a3a3a', shirt: '#f6e3c5' }, legs: { type: 'pants', color: '#4b4d55' }, shoes: '#5a3b26', glasses: null, height: 1.8, build: 1.05, extras: ['lanyard', 'watch'] },
   victorianist: { name: 'THE VICTORIANIST', short: 'THE VICTORIANIST', color: '#d7b8ff', role: 'back seat. Carries the REFUSE stamp.',
     skin: '#c98f6b', hair: { style: 'bun', color: '#d9d6d0' }, top: { type: 'cardigan', color: '#5b2f55', shirt: '#fff4dc' }, legs: { type: 'skirt', color: '#2b2233' }, shoes: '#2b2233', glasses: '#c9a24b', height: 1.63, build: 0.98, extras: ['scarf', 'earrings'], hold: 'stamp' },
