@@ -54,9 +54,9 @@ const ride = (V, p, l, f = 45, h = 0.05) => (k) => { const v = V(), a = Array.is
 const orbit = (c, r, up, a0, a1, lookUp = 1, f = 42) => (k) => { const o = c(), a = lerp(a0, a1, k); return { p: [o.x + Math.sin(a) * r, (o.y || 0) + up, o.z + Math.cos(a) * r], l: [o.x, (o.y || 0) + lookUp, o.z], f, h: 0.01 }; };
 const headOf = (id) => { const P = who(id); if (!P) return [0, 1.6, 0]; const v = P.head(); return [v.x, v.y, v.z]; };
 /* A close-up: `side` metres to their right, `dist` metres in front, slowly pushing in. */
-const close = (id, side = 0.7, dist = 1.9, f = 34, drop = 0.1, up = 0.02) => (k) => { const P = who(id), h = headOf(id), d = lerp(dist, dist * 0.88, k), o = { x: h[0], y: h[1], z: h[2], ry: P && P.riding ? P.riding.ry : P ? P.ry : 0 }; return { p: rel(o, side, up, d), l: [h[0], h[1] - drop, h[2]], f, h: 0.012 }; };
+const close = (id, side = 0.7, dist = 1.9, f = 34, drop = 0.1, up = 0.02) => (k) => { const P = who(id), h = headOf(id), d = lerp(dist, dist * 0.88, k), o = { x: h[0], y: h[1], z: h[2], ry: P ? P.ry : 0 }; return { p: rel(o, side, up, d), l: [h[0], h[1] - drop, h[2]], f, h: 0.012 }; };
 /* Two people at once, from in front of the first. */
-const pair = (a, b, dist = 3.4, side = 0, up = 0.1, f = 36) => (k) => { const x = headOf(a), y = headOf(b), m = mix3(x, y, 0.5), P = who(a), o = { x: m[0], y: m[1], z: m[2], ry: P && P.riding ? P.riding.ry : P ? P.ry : 0 }; return { p: rel(o, side, up, lerp(dist, dist * 0.92, k)), l: [m[0], m[1] - 0.16, m[2]], f, h: 0.012 }; };
+const pair = (a, b, dist = 3.4, side = 0, up = 0.1, f = 36) => (k) => { const x = headOf(a), y = headOf(b), m = mix3(x, y, 0.5), P = who(a), o = { x: m[0], y: m[1], z: m[2], ry: P ? P.ry : 0 }; return { p: rel(o, side, up, lerp(dist, dist * 0.92, k)), l: [m[0], m[1] - 0.16, m[2]], f, h: 0.012 }; };
 /* Several shots inside one beat: [[0, shot], [0.5, shot]] cuts halfway. */
 const cuts = (list) => (k, t) => { let i = list.length - 1; while (i > 0 && k < list[i][0]) i--; const a = list[i][0], b = i + 1 < list.length ? list[i + 1][0] : 1; A.cut = i; return list[i][1](clamp((k - a) / (b - a)), t); };
 
@@ -99,18 +99,18 @@ const deckY = (x) => { const d = L.decks[x < 180 ? 0 : 1]; return d.y(clamp(x, d
 /* ---------------------------------------------------------------- THE FORECAST */
 SC.open = { in() { sky('golden', 0); skySet({ wall: 0.16 }, 0); learn(0); life(10, 22); parked(-288, -228, PI / 2); hero().stage && hero().stage(0); inCar(); sets('cones').show(false); } };
 BE.o1 = { cam: move([700, 26, -40], [430, 92, 150], [420, 30, -120], [150, 20, -60], 52, 46), in() { hud.title({ kicker: 'ANASTASIA SALTER AND JOHN MURRAY', big: 'SUNSHINE STATE MACHINE', small: 'DISTANT CODING II: THE OPEN WORLD' }, byId.o1.dur); } };
-BE.o2 = { cam: cuts([[0, move([-120, 3.2, -231], [-62, 4.4, -231], [-40, 3.4, -246], [40, 6, -246], 50)], [0.52, move([96, 5, -18], [122, 9, -12], [150, 16, -110], [156, 26, -140], 46)]]) };
+BE.o2 = { cam: cuts([[0, move([-120, 3.2, -231], [-62, 4.4, -231], [-40, 3.4, -246], [40, 6, -246], 50)], [0.52, move([170, 8, 10], [163, 13, 0], [155, 14, -100], [155, 22, -140], 46)]]) };
 BE.o3 = { cam: cuts([[0, move([452, 58, 20], [410, 96, 40], [100, 40, -20], [-300, 90, -40], 48)], [0.55, move([-300, 44, -120], [-330, 62, -110], [-700, 90, -60], [-900, 170, -60], 50)]]) };
 BE.o4 = { cam: cuts([[0, orbit(hero, 7.5, 2.2, 1.0, 1.7, 1.1, 40)], [0.5, ride(hero, [[-2.4, 1.9, 4.2], [-1.4, 1.8, 3.6]], [0, 1.15, 0], 38, 0.01)]]) };
-BE.o5 = { cam: move([246, 9, -22], [254, 12, -30], [286, 13, -66], [286, 14, -66], 48, 40) };
-BE.o6 = { cam: move([254, 12, -30], [258, 13, -34], [286, 14, -66], [286, 14, -66], 40, 32) };
+BE.o5 = { cam: move([243, 6, -86], [248, 8, -83], [282, 14, -60], [282, 14, -60], 52, 44) };
+BE.o6 = { cam: move([248, 8, -83], [251, 9, -81], [282, 14, -60], [282, 13, -60], 44, 36) };
 
 /* ---------------------------------------------------------------- TYPE */
 SC.type = { in() { sky('golden', 1); skySet({ wall: 0.18 }, 1); learn(0); life(8, 22); parked(-288, -228, PI / 2); hero().stage && hero().stage(0); sets('cones').show(false); },
   up() { if (A.t < T0('t12')) return; const j = journey([[0, 0], [T1('t12') - T0('t12'), 13]])(A.t - T0('t12')); roll(hero(), path('out', [[-288, -228], [-270, -234], [-250, -236], [-60, -236]]), j.s, j.v); } };
 const besideCar = () => { stand('salter', -291, -224.6, { x: -280, z: -222 }, 'idle'); stand('murray', -286.4, -224.8, { x: -280, z: -222 }, 'idle'); };
-BE.t1 = { in() { stand('salter', -312, -221, PI / 2, 'walk'); stand('murray', -313, -219.2, PI / 2, 'walk'); hero().place && 0; },
-  up(k) { const x = lerp(-312, -302.5, k); [['salter', x, -221], ['murray', x - 0.6, -219.2]].forEach(([id, a, z]) => { const P = who(id); if (P) P.place(a, z, PI / 2); }); if (!A.seeking) SSM.slow = 0.55;
+BE.t1 = { in() { stand('salter', -309, -232.4, PI / 2, 'walk'); stand('murray', -309.6, -230.6, PI / 2, 'walk'); },
+  up(k) { const x = lerp(-309, -299.5, k); [['salter', x, -232.4], ['murray', x - 0.6, -230.6]].forEach(([id, a, z]) => { const P = who(id); if (P) P.place(a, z, PI / 2); }); if (!A.seeking) SSM.slow = 0.55;
     at('i1', k < 0.5, () => hud.intro(CARD('salter'), byId.t1.dur / 2)); at('i2', k >= 0.5, () => hud.intro(CARD('murray'), byId.t1.dur / 2)); },
   cam: cuts([[0, close('salter', 0.5, 2.7, 34, 0.22, -0.25)], [0.5, close('murray', -0.6, 2.7, 34, 0.22, -0.25)]]) };
 const CARD = (id) => ({ name: SSM.CAST[id].name, role: SSM.CAST[id].tagline || SSM.CAST[id].role, color: SSM.CAST[id].color });
@@ -122,7 +122,7 @@ BE.t6 = { in() { besideCar(); stand('victorianist', -283, -223, { x: -289, z: -2
 BE.t7 = { in() { stand('senior', -283.6, -231.6, { x: -289, z: -226 }, 'talk', 'worried'); }, cam: close('senior', 0.7, 1.9) };
 BE.t8 = { in() { besideCar(); anim('salter', 'talk'); }, cam: close('salter', -0.9, 2.3) };
 BE.t9 = { in() { stand('senior', -285.4, -231, { x: -287.4, z: -228 }, 'point', 'smile'); hud.card(term(6)); }, up(k) { at('vroom', k > 0.55, () => { hud.card(term(8)); fx('key'); fx('gator', { vol: 0.4 }); }); }, cam: ride(hero, [[2.6, 2.0, 3.2], [2.0, 1.9, 2.9]], [0.2, 0.95, 0.4], 42, 0.012) };
-BE.t10 = { in() { hud.card(null); stand('senior', -339, -194.5, { x: -346, z: -192 }, 'point', 'tired'); stand('salter', -337.5, -192, { x: -346, z: -192 }, 'idle', 'worried'); }, cam: cuts([[0, move([-334, 1.4, -200], [-335.5, 1.2, -200.5], [-348, 5, -192], [-348, 9.5, -192], 52)], [0.72, move([-352, 1.0, -186.5], [-352, 0.8, -186], [-347.5, 1.4, -193], [-347.5, 1.2, -193], 48)]]) };
+BE.t10 = { in() { hud.card(null); stand('senior', -344.6, -184.2, { x: -348, z: -192 }, 'point', 'tired'); stand('salter', -342.4, -186.2, { x: -348, z: -192 }, 'idle', 'worried'); }, cam: move([-340.4, 1.5, -178.6], [-340.0, 1.3, -177.6], [-346.6, 4.4, -190], [-347.4, 7.0, -191], 56) };
 BE.t11 = { in() { cones('t11'); hud.card(null); parked(-288, -228, PI / 2); inCar(true); }, up(k) { conesUp('t11', k); }, cam: conesCam('t11') };
 BE.t12 = { in() { inCar(true); fx('jump', { vol: 0.5 }); }, cam: cuts([[0, ride(hero, [[-1.3, 1.75, 3.3], [-1.0, 1.7, 3.1]], [0, 1.2, -0.2], 42)], [0.62, ride(hero, [[2.6, 1.5, -7], [2.0, 2.4, -9]], [0, 1.4, 6], 52)]]) };
 
@@ -130,7 +130,7 @@ BE.t12 = { in() { inCar(true); fx('jump', { vol: 0.5 }); }, cam: cuts([[0, ride(
 SC.click = { in() { sky('golden', 2); skySet({ wall: 0.22 }, 2); learn(1); life(6, 26); hero().stage && hero().stage(1); sets('cones').show(false); this.j = journey([[0, 14], [T1('c1') - T0('c1') + 1, 0]]); },
   up() { const p = path('toTrucks', [[-150, -236], [-92, -236], [-70, -230], [-58, -229.5]]), j = this.j(A.t - T0('c1')); if (A.t < T1('c1') + 1) roll(hero(), p, clamp(p.length - this.j.total + j.s, 0, p.length), j.v); } };
 const court = () => { parked(-58, -229.5, PI / 2 - 0.05); stand('salter', -57, -209, { x: -57, z: -200 }, 'point', 'smile'); stand('murray', -55, -210.4, { x: -56, z: -200 }, 'idle', 'smile'); stand('victorianist', -60.4, -211.4, { x: -57, z: -201 }, 'read', 'skeptic'); };
-BE.c1 = { in() { inCar(true); }, cam: cuts([[0, move([-84, 1.6, -229], [-80, 2.4, -227], [-120, 1.4, -236], [-66, 1.4, -231], 50)]]) };
+BE.c1 = { in() { inCar(true); }, cam: (k) => { const h = hero(); return { p: [-64.5, 1.35, -224.2], l: [h.x, 1.0, h.z], f: lerp(40, 52, k), h: 0.02 }; } };
 BE.c2 = { in() { court(); }, cam: cuts([[0, move([-86, 4.4, -222], [-74, 3.4, -218], [-50, 2.6, -196], [-46, 2.6, -198], 50)], [0.42, close('salter', 1.0, 2.6, 38)], [0.72, move([-62, 1.9, -213], [-60, 1.8, -212], [-56, 2.2, -200], [-54, 2.2, -200], 46)]]) };
 BE.c3 = { in() { court(); anim('murray', 'point'); hud.card({ k: 'note', title: 'SORRY, HON', body: '\u201cEvery door in Jane Eyre\u201d is not on the menu.', foot: 'We do a very nice word cloud.' }); fx('error'); }, cam: close('murray', -0.9, 2.4, 38) };
 BE.c4 = { in() { court(); stand('toolmaker', -12, -211, { x: -14, z: -216 }, 'talk', 'tired'); }, cam: close('toolmaker', 0.6, 2.0) };
@@ -142,15 +142,15 @@ BE.c7 = { in() { cones('c7'); }, up(k) { conesUp('c7', k); }, cam: conesCam('c7'
 const lane = () => (M('placesA').loop || path('laneSpare', [[-70, -46], [-30, -46], [-30, -80], [-70, -80]], { closed: true, radius: 8 }));
 const post = () => { const p = M('placesA').speaker || { x: -62, y: 1.6, z: -80 }; return p; };
 const nearest = (p, o) => { let best = 0, bd = 1e9; for (let s = 0; s < p.length; s += 1) { const q = p.at(s), d = hyp(q.x - o.x, q.z - o.z); if (d < bd) { bd = d; best = s; } } return best; };
-SC.paste = { in() { sky('golden', 2); skySet({ wall: 0.26, clouds: 0.5 }, 2); learn(2); life(6, 14); hero().stage && hero().stage(2); sets('cones').show(false); inCar(true); const p = lane(); this.stop = nearest(p, post()) - 1.2; },
+SC.paste = { in() { sky('golden', 2); skySet({ wall: 0.26, clouds: 0.5 }, 2); learn(2); life(6, 14); hero().stage && hero().stage(2); sets('cones').show(false); inCar(true); const p = lane(); this.stop = (post().stopS || nearest(p, post())) - 0.4; },
   /* Up to the speaker, round again, up to the speaker, round and round. */
   up() { const p = lane(), n = p.length, t = A.t, a = T0('p1'), b = T0('p4') + 0.4, c = T0('p5'), d = T0('p6'); let s, v;
     if (t < b) { const k = smooth(span(a - 0.5, a + 1.2)); s = this.stop - 9 * (1 - k); v = 5 * (1 - k); } else if (t < c) { const k = span(b, c), e = smooth(k); s = this.stop + n * e; v = n / (c - b) * 6 * k * (1 - k); } else if (t < d) { s = this.stop + n; v = 0; } else if (t < T0('p8')) { const u = t - d; v = Math.min(9, u * 5); s = this.stop + (u < 1.8 ? 2.5 * u * u : 8.1 + 9 * (u - 1.8)); } else { s = this.stop + 9.5; v = 0; }
     roll(hero(), p, s, v); } };
-const speakerCam = (k) => { const o = post(), h = hero(); return { p: rel(h, lerp(-3.6, -3.2, k), 1.9, lerp(3.4, 3.0, k)), l: [lerp(o.x, h.x, 0.45), 1.45, lerp(o.z, h.z, 0.45)], f: 44, h: 0.012 }; };
+const speakerCam = (k) => { const o = post(), h = hero(); return { p: rel(h, lerp(3.9, 3.4, k), 1.95, lerp(2.6, 2.2, k)), l: [lerp(o.x, h.x, 0.35), 1.6, lerp(o.z, h.z, 0.35)], f: 46, h: 0.012 }; };
 const voice = (on) => { const s = M('placesA').speaker; if (s && s.talk) s.talk(on); };
 BE.p1 = { in() { inCar(true); voice(true); }, cam: cuts([[0, () => ({ p: [S.drive.x - 26, 5, S.drive.z + 26], l: [S.drive.x, 7, S.drive.z], f: 48, h: 0.01 })], [0.5, speakerCam]]) };
-BE.p2 = { in() { voice(false); look('salter', post()); }, cam: close('salter', -0.8, 1.9, 40) };
+BE.p2 = { in() { voice(false); look('salter', post()); }, cam: close('salter', -1.9, 0.85, 42, 0.1, 0.2) };
 BE.p3 = { in() { voice(true); fx('pick'); hud.toast('ORDER 1: ONE WET PAGE', { kind: 'bill' }); }, cam: speakerCam };
 BE.p4 = { in() { voice(false); inCar(true); }, cam: cuts([[0, ride(hero, [2.4, 2.0, -6], [0, 1.2, 4], 54)], [0.55, () => ({ p: [S.drive.x + 4, 26, S.drive.z + 30], l: [S.drive.x, 0, S.drive.z], f: 48, h: 0.01 })]]) };
 BE.p5 = { in() { voice(true); hud.toast('ORDER 2: TWO WET PAGES', { kind: 'bill' }); }, cam: speakerCam };
@@ -177,26 +177,26 @@ BE.l5 = { in() { look('adjunct', 'salter'); }, cam: close('adjunct', 0.7, 1.9, 3
    beat a7, lasts through a8, and a9 plays it backwards. */
 const refused = () => SSM.vote('route') === 3;
 SC.approve = { in() { sky('golden', 2); skySet({ wall: 0.36, clouds: 0.6, storm: 0.12 }, 2); learn(3); life(8, 12); hero().stage && hero().stage(3); sets('cones').show(false); inCar(); sets('collapse').set(A.t > T0('a9') ? 0 : 0);
-    const a = T0('a1'), J = this.jump = T1('a7') - 0.5; this.j = journey([[a, 13], [T0('a5'), 15], [T0('a6'), 17], [T0('a7'), 24], [J, 34]]); this.end = 692; this.p = path('deck', [[-552, 124], [140, 124]]);
-    const e = this.halt = T0('a7') + 2.2; this.jr = journey([[a, 13], [T0('a5'), 15], [T0('a6'), 17], [T0('a7'), 22], [e, 0]]); },
+    const a = T0('a1'), J = this.jump = T1('a7') - 0.5; const go = (f) => journey([[a, 13 * f], [T0('a5'), 15 * f], [T0('a6'), 17 * f], [T0('a7'), 23], [J, 34]]); let lo = 0.2, hi = 2; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; go(m).total > 676 ? hi = m : lo = m; } const f = this.f = lo; this.j = go(f); this.end = 692; this.p = path('deck', [[-552, 124], [140, 124]]);
+    const e = this.halt = T0('a7') + 2.2; this.jr = journey([[a, 13 * f], [T0('a5'), 15 * f], [T0('a6'), 17 * f], [T0('a7'), 21], [e, 0]]); },
   /* Where the thing that jumps is at time t: on the ramp, in the air, or landed. */
   leap(t) { const J = this.jump, E = T1('a8') - 1.0; if (t < J) { const s = this.end - this.j.total + this.j(t).s, x = -552 + s; return { x, y: deckY(x), pitch: 0, v: this.j(t).v }; }
     const k = span(J, E, t), x = lerp(140, 226, k), y0 = 13.2, y1 = 7, y = k < 1 ? lerp(y0, y1, k) + 4 * 7.5 * k * (1 - k) : 7, sl = (y1 - y0 + 30 * (1 - 2 * k)) / 86; return { x: x + (t > E ? (t - E) * 9 : 0), y, pitch: k < 1 ? Math.atan(sl) : 0, v: 9 }; },
   clock() { const t = A.t, a = T0('a9'), b = T1('a9') - 0.3; return t < a ? t : t < b ? lerp(a, T0('a7') + 0.6, smooth(span(a, b))) : T0('a7') + 0.6; },
   up() { const t = A.t, c = this.clock(), back = t > T0('a9'), who4 = refused() ? 'cart' : 'hero'; let flyer = hero();
     if (refused()) { const g = car('jumper', 'agent', { label: '7' }), s = 692 - 46 - this.jr.total + this.jr(Math.min(t, this.halt)).s; const x = -552 + s; hero().place && hero().place(x, 124, PI / 2, { y: deckY(x), speed: t < this.halt ? this.jr(t).v : 0 }); if (g) g.show(t > T0('a7') + 0.8); flyer = g; }
-    const q = this.leap(c); if (flyer && flyer.place && (who4 === 'hero' || c > T0('a7') + 0.8)) flyer.place(q.x, refused() && q.x < 100 ? 116 : lerp(refused() ? 117 : 124, 120, span(60, 140, q.x)), PI / 2, { y: q.y, pitch: q.pitch, speed: q.v * (back && t < T1('a9') ? -1 : 1) * A.rate });
+    const q = this.leap(c); if (flyer && flyer.place && (who4 === 'hero' || c > T0('a7') + 0.8)) flyer.place(q.x, refused() && q.x < 100 ? 116 : lerp(refused() ? 117 : 124, 120, span(40, 104, q.x)), PI / 2, { y: q.y, pitch: q.pitch, speed: q.v * (back && t < T1('a9') ? -1 : 1) * A.rate });
     A.flyer = flyer; const hole = span(this.jump - 2.6, T1('a8') - 1.6, c); sets('collapse').set(hole); at('sinkfx', hole > 0.02 && !back, () => fx('sinkhole', { x: 178, z: 120 }));
     const air = t > this.jump && t < T1('a8') - 1.0; if (!A.seeking) SSM.slow = air ? 0.32 : 1; if (hole > 0 && hole < 1 && !back) SHAKE = Math.max(SHAKE, 0.03);
     if (SSM.post) SSM.post.blur = back && t < T1('a9') ? 0.8 * Math.sin(PI * span(T0('a9'), T1('a9'))) : 0; sets('commits').set(back ? 1 - span(T1('a9'), T1('a9') + 1) : air ? 0.4 : 0); },
   out() { sets('collapse').set(0); sets('commits').set(0); if (cars.jumper) cars.jumper.show(false); if (cars.beside) cars.beside.show(false); if (SSM.post) SSM.post.blur = 0; SSM.slow = 1; } };
 BE.a1 = { in() { inCar(); anim('salter', 'read'); }, cam: cuts([[0, ride(hero, [[14, 9, -12], [12, 6, -4]], [0, 1, 6], 48, 0.02)], [0.55, ride(hero, [[-0.9, 1.75, 2.9], [-0.6, 1.7, 2.7]], [0.1, 1.2, -0.3], 44)]]) };
-BE.a2 = { in() { inCar(); anim('salter', 'shrug'); }, cam: ride(hero, [[0.1, 1.95, -1.9], [0.1, 1.9, -1.7]], [0, 1.2, 5], 58) };
+BE.a2 = { in() { inCar(); anim('salter', 'shrug'); }, cam: ride(hero, [[0.02, 1.62, -1.0], [0.02, 1.6, -0.9]], [0, 1.25, 5], 66) };
 BE.a3 = { in() { inCar(); anim('murray', 'talk'); }, cam: close('murray', 0.6, 1.8, 40) };
 BE.a4 = { in() { const V = car('beside', 'sedan', { color: '#2f7d4f' }), P = who('driver'); if (V && P) { V.show(true); P.stop(); P.show(true); P.sit(V, 0); P.anim('drive'); P.face('tired'); used.add('driver'); P.look(hero()); } }, up() { const V = cars.beside; if (V && V.place) { const s = SC.approve.end - SC.approve.j.total + SC.approve.j(A.t).s, x = -552 + s + 0.6; V.place(x, 119.4, PI / 2, { y: deckY(x), speed: SC.approve.j(A.t).v }); } }, cam: () => { const V = cars.beside || hero(); return { p: rel(V, 2.6, 1.55, 1.4), l: rel(V, -0.3, 1.18, 0.1), f: 40, h: 0.04 }; } };
 const ASKS = ['PLAY MUSIC?', 'ADJUST MIRROR?', 'READ YOUR EMAIL?', 'REPLY TO YOUR EMAIL?', 'INSTALL LEFT TURN?', 'REWRITE THE SYLLABUS?', 'TELL THE DEAN?', 'DELETE OLD FILES?'];
 BE.a5 = { in() { if (cars.beside) cars.beside.show(false); inCar(); anim('salter', 'phone'); }, up(k) { const n = Math.min(ASKS.length - 1, Math.floor(k * k * ASKS.length)); for (let i = 0; i <= n; i++) at('ask' + i, true, () => { hud.toast(ASKS[i] + '  YES', { kind: 'approve' }); fx('stamp', { pitch: 1 + i * 0.06, vol: 0.6 }); SSM.game.approved++; }); }, cam: cuts([[0, close('salter', -0.7, 1.7, 40)], [0.5, ride(hero, [[-2.2, 1.2, -4.6], [-2.6, 1.0, -5.4]], [0, 1.1, 5], 56, 0.09)]]) };
-BE.a6 = { cam: cuts([[0, ride(hero, [[0.1, 1.95, -1.9], [0.1, 1.95, -1.6]], [0, 1.25, 5], 58, 0.05)], [0.7, ride(hero, [-3.4, 0.7, 5], [0, 1, 0], 48, 0.1)]]) };
+BE.a6 = { cam: cuts([[0, ride(hero, [[0.02, 1.62, -1.0], [0.02, 1.6, -0.85]], [0, 1.25, 5], 66, 0.04)], [0.7, ride(hero, [-3.4, 0.7, 5], [0, 1, 0], 48, 0.1)]]) };
 BE.a7 = { in() { inCar(); face('senior', 'worried'); anim('senior', 'point'); }, cam: cuts([[0, close('senior', -0.6, 1.8, 42)], [0.45, move([118, 11.4, 129.5], [126, 11.4, 130], [70, 9.5, 124], [112, 11.5, 122], 50)], [0.8, () => ({ p: [150, 7, 146], l: [A.flyer ? A.flyer.x : 130, (A.flyer ? A.flyer.y : 12) + 1, 122], f: 52, h: 0.04 })]]) };
 BE.a8 = { in() { inCar(); ['salter', 'murray'].forEach(i => { anim(i, 'panic'); face(i, 'surprised'); }); face('senior', 'tired'); fx('jump'); }, cam: cuts([[0, () => { const f = A.flyer || hero(); return { p: [f.x + 7, f.y - 3.5, 134], l: [f.x, f.y + 0.8, 120], f: 50, h: 0.02 }; }], [0.34, move([206, 6, 156], [198, 5, 154], [178, 8, 120], [178, 3, 120], 52)], [0.64, () => refused() ? { p: [84, 11.6, 131], l: [150, 11, 118], f: 44, h: 0.02 } : close('senior', 0.8, 1.9, 40)(0.5)]]) };
 BE.a9 = { in() { fx('rewind'); hud.title({ kicker: 'git revert', big: 'REWIND', small: 'every save point is a commit' }, 3.2); }, cam: () => ({ p: [168, 12, 164], l: [lerp(178, 110, span(T0('a9'), T1('a9'))), 11, 120], f: 50, h: 0.01 }) };
@@ -216,12 +216,16 @@ BE.r7 = { in() { stand('murray', 151.4, -17.2, { x: 146, z: -14 }, 'idle', 'worr
 BE.r8 = { in() { cones('r8'); }, up(k) { conesUp('r8', k); }, cam: conesCam('r8', -2.4) };
 
 /* ---------------------------------------------------------------- SEVENTY YEARS OF FORECASTS */
-SC.forecast = { in() { sky('dusk', 3); skySet({ wall: 0.62, clouds: 0.85, storm: 0.45, wind: 1.3 }, 3); learn(4); life(6, 14); hero().stage && hero().stage(4); parked(262, -34, 2.6); sets('cones').show(false); stand('labor', 270, -46, { x: 262, z: -40 }, 'point', 'neutral'); stand('salter', 264.4, -41, { x: 281, z: -60 }, 'idle', 'worried'); stand('murray', 262.6, -43, { x: 281, z: -60 }, 'idle', 'worried'); stand('chair', 259.6, -46, { x: 266, z: -44 }, 'phone', 'worried'); } };
+SC.forecast = { out() { bigCone(0); }, in() { sky('dusk', 3); skySet({ wall: 0.62, clouds: 0.85, storm: 0.45, wind: 1.3 }, 3); learn(4); life(6, 14); hero().stage && hero().stage(4); parked(253.6, -62, PI); sets('cones').show(false); stand('labor', 266.5, -71.5, { x: 256, z: -79 }, 'point', 'neutral'); stand('salter', 258.6, -73.4, { x: 281, z: -60 }, 'idle', 'worried'); stand('murray', 260.2, -75.6, { x: 281, z: -60 }, 'idle', 'worried'); stand('chair', 262.2, -78.4, { x: 256, z: -84 }, 'phone', 'worried'); } };
 BE.f1 = { cam: cuts([[0, close('labor', 0.7, 2.0)]]) };
-BE.f2 = { in() { anim('labor', 'talk'); }, cam: move([250, 4, -28], [252, 7, -32], [282, 12, -61], [282, 14, -61], 50, 44) };
-BE.f3 = { in() { stand('salter', 264.4, -41, { x: 256, z: -34 }, 'talk', 'worried'); }, cam: close('salter', -1.0, 2.4, 40) };
-BE.f4 = { in() { hud.card(null); stand('chair', 259.6, -46, { x: 254, z: -38 }, 'phone', 'worried'); SSM.hear('THE CHAIR', SSM.TALK.chair.q); }, cam: close('chair', 0.6, 1.9) };
-BE.f5 = { in() { anim('murray', 'point'); fx('thunder', { vol: 0.5 }); }, cam: move([266, 1.4, -36], [267, 1.2, -36], [258, 6, -50], [220, 60, -70], 54) };
+BE.f2 = { in() { anim('labor', 'talk'); }, cam: move([246, 3, -88], [248, 6, -85], [281, 11, -61], [281, 13, -61], 54, 46) };
+BE.f3 = { in() { stand('salter', 258.6, -73.4, { x: 251, z: -80 }, 'talk', 'worried'); }, cam: close('salter', -1.0, 2.4, 40) };
+BE.f4 = { in() { hud.card(null); stand('chair', 262.2, -78.4, { x: 256, z: -84 }, 'phone', 'worried'); SSM.hear('THE CHAIR', SSM.TALK.chair.q); }, cam: close('chair', 0.6, 1.9) };
+BE.f5 = { in() { anim('murray', 'point'); fx('thunder', { vol: 0.5 }); }, up(k) { bigCone(k); }, cam: (k) => ({ p: [259.4, 1.5, -74.6], l: [259.4 + lerp(3, 0.4, smooth(k * 1.6)), lerp(5, 30, smooth(k * 1.6)), -74.6 + 0.9], f: 62, h: 0.01 }) };
+/* "That is what a cone looks like from underneath": an enormous traffic cone comes down over the camera. */
+let CONE = null; const bigCone = (k) => { if (k > 0 && !CONE) { const pts = [[1.1, 21], [1.25, 20.8], [4.0, 9], [5.9, 1.0], [8.4, 0.8], [8.4, 0]].map(p => new THREE.Vector2(...p)), g = new THREE.LatheGeometry(pts, 64), n = g.attributes.position, c = new Float32Array(n.count * 3), a = new THREE.Color('#ff6a13'), w = new THREE.Color('#fff4dc'), q = new THREE.Color(); for (let i = 0; i < n.count; i++) { const y = n.getY(i); q.copy(a); q.toArray(c, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, emissive: '#ff5a0a', emissiveIntensity: 0.12 }); CONE = new THREE.Group(); CONE.add(new THREE.Mesh(g, m)); for (const [y0, y1] of [[6.2, 9.4], [12.4, 15.2]]) { const rad = (y) => y > 9 ? lerp(4.0, 1.25, (y - 9) / 11.8) : lerp(5.9, 4.0, (y - 1) / 8), b = new THREE.Mesh(new THREE.CylinderGeometry(rad(y1) - 0.05, rad(y0) - 0.05, y1 - y0, 64, 1, true), new THREE.MeshStandardMaterial({ color: w, roughness: 0.5, side: THREE.DoubleSide, emissive: '#fff4dc', emissiveIntensity: 0.18 })); b.position.y = (y0 + y1) / 2; CONE.add(b); } CONE.traverse(o => { if (o.isMesh) o.castShadow = true; }); SSM.scene.add(CONE); }
+  if (CONE) { CONE.visible = k > 0; CONE.position.set(259.4, lerp(34, 1.2, smooth(clamp(k * 1.35))), -74.2); } };
 
 /* ---------------------------------------------------------------- JUDGE
    The storm, then the quiet in the middle of it. */
@@ -233,8 +237,8 @@ SC.judge = { in() { learn(5); life(0, 0); sets('cones').show(false); this.j = jo
 const UNSEEN = () => clamp(3 * span(T0('j4') + 0.4, T1('j4') - 1.4) + 4 * span(T0('j5') + 0.4, T1('j5') - 1.4), 0, 7);
 BE.j1 = { in() { sky('storm', 1.2); hero().stage && hero().stage(4); inCar(true); ['salter', 'murray', 'victorianist'].forEach(i => face(i, 'worried')); const P = who('r2'), V = car('r2', 'r2'); if (P && V) { P.show(true); P.sit(V, 0); P.face('angry'); used.add('r2'); } M('hud').headline && hud.headline('ELIZA MAKES LANDFALL, ASKS HOW THAT MAKES YOU FEEL'); SSM.game.scrutiny = 1; fx('siren'); },
   up(k) { [0.12, 0.31, 0.55, 0.62, 0.85].forEach((q, i) => at('bolt' + i, k > q, () => { if (!A.seeking && M('sky').lightning) SSM.sky.lightning(); fx('thunder'); })); SHAKE = Math.max(SHAKE, 0.05); },
-  cam: cuts([[0, ride(hero, [[2.6, 1.0, 6.5], [1.6, 1.2, 5.4]], [0, 1.6, -8], 58, 0.12)], [0.3, ride(hero, [[0.2, 2.0, -1.7], [0.2, 2.0, -1.6]], [0, 1.4, 8], 64, 0.14)], [0.55, () => ({ p: [448, 3.2, hero().z + 26], l: [436, 1.8, hero().z - 6], f: 46, h: 0.12 })], [0.78, ride(hero, [[-1.0, 1.75, 2.9], [-0.7, 1.7, 2.7]], [0, 1.25, -0.4], 44, 0.12)]]) };
-BE.j2 = { in() { sky('storm', 0.1); inCar(true); }, up(k) { hud.fade(smooth(span(0.72, 0.97, k)), '#04070a'); at('hush', k > 0.55, () => { M('audio').silence && SSM.audio.silence(true); }); }, cam: move([449, 5, 74], [452, 11, 88], [436, 1.6, 60], [430, 16, 20], 50) };
+  cam: cuts([[0, ride(hero, [[2.6, 1.0, 6.5], [1.6, 1.2, 5.4]], [0, 1.6, -8], 58, 0.12)], [0.3, ride(hero, [[0.02, 1.62, -1.0], [0.02, 1.6, -0.85]], [0, 1.3, 8], 68, 0.05)], [0.55, ride(hero, [[-6.5, 1.1, 1.5], [-5.2, 1.4, -4]], [0, 1.1, -4], 52, 0.1)], [0.78, ride(hero, [[-1.0, 1.75, 2.9], [-0.7, 1.7, 2.7]], [0, 1.25, -0.4], 44, 0.12)]]) };
+BE.j2 = { in() { sky('storm', 0.1); inCar(true); }, up(k) { hud.fade(smooth(span(0.72, 0.97, k)), '#04070a'); at('hush', k > 0.55, () => { M('audio').silence && SSM.audio.silence(true); }); }, cam: ride(hero, [[-5.5, 1.5, 7.5], [-7, 4.5, 12]], [[0, 1.1, 0], [0, 2.2, -10]], 50, 0.06) };
 const inEye = () => { sky('eye', 0.1); hero().stage && hero().stage(5); parked(348.5, -56.5, PI + 0.5); stand('salter', 344, -58.6, { x: 344, z: -80 }, 'idle', 'tired'); stand('murray', 342.2, -57.4, { x: 343, z: -80 }, 'idle', 'tired'); stand('victorianist', 351, -58.8, { x: 349, z: -80 }, 'idle', 'neutral'); stand('senior', 339.6, -57, { x: 344, z: -62 }, 'idle', 'worried'); stand('firstyear', 338, -59.4, { x: 343, z: -58 }, 'idle', 'worried'); SSM.game.scrutiny = 0.2; };
 BE.j3 = { in() { inEye(); }, up(k) { hud.fade(1 - smooth(span(0, 0.35, k)), '#04070a'); }, cam: move([345, 2.0, -44], [345, 3.2, -46], [345, 3, -70], [345, 22, -120], 56) };
 BE.j4 = { cam: move([344, 2.2, -50], [342, 2.4, -51], [345, 6, -100], [340, 7, -100], 56) };
@@ -244,7 +248,7 @@ BE.j7 = { in() { hud.card(null); stand('firstyear', 338.6, -58.4, { x: 342, z: -
 BE.j8 = { in() { stand('murray', 341.4, -56, { x: 338.6, z: -58.4 }, 'idle', 'worried'); look('murray', 'firstyear'); }, cam: close('murray', 0.5, 1.7, 30, 0.06) };
 BE.j9 = { in() { stand('senior', 346.8, -54.4, { x: 344.4, z: -55.6 }, 'idle', 'worried'); look('senior', 'salter'); SSM.hear('THE CS SENIOR', SSM.TALK.senior.q); }, cam: close('senior', 0.5, 1.7, 30, 0.06) };
 BE.j10 = { in() { stand('salter', 344.2, -55.8, { x: 346.8, z: -54.4 }, 'idle', 'worried'); look('salter', 'senior'); }, cam: close('salter', -0.5, 1.7, 30, 0.06) };
-BE.j11 = { cam: move([345, 9, -34], [345, 34, -14], [345, 3, -70], [345, 60, -150], 56, 60) };
+BE.j11 = { cam: move([345, 2.4, -45], [345, 26, -43], [345, 3, -70], [345, 74, -140], 56, 62) };
 
 /* ---------------------------------------------------------------- READ */
 const PLAZA = pt(339, 262, 0);
@@ -314,7 +318,7 @@ A.resume = () => { const t = A.left || 0; A.start(t || 0.001); };
 const stop = () => { A.on = false; SSM.slow = 1; if (scene && SC[scene.id].out) SSM.safe('auto.stop', () => SC[scene.id].out()); if (beat && beat.vote) hud.choice(null); hud.card(null); hud.caption(null); hud.letterbox(0); hud.fade(0); hud.clock(null); if (SSM.post) SSM.post.blur = 0; SSM.u.uPower.value = 1; if (M('audio').silence) SSM.audio.silence(false); scene = null; beat = null; for (const id of used) { const P = who(id); if (P) { P.stop(); P.show(false); } } used.clear(); for (const k in cars) if (cars[k].show) cars[k].show(false); };
 A.stop = stop;
 const finish = () => { if (A.done) return; A.done = true; A.t = TALK; const g = SSM.game; hud.caption(null); hud.choice(null); hud.clock(null); SSM.emit('finished');
-  hud.card({ k: 'credits', lines: SSM.CREDITS || ['THANK YOU', 'Anastasia Salter and John Murray', '', 'Approved ' + g.approved + '   Read first ' + g.read + '   Refused ' + g.refused + '   Default ran ' + g.defaulted], foot: 'Press W, A, S or D to take the wheel.' }); };
+  hud.card({ k: 'credits', lines: ['THANK YOU', 'Anastasia Salter and John Murray', '', 'This room: approved ' + g.approved + ', read first ' + g.read + ', refused ' + g.refused + ', let the default run ' + g.defaulted + '.', 'Questions heard: ' + g.heard.length + '. Questions settled: 0.', ''].concat(SSM.CREDITS || []), foot: 'Press W, A, S or D to take the wheel.' }); };
 
 const drawCam = (dt) => { if (!beat) return; const e = BE[beat.id], k = clamp((A.t - beat.t0) / beat.dur); let s = e && e.cam ? SSM.safe('auto.' + beat.id + '.cam', () => e.cam(k, A.t - beat.t0)) : null; if (!s) s = orbit(hero, 9, 3, 0.4, 0.8)(k);
   const c = SSM.camera, t = SSM.wall, h = (s.h || 0) + SHAKE; if (A.held) { seed += dt; } else seed = Math.max(0, seed - dt * 2); const sway = Math.sin(seed * 0.25) * 0.05; cam.p.set(...s.p); cam.l.set(...s.l); if (sway) cam.p.sub(cam.l).applyAxisAngle(UP, sway).add(cam.l);

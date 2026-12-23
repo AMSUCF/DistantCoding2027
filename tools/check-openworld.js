@@ -4,6 +4,7 @@
      node tools/check-openworld.js                       about a minute
      node tools/check-openworld.js --pictures shots      also one picture of every beat, and a contact sheet
      node tools/check-openworld.js --pictures shots --beats a2,a6 --quality medium
+     (--width 960 makes smaller pictures, faster)
 
    It opens the game three times and splits the work between the copies. Nothing is
    drawn while it checks: time is stepped by hand, which is quick even without a
@@ -28,21 +29,28 @@ const pictures = arg('pictures') === '' ? 'openworld-pictures' : arg('pictures')
 const url = (q, more = '') => 'file://' + index + '?dev=1&step=1&q=' + q + more;
 
 const problems = [], notes = [], began = Date.now(), secs = (t) => ((Date.now() - t) / 1000).toFixed(1) + ' s';
+/* The part of CLAUDE.md that the game shows on a card: above the first line of dashes, without the title. */
+const realRules = () => fs.readFileSync(path.resolve(__dirname, '..', 'CLAUDE.md'), 'utf8').split(/^---[ \t]*$/m)[0].replace(/^#[^\n]*\n/, '').trim().split(/\r?\n/);
 const job = new AsyncLocalStorage();   /* which check is running, so that each one reports only its own failures */
-const fail = (m) => { const J = job.getStore(); if (J) J.bad++; if (problems.includes(m)) return; problems.push(m); console.log('  FAIL  ' + m); };
+/* The same fault often turns up in every check. It is reported once, the first time it is met. */
+const known = new Set();
+const fail = (m, same = m) => { const J = job.getStore(); if (J) J.bad++; if (known.has(same)) return; known.add(same); problems.push(m); console.log('  FAIL  ' + m); };
 const clockOf = (t) => { t = Math.floor(t + 0.01); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 
 /* ================================================================ BEFORE THE BROWSER */
 const wholeFiles = () => { let n = 0; for (const f of fs.readdirSync(path.join(world, 'js'))) if (f.endsWith('.js')) { n++; try { new vm.Script(fs.readFileSync(path.join(world, 'js', f), 'utf8'), { filename: f }); } catch (e) { fail('openworld/js/' + f + ' cannot be read by a browser: ' + e.message + ' (' + String(e.stack).split('\n')[0] + ')'); } }
-  const html = fs.readFileSync(index, 'utf8'); for (const m of html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)) if (!fs.existsSync(path.resolve(world, m[1]))) fail('index.html asks for ' + m[1] + ', which does not exist');
+  const html = fs.readFileSync(index, 'utf8'); for (const m of html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)) if (!fs.existsSync(m[1].startsWith('file://') ? m[1].slice(7) : path.resolve(world, m[1]))) fail('index.html asks for ' + m[1] + ', which does not exist');
   return n; };
 
 /* ================================================================ ONE COPY OF THE GAME */
 const openGame = async (browser, name, q, size) => {
-  const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1 }), page = await context.newPage(), G = { page, name, doing: 'loading', dead: false, bad: 0 };
+  const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1 }), page = await context.newPage(), G = { page, name, doing: 'loading', dead: false, bad: 0, places: new Map() };
   G.run = (fn, a) => page.evaluate(fn, a);
-  G.watch = (p) => { const fault = (m) => { G.bad++; fail(m); }; p.on('pageerror', e => fault('error while ' + G.doing + ': ' + e.message));
-    p.on('console', m => { if (m.type() === 'error' && !m.text().startsWith('[ssm]')) fault('error while ' + G.doing + ': ' + m.text().slice(0, 300)); });
+  G.watch = (p) => { const fault = (m, same) => { G.bad++; fail(m, same); }; p.on('pageerror', e => fault('error while ' + G.doing + ': ' + e.message, e.message));
+    p.on('console', m => { if (m.type() !== 'error') return; const text = m.text();
+      /* The game catches most faults itself and keeps going. Remember the file and line of each, to print with it later. */
+      if (text.startsWith('[ssm]')) { const at = text.match(/([\w.-]+\.(?:js|html)):(\d+):\d+/), what = text.match(/Error: ([^\n]*)/); if (at && what && !G.places.has(what[1])) G.places.set(what[1], at[1] + ' line ' + at[2]); return; }
+      fault('error while ' + G.doing + ': ' + text.slice(0, 300), text); });
     p.on('request', r => { if (!/^(file|data|blob|about):/.test(r.url())) fault('something asked the network for ' + r.url().slice(0, 120) + ' while ' + G.doing); }); };
   G.watch(page); await page.goto(url(q)); await page.waitForFunction('window.SSM && SSM.ready', null, { timeout: 180000 });
   await G.run(() => { window.realDraw = SSM.draw; SSM.draw = () => {};
@@ -66,12 +74,15 @@ const WORDS = async (G) => { const r = await G.run(() => {
   ids.forEach(v => { delete votes[v]; }); Object.assign(votes, keep); Object.entries(SSM.QUOTES).forEach(([k, q]) => cite(q, 'the quotation "' + k + '"'));
   for (const k of ['QUOTES', 'FORECASTS', 'DEMO_DAY', 'QUESTS', 'RULES', 'UNSEEN', 'ROOM_QUESTIONS', 'TALK', 'HEADLINES', 'RADIO', 'BARKS', 'LOADING', 'R2_LINES', 'CREDITS', 'CAST', 'SCENES']) if (SSM[k]) walk(SSM[k], k.toLowerCase());
   (SSM.missions || []).forEach(m => walk({ name: m.name, brief: m.brief }, 'mission ' + m.id));
-  return { bad, texts, sum: t, total: A.total, wpm: A.wordsPerMinute, n: B.length, verify: B.filter(b => /VERIFY/.test(b.note || '')).map(b => b.id) }; });
+  return { bad, texts, rules: SSM.RULES || [], sum: t, total: A.total, wpm: A.wordsPerMinute, n: B.length, verify: B.filter(b => /VERIFY/.test(b.note || '')).map(b => b.id), open: B.filter(b => b.vote && b.card.k !== 'vote' && !b.card.options.some(o => /REFUSE/.test(o))).map(b => b.id) }; });
   r.bad.forEach(fail); if (Math.abs(r.sum - TOTAL) > 0.001 || r.total !== TOTAL) fail('the beats add up to ' + r.sum.toFixed(3) + ' seconds, not ' + TOTAL); if (!(r.wpm < FASTEST)) fail('the script needs ' + r.wpm + ' words a minute; the limit is ' + FASTEST);
+  const real = realRules(), wrong = real.concat(r.rules).findIndex((_, i) => real[i] !== r.rules[i]); if (wrong >= 0 && wrong < Math.max(real.length, r.rules.length)) fail('the card that shows CLAUDE.md is not what the file says. Line ' + (wrong + 1) + ' of the file: "' + (real[wrong] == null ? '(nothing)' : real[wrong]) + '". On the card: "' + (r.rules[wrong] == null ? '(nothing)' : r.rules[wrong]) + '". Copy the file into RULES in story.js');
+  if (real.length > 11 || real.some(l => l.length > 58)) fail('the top of CLAUDE.md is too long for its card: it may have 11 lines of 58 characters');
   const say = (w) => new RegExp('(^|[^a-z0-9])' + w.replace(/[-\s]/g, '[-\\s]?').replace(/e$/, '(e|es|ed|ing)?') + '(s|es|ed|ing|ly)?($|[^a-z0-9])', 'i');
   for (const [where, text] of r.texts) { const p = text.match(PLACEHOLDER); if (p) fail(where + ' still has an unfinished piece in it: ' + p[0]); for (const w of BANNED) if (say(w).test(text)) fail(where + ' says "' + w + '"'); if (where.startsWith('spoken')) for (const w of BRANDS) if (new RegExp('\\b' + w + '\\b').test(text)) fail(where + ' names a product: ' + w); }
+  if (r.open.length) notes.push('The vote on beat ' + r.open.join(', ') + ' is a question about a photograph and does not offer REFUSE by name. CLAUDE.md says votes always do: decide whether its third answer is enough.');
   if (r.verify.length) notes.push(r.verify.length + ' presenter notes still say VERIFY: beats ' + r.verify.join(', ') + '.');
-  return r.n + ' beats, exactly ' + clockOf(r.sum) + ', ' + r.wpm + ' words a minute, ' + r.texts.length + ' pieces of text read'; };
+  return r.n + ' beats, exactly ' + clockOf(r.sum) + ', ' + r.wpm + ' words a minute, ' + r.texts.length + ' pieces of text read, and the CLAUDE.md card matches the real file'; };
 
 const FORWARD = async (G) => { let last = -1, t = 0; await G.run(() => { window.heardEnd = 0; SSM.on('finished', () => { window.heardEnd++; }); SSM.auto.start(0); window.lap = SSM.wall; });
   for (let k = 0; k < 80; k++) { const r = await G.run(() => { const seen = []; window.pass(10, 0.25, () => { const i = SSM.auto.i; if (seen[seen.length - 1] !== i) seen.push(i); return SSM.auto.done; }); return { seen, done: SSM.auto.done, t: SSM.auto.t, wall: SSM.wall - window.lap, end: window.heardEnd, votes: SSM.game.votes, n: SSM.auto.beats.length }; });
@@ -104,10 +115,11 @@ const VOTE = (id) => async (G) => { const { page, run } = G, lines = new Set(); 
     if (n) await page.keyboard.press(String(n)); const picked = await run((id) => SSM.game.votes[id], id); if (n ? picked !== n : picked) fail('vote ' + id + ': the room pressed ' + (n || 'nothing') + ', the game recorded ' + picked);
     let r; for (let k = 0; k < 20; k++) { r = await run((id) => { const A = SSM.auto, s = A.beats.find(x => x.vote === id).s, end = A.beats[s.last].t1; const said = []; window.pass(10, 0.2, () => { if (said[said.length - 1] !== A.line && A.line) said.push(A.line); return A.t >= end - 0.25; }); return { said, there: A.t >= end - 0.25, drift: (SSM.wall - window.lap) - (A.t - window.lapT), kept: SSM.game.votes[id], sig: A.beats.map(b => b.t0.toFixed(3)).join() + A.total }; }, id); lines.add(r.said.join('|')); if (r.there) break; }
     if (r.kept !== n) fail('vote ' + id + ': ' + (n ? 'answer ' + n : 'no answer') + ' turned into ' + r.kept + ' by the end of the chapter'); if (Math.abs(r.drift) > 0.05) fail('vote ' + id + ', answer ' + n + ': the chapter took ' + r.drift.toFixed(2) + ' seconds longer than planned'); if (first && r.sig !== first) fail('vote ' + id + ', answer ' + n + ': the timetable changed'); first = r.sig; }
-  /* A presenter who presses Back must not wipe out what the room said. */
-  await run((id) => { const b = SSM.auto.beats.find(x => x.vote === id); SSM.auto.start(b.t0 + 0.5); window.pass(0.5); }, id); await page.keyboard.press('3'); await run((id) => { const b = SSM.auto.beats.find(x => x.vote === id); window.pass(b.dur + 4, 0.2); }, id); await page.keyboard.press('ArrowLeft'); await run(() => window.pass(0.2));
-  const kept = await run((id) => { const g = SSM.game, of = (n) => SSM.auto.beats.filter(b => b.vote && (n === 0 || b.card.k === 'vote') && g.votes[b.vote] === n).length; return { v: g.votes[id], counted: [g.approved, g.read, g.refused, g.defaulted].join(), should: [of(1), of(2), of(3), of(0)].join() }; }, id);
-  if (kept.v !== 3) fail('vote ' + id + ': the room answered 3, a presenter pressed Back once, and the answer became ' + (kept.v === 0 ? '"nobody answered"' : kept.v)); else if (kept.counted !== kept.should) fail('vote ' + id + ': after pressing Back, the credits would count the votes wrongly (approved, read, refused, default: ' + kept.counted + ' instead of ' + kept.should + ')');
+  /* A presenter who presses Back must not wipe out what the room said, or count anything twice in the credits. */
+  const counts = () => run((id) => { const g = SSM.game; return { v: g.votes[id], n: 'approved ' + g.approved + ', read ' + g.read + ', refused ' + g.refused + ', default ' + g.defaulted }; }, id);
+  await run((id) => { const b = SSM.auto.beats.find(x => x.vote === id); SSM.auto.start(b.t0 + 0.5); window.pass(0.5); }, id); await page.keyboard.press('3'); await run((id) => { const b = SSM.auto.beats.find(x => x.vote === id); window.pass(b.dur + 4, 0.2); }, id);
+  const was = await counts(); await page.keyboard.press('ArrowLeft'); await run(() => window.pass(0.2)); const now = await counts();
+  if (now.v !== 3) fail('vote ' + id + ': the room answered 3, a presenter pressed Back once, and the answer became ' + (now.v === 0 ? '"nobody answered"' : now.v)); else if (was.n !== now.n) fail('vote ' + id + ': pressing Back once changed the totals for the credits from (' + was.n + ') to (' + now.n + ')');
   return 'beat ' + beat + ' answered 1, 2, 3 and not at all; same length every time'; };
 
 const WHEEL = async (G) => { const { page, run } = G, n = await run(() => SSM.auto.scenes.length); for (let i = 0; i < n; i++) { const was = await run((i) => { const s = SSM.auto.scenes[i]; SSM.auto.start((s.t0 + s.t1) / 2); window.pass(0.4); return SSM.auto.t; }, i);
@@ -150,11 +162,11 @@ const LIMIT = 240000;   /* no single check may take longer than four minutes */
 const inTime = (p, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(what + ' took too long and was stopped')), LIMIT); })]).finally(() => clearTimeout(t)); };
 (async () => {
   console.log('Checking the open world'); console.log('  ok    ' + wholeFiles() + ' files read'); if (problems.length) throw new Error('some files are broken, so the game was not started');
-  const browser = await chromium.launch(), t0 = Date.now(), size = pictures == null ? { width: 960, height: 540 } : { width: 1280, height: 720 };
+  const browser = await chromium.launch(), t0 = Date.now(), wide = +arg('width') || (pictures == null ? 960 : 1280), size = { width: wide, height: Math.round(wide * 9 / 16) };
   const games = await Promise.all((only ? [1] : [1, 2, 3]).map(n => openGame(browser, n, quality, size))); const slow = await games[0].run(() => SSM.modules.filter(m => m.ms > 0).sort((a, b) => b.ms - a.ms).slice(0, 3).map(m => m.name + ' ' + (m.ms / 1000).toFixed(1) + ' s').join(', '));
   console.log('  ok    ' + (only ? 'One copy' : 'Three copies') + ' loaded in ' + secs(t0) + (slow ? ' (longest: ' + slow + ')' : ''));
-  const readIssues = async (G) => { (await G.run(() => SSM.issues.splice(0))).forEach(m => fail('while ' + G.doing + ': ' + m)); }; for (const G of games) { G.doing = 'loading'; await readIssues(G); }
-  const queue = CHECKS.slice(); if (!only) await Promise.all(games.map(async (G) => { for (let c; !G.dead && (c = queue.shift());) await job.run({ bad: 0 }, async () => { const [name, fn] = c, t = Date.now(); G.bad = 0; G.doing = 'checking: ' + name.toLowerCase(); try { const said = await inTime(fn(G), name); await readIssues(G); console.log((job.getStore().bad + G.bad ? '  ran   ' : '  ok    ') + name + ': ' + said + '. ' + secs(t)); } catch (e) { fail(name + ': ' + e.message.split('\n')[0]); G.dead = /took too long|closed|crashed/.test(e.message); } }); }));
+  const readIssues = async (G) => { (await G.run(() => SSM.issues.splice(0))).forEach(m => { const what = m.slice(m.indexOf(': ') + 2), at = G.places.get(what); fail('while ' + G.doing + ': ' + m + (at ? ' (' + at + ')' : ''), m); }); }; for (const G of games) { G.doing = 'loading'; await readIssues(G); }
+  const queue = CHECKS.slice(); if (!only) await Promise.all(games.map(async (G) => { for (let c; !G.dead && (c = queue.shift());) await job.run({ bad: 0 }, async () => { const [name, fn] = c, t = Date.now(); G.bad = 0; G.doing = 'checking: ' + name.toLowerCase(); try { const said = await inTime(fn(G), name); await readIssues(G); console.log(job.getStore().bad + G.bad ? '  bad   ' + name + ': see above. ' + secs(t) : '  ok    ' + name + ': ' + said + '. ' + secs(t)); } catch (e) { fail(name + ': ' + e.message.split('\n')[0]); G.dead = /took too long|closed|crashed/.test(e.message); } }); }));
   if (pictures != null) { const G = games.find(G => !G.dead); if (G) { for (const other of games) if (other !== G) await other.page.context().close(); await takePictures(G); await readIssues(G); } }
   await browser.close();
 })().catch(e => fail(e.message)).finally(() => { notes.forEach(m => console.log('  note  ' + m));

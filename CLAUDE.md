@@ -26,6 +26,13 @@ eras of coding are seven small games, each running on a screen inside the
 next. It is a static site: open `index.html`. There is no build step, no
 framework and no library. `README.md` has the argument and the run sheet.
 
+There are two separate versions. The one above is at the top of the
+repository. The second, *Sunshine State Machine: Distant Coding II, The Open
+World*, is in `openworld/`: a 3D comedy set in an invented Central Florida
+that can be played, or can play itself for exactly ten minutes while the two
+of you talk. It has its own section below. Changing one does not change the
+other.
+
 ## Where things are
 
 | File | What it holds |
@@ -88,3 +95,47 @@ Right / Space / Enter advance. Left goes back. 1 2 3 vote. Digits enter the
 hand count. `[` and `]` set the volume. Shift+M mute, Shift+C captions, Shift+N presenter notes, Shift+F
 full screen, Shift+B black out, Shift+Q force REPLAY, Shift+D debug line,
 Shift+R forget the room's answers. `index.html#12` opens at beat 12.
+
+## The open world (`openworld/`)
+
+Open `openworld/index.html`. AUTOPILOT runs the ten-minute talk. TAKE THE
+WHEEL is the same world, playable. Seven stops, seven ways of coding, drawn
+along the top of the screen as a state machine: TYPE, CLICK, PASTE, APPROVE,
+ORCHESTRATE, JUDGE, READ. REFUSE is reachable from every one of them.
+
+| File in `openworld/js/` | What it holds |
+| --- | --- |
+| `story.js` | Every word: the ten-minute script, quotations, forecasts, what colleagues and students say, radio, credits. Start here. |
+| `cast.js` | The eighteen characters and how they look. The two of you are first. |
+| `auto.js` | Autopilot: the ten-minute clock, and the camera and staging for each beat. |
+| `play.js`, `missions-*.js` | Walking, driving, talking, and the playable missions. |
+| `layout.js` | The map: where every road, lake and building is. |
+| `core.js` | Drawing, light, the building kit, the frame loop. |
+| `sky.js`, `ground.js`, `flora.js`, `town.js`, `places-a.js`, `places-b.js` | The world. |
+| `people.js`, `vehicles.js`, `sets-a.js`, `sets-b.js` | What moves in it, and the big set pieces. |
+| `hud.js`, `audio.js`, `presenter.js` | The display, the sound, the presenter window. |
+
+Its rules are the ones above, with these differences:
+
+- **One library.** `vendor/three.min.js` (three.js, MIT licence) draws the
+  3D. It is a file in the repository, so there is still no network. There
+  are no picture or sound files: the code makes everything.
+- **The talk is a clock, not a click.** `auto.js` fits the script to exactly
+  600 seconds. Add words and everything is said faster; it warns above 150
+  words a minute. Votes have a time limit and the default runs if nobody
+  answers, so the total never changes.
+- **Everything in autopilot is worked out from the clock**, so any moment can
+  be jumped to. Do not start something in a beat that only a later beat can
+  finish.
+- **Nobody is persuaded.** The score is QUESTIONS HEARD. No character is won
+  over, and no mission says a skeptic was wrong.
+- **Invented and real are kept apart.** The storm, the county, the bill and
+  every character but the two of you are invented. The seventy years of
+  forecasts, the quotations and the sentence on the cone card are real.
+- **The genre, not a game.** An open world with driving, missions and radio.
+  No name, character, logo, lettering, map or tune from an existing one.
+
+```
+node tools/check-openworld.js                    # the clock, votes, sources, missions
+node tools/check-openworld.js --pictures <folder>  # a picture of every beat
+```

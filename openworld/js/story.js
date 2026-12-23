@@ -204,4 +204,10 @@ SSM.RADIO = {
 };
 SSM.BARKS = { calm: ['Is this going to be on the exam?', 'I had a semicolon here a minute ago.', 'My office hours are a state of mind.', 'Do you validate? Parking or feelings, either.', 'I was told there would be jobs.', 'I\u2019m learning to weld.', 'I minored in this!', 'It compiled. I\u2019m scared.', 'My agent has an agent now.', 'Who approved this?', 'Peer review is a contact sport.', 'I wrote my own loop once. By hand.'], leap: ['I have TENURE!', 'I DON\u2019T have tenure!', 'Citation needed!', 'I\u2019m in the crosswalk AND the footnotes!', 'That\u2019s coming off your evaluations!', 'Revise and resubmit!'], storm: ['Is class cancelled?', 'I left my dissertation outside!', 'Which campus is this?', 'The cloud! The actual cloud!'], syllabus: ['It WAS in the syllabus.', 'Is this double-spaced?', 'Finally, something printed.', 'I have so many questions about page four.'] };
 SSM.LOADING = ['Compressing Central Florida', 'Asking the cranes to move', 'Expanding I-4', 'Hiding the expertise', 'Reading the terms of service (skipped)', 'Inflating the flamingo', 'Citing sources', 'Letting the default run', 'Feeding no alligators'];
+/* The credits. The one place the tool is named. The last line is only here if it is true on the day: change it if it is not. */
+SSM.CREDITS = [
+  'A commercial AI coding agent, Claude Code, wrote the code, built the world and composed the sound, on our instructions.',
+  'Every sign over the lake applies to it too.',
+  'We have not read every line. We read the ones that make claims.'
+];
 })();
