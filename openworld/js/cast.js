@@ -1,0 +1,42 @@
+/* cast.js: who is in the game, and what they look like.
+
+   The two leads are stand-ins for the presenters. THEIR LOOKS ARE GUESSES:
+   nothing in the repository describes either presenter. Change them here, or in
+   the game's WARDROBE screen, which prints the lines to paste back.
+   Everyone else is a fictional composite named by role. Nobody here is a
+   portrait of a real colleague or student.
+
+   hair.style: short, crop, bob, long, bun, curly, locs, afro, braid, buzz, bald, wavy, ponytail, undercut
+   top.type:   blazer, cardigan, tee, hoodie, polo, shirt, dress, vest, windbreaker, hawaiian
+   legs.type:  pants, jeans, skirt, shorts        extras: lanyard, tote, backpack, scarf, earrings, watch, headphones */
+'use strict';
+SSM.CAST = {
+  salter: { name: 'ANASTASIA SALTER', short: 'SALTER', color: '#4cc9c4', lead: true, tagline: 'digital humanist. Assigns games. Has rewritten this syllabus nine times.',
+    skin: '#f0c9ae', hair: { style: 'wavy', color: '#6b4a8a' }, top: { type: 'blazer', color: '#138f96', shirt: '#17172a' }, legs: { type: 'jeans', color: '#2a3350' }, shoes: '#e23d3d', glasses: '#17172a', height: 1.7, build: 1, extras: ['lanyard', 'earrings'] },
+  murray: { name: 'JOHN MURRAY', short: 'MURRAY', color: '#ffb24d', lead: true, tagline: 'has read the source code. Was graded on Java, on paper.',
+    skin: '#e9bd9b', hair: { style: 'short', color: '#4a3524' }, beard: '#4a3524', top: { type: 'blazer', color: '#8a3a3a', shirt: '#f6e3c5' }, legs: { type: 'pants', color: '#4b4d55' }, shoes: '#5a3b26', glasses: null, height: 1.8, build: 1.05, extras: ['lanyard', 'watch'] },
+  victorianist: { name: 'THE VICTORIANIST', short: 'THE VICTORIANIST', color: '#d7b8ff', role: 'back seat. Carries the REFUSE stamp.',
+    skin: '#c98f6b', hair: { style: 'bun', color: '#d9d6d0' }, top: { type: 'cardigan', color: '#5b2f55', shirt: '#fff4dc' }, legs: { type: 'skirt', color: '#2b2233' }, shoes: '#2b2233', glasses: '#c9a24b', height: 1.63, build: 0.98, extras: ['scarf', 'earrings'], hold: 'stamp' },
+  senior: { name: 'THE CS SENIOR', short: 'THE CS SENIOR', color: '#8fe38a', role: 'graduates in May. Was told to learn to code.',
+    skin: '#8d5a3c', hair: { style: 'curly', color: '#1d1512' }, top: { type: 'hoodie', color: '#ff7a1a' }, legs: { type: 'jeans', color: '#33415f' }, shoes: '#ffffff', height: 1.74, build: 0.94, extras: ['headphones', 'backpack'] },
+  labor: { name: 'THE LABOR HISTORIAN', color: '#ff8a6b', role: 'has seen this one before', skin: '#dba784', hair: { style: 'crop', color: '#7a7470' }, beard: '#8a8480', top: { type: 'shirt', color: '#3d5a80', shirt: '#fff' }, legs: { type: 'pants', color: '#6b5b45' }, shoes: '#3a2a1d', glasses: '#333', height: 1.77, build: 1.15, extras: ['tote'] },
+  poet: { name: 'THE POET', color: '#ff8fb1', role: 'will not be summarized', skin: '#f2d3bf', hair: { style: 'long', color: '#a33b2b' }, top: { type: 'dress', color: '#1f2a44' }, legs: { type: 'skirt', color: '#1f2a44' }, shoes: '#111', height: 1.69, build: 0.92, extras: ['scarf', 'earrings'] },
+  comp: { name: 'THE COMP DIRECTOR', color: '#ffd23f', role: 'ninety sections, forty instructors', skin: '#70452e', hair: { style: 'locs', color: '#1a1210' }, top: { type: 'blazer', color: '#c94f2e', shirt: '#fff4dc' }, legs: { type: 'pants', color: '#2b2b36' }, shoes: '#5a3b26', glasses: '#c94f2e', height: 1.72, build: 1.08, extras: ['lanyard'], hold: 'clipboard' },
+  chair: { name: 'THE CHAIR', color: '#9aa4ad', role: 'has received a mandate', skin: '#e6b893', hair: { style: 'bald', color: '#c9c3b5' }, top: { type: 'blazer', color: '#454a59', shirt: '#dfe7ee' }, legs: { type: 'pants', color: '#454a59' }, shoes: '#222', height: 1.75, build: 1.2, extras: ['watch', 'lanyard'], hold: 'phone' },
+  adjunct: { name: 'THE ADJUNCT', color: '#7fd0ff', role: 'three campuses, one car', skin: '#b97a56', hair: { style: 'ponytail', color: '#2a1a12' }, top: { type: 'polo', color: '#2f7d4f' }, legs: { type: 'pants', color: '#8a7a5c' }, shoes: '#3a3a3a', height: 1.66, build: 1, extras: ['tote', 'backpack'], hold: 'coffee' },
+  librarian: { name: 'THE LIBRARIAN', color: '#b6d94c', role: 'asked where it got that', skin: '#e8c4a4', hair: { style: 'bob', color: '#22242e' }, top: { type: 'cardigan', color: '#d9a441', shirt: '#2b3a55' }, legs: { type: 'pants', color: '#2b3a55' }, shoes: '#7a2f2f', glasses: '#7a2f2f', height: 1.61, build: 0.97, extras: ['lanyard', 'watch'], hold: 'book' },
+  toolmaker: { name: 'THE TOOLMAKER', color: '#ffb24d', role: 'built it in 2009. The grant ended in 2012.', skin: '#d39a72', hair: { style: 'undercut', color: '#5b5550' }, beard: '#5b5550', top: { type: 'vest', color: '#5a4632', shirt: '#9fb08a' }, legs: { type: 'jeans', color: '#3a4a66' }, shoes: '#6b4a2f', height: 1.79, build: 1.12, extras: ['watch'] },
+  evangelist: { name: 'THE EVANGELIST', color: '#4cc9c4', role: 'circles back', skin: '#f3cdb0', hair: { style: 'short', color: '#e0b04f' }, top: { type: 'vest', color: '#16a3b0', shirt: '#ffffff' }, legs: { type: 'pants', color: '#1d3557' }, shoes: '#ffffff', height: 1.82, build: 0.98, extras: ['lanyard', 'watch', 'headphones'], hold: 'phone' },
+  firstyear: { name: 'THE FIRST-YEAR', color: '#8fe38a', role: 'first in the family', skin: '#a56a48', hair: { style: 'braid', color: '#17100d' }, top: { type: 'tee', color: '#ffd23f' }, legs: { type: 'shorts', color: '#4b6a9b' }, shoes: '#ff8fb1', height: 1.62, build: 0.93, extras: ['backpack', 'earrings'] },
+  grad: { name: 'THE GRAD STUDENT', color: '#c4b5fd', role: 'learned Python over one terrible summer', skin: '#f0cdb4', hair: { style: 'bun', color: '#5a3b26' }, top: { type: 'cardigan', color: '#6d7a45', shirt: '#17172a' }, legs: { type: 'jeans', color: '#22283a' }, shoes: '#2f7d4f', glasses: '#17172a', height: 1.68, build: 0.95, extras: ['tote'], hold: 'laptop' },
+  driver: { name: 'THE REVIEWER OF CODE', color: '#7fd0ff', role: 'used to write it', skin: '#7b4b33', hair: { style: 'buzz', color: '#15100e' }, beard: '#15100e', top: { type: 'hawaiian', color: '#1a8aa5' }, legs: { type: 'shorts', color: '#c9b48a' }, shoes: '#8a5a3a', height: 1.83, build: 1.18, extras: ['watch'] },
+  quiet: { name: 'THE QUIET ONE', color: '#b9c0d0', role: 'uses it for everything. Has told no one.', skin: '#edc6a3', hair: { style: 'short', color: '#20202a' }, top: { type: 'hoodie', color: '#5d6478' }, legs: { type: 'pants', color: '#33363f' }, shoes: '#dcdcdc', height: 1.7, build: 0.92, extras: ['backpack'] },
+  hustler: { name: 'THE HOUSE', color: '#ff6a13', role: 'runs the cones', skin: '#e2ae88', hair: { style: 'wavy', color: '#151515' }, top: { type: 'hawaiian', color: '#ff5d5d' }, legs: { type: 'pants', color: '#fff4dc' }, shoes: '#fff4dc', glasses: '#17172a', hat: 'straw', height: 1.78, build: 1, extras: ['watch'] },
+  r2: { name: 'REVIEWER 2', color: '#e23d3d', role: 'major revisions', skin: '#8d8f96', hair: { style: 'bald', color: '#222' }, top: { type: 'windbreaker', color: '#17172a' }, legs: { type: 'pants', color: '#17172a' }, shoes: '#111', glasses: '#000', hat: 'cap', height: 1.88, build: 1.2, extras: [], hold: 'clipboard' }
+};
+/* Wardrobe choices made in the menu are kept in this browser only. */
+(() => { const w = SSM.store.get('wardrobe', null); if (w) for (const k of ['salter', 'murray']) if (w[k]) Object.assign(SSM.CAST[k], w[k]); })();
+
+/* What the game remembers. Nothing leaves this browser. */
+SSM.game = { state: 0, votes: {}, approved: 0, read: 0, refused: 0, defaulted: 0, bill: 0, scrutiny: 0, heard: [], butterflies: [], driver: 'salter', done: {} };
+SSM.hear = (who, q) => { const g = SSM.game.heard; if (!g.some(h => h.q === q)) { g.push({ who, q }); SSM.emit('heard', { who, q, n: g.length }); } };
