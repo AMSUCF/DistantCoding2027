@@ -111,9 +111,11 @@ ORCHESTRATE, JUDGE, READ. REFUSE is reachable from every one of them.
 | `play.js`, `missions-*.js` | Walking, driving, talking, and the playable missions. |
 | `layout.js` | The map: where every road, lake and building is. |
 | `core.js` | Drawing, light, the building kit, the frame loop. |
+| `pace.js` | Keeping the picture steady: what gets simpler, and when, on a slow machine. |
 | `sky.js`, `ground.js`, `flora.js`, `town.js`, `places-a.js`, `places-b.js` | The world. |
 | `people.js`, `vehicles.js`, `sets-a.js`, `sets-b.js` | What moves in it, and the big set pieces. |
 | `hud.js`, `audio.js`, `presenter.js` | The display, the sound, the presenter window. |
+| `touch.js`, and `css/phone.css` | Playing with fingers, and the layouts for phones and tablets. |
 
 Its rules are the ones above, with these differences:
 
@@ -127,6 +129,17 @@ Its rules are the ones above, with these differences:
 - **Everything in autopilot is worked out from the clock**, so any moment can
   be jumped to. Do not start something in a beat that only a later beat can
   finish.
+- **Steady beats sharp.** A picture that stumbles is worse than a softer one,
+  so when a machine falls behind, `pace.js` makes the picture simpler in small
+  steps, and on autopilot only sharpens it again at a cut. Do nothing big in
+  the middle of a beat: build things while the page loads.
+- **Phones let go of things.** To save memory, a phone forgets its own copy of a
+  shape once the graphics chip has it. A shape that is read or rewritten while
+  the game runs must say so: `geometry.userData.loose = true`. The check runs
+  one copy of the game as a phone and stops if somebody forgot.
+- **Everything works with a finger.** A button on the glass presses the same
+  key a keyboard does, so a job gets touch for free if it uses `hud.prompts`
+  and `SSM.input`. Say it both ways with `SSM.tell('Press W', 'Hold GAS')`.
 - **Nobody is persuaded.** The score is QUESTIONS HEARD. No character is won
   over, and no mission says a skeptic was wrong.
 - **Invented and real are kept apart.** The storm, the county, the bill and
@@ -139,6 +152,6 @@ Its rules are the ones above, with these differences:
   No name, character, logo, lettering, map or tune from an existing one.
 
 ```
-node tools/check-openworld.js                    # the clock, votes, sources, missions
+node tools/check-openworld.js                    # the clock, votes, sources, missions, fingers
 node tools/check-openworld.js --pictures <folder>  # a picture of every beat
 ```

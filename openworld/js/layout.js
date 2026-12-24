@@ -85,14 +85,15 @@ const noise = SSM.noise2 = (x, z) => { const i = Math.floor(x), j = Math.floor(z
 /* The sinkhole. 0 closed, 1 fully open. Set it with SSM.setSink so cars and people fall in. */
 SSM.sink = 0; SSM.setSink = (k) => { if (k !== SSM.sink) { SSM.sink = k; SSM.emit('sink', k); } };
 
-/* Height of the natural ground: Florida, so mostly zero. */
+/* Height of the natural ground: Florida, so mostly zero. Asked hundreds of times a picture, so each lake and the sinkhole is first
+   ruled out by its distance squared (with a hair to spare), which is quick; only near one is the exact distance worked out. */
 const baseY = L.baseY = (x, z) => {
-  let y = 0; const isl = Math.hypot(x - S.launch.x, z - S.launch.z);
-  if (x > L.shore - 16) { const o = -Math.min(7, Math.max(0, x - L.shore) * 0.11) - 0.25 * smooth((x - L.shore + 16) / 16); y = isl < S.launch.r + 20 ? Math.max(o, lerp(0.6, -5, smooth((isl - S.launch.r) / 20))) : o; }
+  let y = 0;
+  if (x > L.shore - 16) { const isl = Math.hypot(x - S.launch.x, z - S.launch.z), o = -Math.min(7, Math.max(0, x - L.shore) * 0.11) - 0.25 * smooth((x - L.shore + 16) / 16); y = isl < S.launch.r + 20 ? Math.max(o, lerp(0.6, -5, smooth((isl - S.launch.r) / 20))) : o; }
   else if (x < L.swamp.x1 && z > L.swamp.z0 - 14) { const n = noise(x * 0.045, z * 0.045) * 0.65 + noise(x * 0.11 + 9, z * 0.11) * 0.35, e = smooth((z - L.swamp.z0 + 14) / 26) * smooth((L.swamp.x1 - x) / 22); y = lerp(0, (n - 0.60) * 4.2, e); y = Math.min(y, 0.7); }
-  for (const w of L.waters) { const d = Math.hypot(x - w.x, z - w.z); if (d < w.r + 3) { if (w.inner && d < w.inner + 1.5) { if (d > w.inner - 1) y = Math.min(y, lerp(0, -w.deep, smooth((d - w.inner + 1) / 2.5))); } else y = Math.min(y, lerp(-w.deep, 0, smooth((d - (w.r - 4)) / 6))); } }
-  const sd = Math.hypot(x - S.slop.x, z - S.slop.z); if (sd < S.slop.r) { const k = 1 - Math.max(0, sd - 14) / (S.slop.r - 14); y = Math.max(y, S.slop.h * smooth(k) + (noise(x * 0.12, z * 0.12) - 0.5) * 2.4 * smooth(k * 3) * (sd > 16 ? 1 : 0.2)); }
-  if (SSM.sink > 0) { const h = S.sinkhole, d = Math.hypot(x - h.x, z - h.z), r = h.r * (0.35 + 0.65 * SSM.sink); if (d < r) y = Math.min(y, -h.depth * SSM.sink * smooth((r - d) / 4.5)); }
+  const W = L.waters; for (let i = 0; i < W.length; i++) { const w = W[i], wx = x - w.x, wz = z - w.z, wr = w.r + 3.001; if (wx * wx + wz * wz > wr * wr) continue; const d = Math.hypot(wx, wz); if (d < w.r + 3) { if (w.inner && d < w.inner + 1.5) { if (d > w.inner - 1) y = Math.min(y, lerp(0, -w.deep, smooth((d - w.inner + 1) / 2.5))); } else y = Math.min(y, lerp(-w.deep, 0, smooth((d - (w.r - 4)) / 6))); } }
+  const sx = x - S.slop.x, sz = z - S.slop.z, sr = S.slop.r + 0.001, sd = sx * sx + sz * sz > sr * sr ? 1e9 : Math.hypot(sx, sz); if (sd < S.slop.r) { const k = 1 - Math.max(0, sd - 14) / (S.slop.r - 14); y = Math.max(y, S.slop.h * smooth(k) + (noise(x * 0.12, z * 0.12) - 0.5) * 2.4 * smooth(k * 3) * (sd > 16 ? 1 : 0.2)); }
+  if (SSM.sink > 0) { const h = S.sinkhole, hx = x - h.x, hz = z - h.z, r = h.r * (0.35 + 0.65 * SSM.sink), d = hx * hx + hz * hz > (r + 0.001) * (r + 0.001) ? 1e9 : Math.hypot(hx, hz); if (d < r) y = Math.min(y, -h.depth * SSM.sink * smooth((r - d) / 4.5)); }
   return y;
 };
 /* Height of whatever you would stand on at (x, z) if your feet are near y. */

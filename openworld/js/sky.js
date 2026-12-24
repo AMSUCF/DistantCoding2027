@@ -137,12 +137,15 @@ vec3 ssmHaze(vec3 d){
   for (const k in T.ShaderLib) if (T.ShaderLib[k].uniforms && T.ShaderLib[k].uniforms.fogColor) T.ShaderLib[k].uniforms.ssmFog = { value: FOG };
   /* Shadows in two sizes: a sharp map around the player, redrawn every frame, and
      one map of the whole city redrawn once in a while. This picks between them. */
+  /* The library looks at the map five times for each dot, for a soft edge. LOW and phones look once. */
+  const look = (i) => SSM.quality.bloom ? `getShadow( directionalShadowMap[ ${i} ], directionalLightShadows[ ${i} ].shadowMapSize, directionalLightShadows[ ${i} ].shadowIntensity, directionalLightShadows[ ${i} ].shadowBias, directionalLightShadows[ ${i} ].shadowRadius, vDirectionalShadowCoord[ ${i} ] )` : `ssmLook( directionalShadowMap[ ${i} ], directionalLightShadows[ ${i} ].shadowIntensity, directionalLightShadows[ ${i} ].shadowBias, vDirectionalShadowCoord[ ${i} ] )`;
   C.shadowmap_pars_fragment += `
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
+    float ssmLook( sampler2DShadow m, float k, float b, vec4 c ) { vec3 p = c.xyz / c.w; p.z += b; if ( p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0 ) return 1.0; return mix( 1.0, texture( m, p ), k ); }
     float ssmSunShadow() {
       vec2 e = abs( vDirectionalShadowCoord[ 0 ].xy - 0.5 ) * 2.0; float w = smoothstep( 0.86, 0.98, max( e.x, e.y ) ), s = 1.0;
-      if ( w < 1.0 ) s = getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowIntensity, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] );
-      if ( w > 0.0 ) s = mix( s, getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] ), w );
+      if ( w < 1.0 ) s = ${look(0)};
+      if ( w > 0.0 ) s = mix( s, ${look(1)}, w );
       return s;
     }
   #endif`;
@@ -331,15 +334,19 @@ const keyDir = new T.Vector3(0, 1, 0), realSun = new T.Vector3(), moon = new T.V
 /* The sun's path: up in the east, over to the south, down in the west, turned a little so streets get slanting light. */
 const sunAt = (h, out) => { const t = (h - 6) / 12 * Math.PI, x = Math.cos(t), s = Math.sin(t), y = s * 0.883, z = s * 0.469, r = 0.42; return out.set(x * Math.cos(r), y, z + Math.sin(r) * -x).normalize(); };
 
+/* The one shadow-casting light is the sun by day, the moon by night, and the opening overhead in the eye. Where is it, at this hour and in this weather? */
+const lightAt = (hour, storm, eye, out) => { sunAt(((hour % 24) + 24) % 24, out); const byMoon = out.y < -0.055; if (byMoon) out.copy(moon); else if (out.y < 0.05) { out.y = 0.05; out.normalize(); }
+  const soft = Math.max(smooth(eye), byMoon ? 0 : smooth(storm)); if (soft > 0) { v1.set(-0.3, 0.92, 0.26).normalize(); out.lerp(v1, soft).normalize(); } return out; };
+/* And where will it be once the weather has finished changing? */
+const goal = new T.Vector3(), later = (k) => tween[k] ? tween[k].b : now[k];
+
 /* Turn the numbers into colours, light and uniforms. Safe to call at any time. */
 const apply = () => {
   const n = now, q = SSM.quality; mixPal(((n.hour % 24) + 24) % 24);
   const ey = smooth(n.eye), st = smooth(n.storm);
   sunAt(n.hour, realSun); const up = realSun.y;
-  /* The one shadow-casting light is the sun by day, the moon by night, and the opening overhead in the eye. It fades out before it changes hands. */
-  const byMoon = up < -0.055; keyDir.copy(byMoon ? moon : realSun); if (!byMoon && keyDir.y < 0.05) { keyDir.y = 0.05; keyDir.normalize(); }
-  const hand = byMoon ? smooth(inv(-0.055, -0.3, up)) : smooth(inv(-0.045, 0.03, up));
-  const soft = Math.max(ey, byMoon ? 0 : st); if (soft > 0) { v1.set(-0.3, 0.92, 0.26).normalize(); keyDir.lerp(v1, soft).normalize(); }
+  /* The light fades out before it changes hands between sun and moon. */
+  const byMoon = up < -0.055, hand = byMoon ? smooth(inv(-0.055, -0.3, up)) : smooth(inv(-0.045, 0.03, up)), soft = Math.max(ey, byMoon ? 0 : st); lightAt(n.hour, n.storm, n.eye, keyDir);
   sky.sunDir.copy(keyDir); const fl = sky.flash * sky.flashScale;
   sun.color.setRGB(...P.sun); sun.intensity = P.si * lerp(hand, 1, soft) * (1 - 0.55 * smooth(n.wall) * (1 - st)); far.color.copy(sun.color); far.intensity = sun.intensity; sun.shadow.intensity = far.shadow.intensity = 1 - 0.5 * st * (1 - ey);
   hemi.color.setRGB(...P.hs); hemi.groundColor.setRGB(...P.hg); hemi.intensity = P.hi + fl * 1.1; SSM.scene.environmentIntensity = P.ei * (1 + fl * 0.45);
@@ -375,16 +382,35 @@ const paintSome = () => { if (hidden()) return; if (!slice) { panoFor.nc = now.c
 /* Photograph the sky onto a small cube and blur it, for reflections and soft fill light. Reuses its targets. */
 const paintEnv = () => { const r = SSM.renderer, tm = r.toneMapping, sh = r.shadowMap.enabled; r.toneMapping = T.NoToneMapping; r.shadowMap.enabled = false; cubeCam.update(r, envScene); const t = pmrem.fromCubemap(cubeRT.texture, pmTarget); r.toneMapping = tm; r.shadowMap.enabled = sh; if (!pmTarget) { pmTarget = t; SSM.scene.environment = t.texture; } };
 
+/* That is a lot of work for one picture, so while the weather is changing it is done a little at a time: the sky first, then
+   the blurriest copies, because they light everything, then the sharper ones that only shiny things show. At a cut it
+   is all done at once; on a phone, only the first part, and the rest over the next few pictures. The steps are the library's own (three.js r188),
+   taken one by one and with a quarter of the samples; if a later version of it works differently, we go back to asking for it all in one. */
+let steps = []; const TOPS = 5, FEW = 64;
+const quiet = (fn) => { const r = SSM.renderer, tm = r.toneMapping, sh = r.shadowMap.enabled, was = r.getRenderTarget(); r.toneMapping = T.NoToneMapping; r.shadowMap.enabled = false; try { fn(r); } finally { r.setRenderTarget(was); r.toneMapping = tm; r.shadowMap.enabled = sh; } };
+const canStep = () => pmTarget && pmTarget.width === 256 && pmrem._cubeMapGenerator && pmrem._ggxMaterial && pmrem._integrationMaterial && pmrem._getSourceTarget && T.PMREMGenerator.lodToRoughness && pmrem._cubeMapGenerator._cubeCamera && pmrem._cubeMapGenerator._cubeCamera.children.length === 6;
+const blurFace = (r, level, f0, f1) => { const g = pmrem._cubeMapGenerator, src = pmrem._getSourceTarget(), rough = T.PMREMGenerator.lodToRoughness(level, TOPS), far = level > TOPS - 3, m = far ? pmrem._integrationMaterial : pmrem._ggxMaterial, u = m.uniforms, size = pmTarget.width >> level;
+  u.envMap.value = src.texture; u.roughness.value = rough; if (far) u.sourceLod.value = Math.log2(256 / u.sourceSize.value); else u.lodBias.value = rough > 0 ? 8 + 0.5 * Math.log2(6 / (FEW * rough ** 4)) + 0.5 : 0;
+  g._boxMesh.material = m; pmTarget.viewport.set(0, 0, size, size); for (let f = f0; f < f1; f++) { r.setRenderTarget(pmTarget, f, level); r.render(g._boxMesh, g._cubeCamera.children[f]); } pmTarget.viewport.set(0, 0, pmTarget.width, pmTarget.height); };
+const planEnv = () => [(r) => { cubeCam.update(r, envScene); pmrem._cubeMapGenerator.fromTexture(cubeRT.texture, pmrem._getSourceTarget()); }, (r) => { blurFace(r, 5, 0, 6); blurFace(r, 4, 0, 6); }, (r) => blurFace(r, 3, 0, 3), (r) => blurFace(r, 3, 3, 6), (r) => blurFace(r, 2, 0, 6), (r) => blurFace(r, 1, 0, 2), (r) => blurFace(r, 1, 2, 4), (r) => blurFace(r, 1, 4, 6), (r) => blurFace(r, 0, 0, 6)];
+const startEnv = (now) => { if (!canStep()) return paintEnv(); steps = planEnv(); if (now) for (let i = SSM.quality.bloom || SSM.dev ? 99 : 4; i-- && steps.length;) stepEnv(); };
+const stepEnv = () => { const s = steps.shift(); if (s) quiet(s); };
+/* While loading: once in the library's way, which makes all its parts, and once in ours. */
+const firstEnv = () => { paintEnv(); const m = pmrem._ggxMaterial, a = '#define GGX_SAMPLES 256u'; if (!canStep() || !m.fragmentShader.includes(a)) { pmrem._ggxMaterial = null; return; } m.fragmentShader = m.fragmentShader.replace(a, `#define GGX_SAMPLES ${FEW}u`); m.needsUpdate = true; startEnv(); while (steps.length) stepEnv(); };
+
 /* ---------- the final picture ---------- */
 let composer = null, bloom, grade, overlay = null, rt2;
 const FRAG_GRADE = `varying vec2 vUv; uniform sampler2D tDiffuse,tBright,tN; uniform vec4 uA,uB,uShaft; uniform vec3 uTint,uLow,uHigh,uShaftC; uniform float uT,uDrops,uAspect;
+#include <tonemapping_pars_fragment>
+/* from the light in the scene to the light on the screen */
+vec3 show(vec3 c){ return sRGBTransferOETF(vec4(ACESFilmicToneMapping(c),1.0)).rgb; }
 /* water on the lens: a few fat drops that sit, and some that run */
 vec3 drop(vec2 uv, float n, float sp, float seed){ vec2 g=vec2(uv.x*uAspect,uv.y)*n; float cx=floor(g.x); g.y+=uT*sp*(0.6+0.8*fract(sin(cx*12.7+seed)*437.5)); vec2 id=vec2(cx,floor(g.y)); vec3 r=fract(sin(vec3(dot(id,vec2(127.1,311.7)),dot(id,vec2(269.5,183.3)),dot(id,vec2(419.2,371.9)))+seed)*43758.5453); vec2 p=fract(g)-0.5-(r.xy-0.5)*0.55; p.y*=sp>0.0?0.62:0.9; float R=0.07+0.13*r.z*r.z, l=length(p); float life=sp>0.0?1.0:smoothstep(0.0,0.1,fract(uT*0.13+r.x))*(1.0-smoothstep(0.5,1.0,fract(uT*0.13+r.x))); float m=smoothstep(R,R*0.55,l)*step(r.y,uDrops*0.11)*life; return vec3(p/R*m, m); }
 void main(){ vec2 uv=vUv, c=uv-0.5; float lens=0.0;
   if(uDrops>0.01){ vec3 a=drop(uv,5.0,0.0,1.0), b=drop(uv,9.0,0.5,5.0); vec3 k=a+b; lens=clamp(k.y,-0.8,1.0); uv-=k.xy*vec2(0.030/uAspect,0.030); uv=clamp(uv,0.001,0.999); }
   vec3 col; vec2 bl=uB.xy+c*uB.z; float cd=dot(c,c);
-  if(abs(bl.x)+abs(bl.y)>0.0006){ float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); col=vec3(0.0); for(int i=0;i<8;i++){ col+=texture2D(tDiffuse,uv-bl*((float(i)+j)/8.0-0.35)).rgb; } col/=8.0; }
-  else { vec2 o=c*cd*uB.w; col=vec3(texture2D(tDiffuse,uv+o).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-o).b); }
+  if(abs(bl.x)+abs(bl.y)>0.0006){ float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); col=vec3(0.0); for(int i=0;i<8;i++){ col+=show(texture2D(tDiffuse,uv-bl*((float(i)+j)/8.0-0.35)).rgb); } col/=8.0; }
+  else { vec2 o=c*cd*uB.w; col=show(vec3(texture2D(tDiffuse,uv+o).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-o).b)); }
   col*=1.0-lens*0.30;
   if(uShaft.z>0.003){ float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.00583715,0.06711056)))); vec2 st=(uShaft.xy-uv)*0.075; vec3 a=vec3(0.0); vec2 q=uv+st*j; float w=1.0; for(int i=0;i<11;i++){ vec2 z=(q-uShaft.xy)*vec2(uAspect,1.0); a+=min(texture2D(tBright,q).rgb,vec3(3.0))*w*smoothstep(0.20,0.02,dot(z,z)); q+=st; w*=0.90; } a=1.0-exp(-a*uShaft.z*uShaftC); col=1.0-(1.0-col)*(1.0-a); }
   float l=dot(col,vec3(0.2126,0.7152,0.0722));
@@ -405,46 +431,89 @@ const makePost = () => {
   composer.setPixelRatio(r.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
   composer.addPass(new T.RenderPass(SSM.scene, SSM.camera));
   bloom = new T.UnrealBloomPass(new T.Vector2(s.x / 2, s.y / 2), 0.3, 0.55, 1.6); const base = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => base(w * 0.5, h * 0.5); bloom.highPassUniforms.smoothWidth.value = 0.8; bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('65504.0', '5.0');   /* a wet road under a low sun must not swallow the picture */ composer.addPass(bloom);
-  composer.addPass(new T.OutputPass());
-  grade = new T.ShaderPass(shader(FRAG_GRADE, { tDiffuse: { value: null }, tBright: { value: bloom.renderTargetBright.texture }, tN: { value: null }, uA: { value: new T.Vector4() }, uB: { value: new T.Vector4() }, uShaft: { value: new T.Vector4() }, uShaftC: { value: new T.Vector3() }, uTint: { value: new T.Vector3(1, 1, 1) }, uLow: { value: new T.Vector3() }, uHigh: { value: new T.Vector3(1, 1, 1) }, uT: { value: 0 }, uDrops: { value: 0 }, uAspect: { value: 1.78 } }, { toneMapped: false })); composer.addPass(grade);
+  grade = new T.ShaderPass(shader(FRAG_GRADE, { toneMappingExposure: { value: 1 }, tDiffuse: { value: null }, tBright: { value: bloom.renderTargetBright.texture }, tN: { value: null }, uA: { value: new T.Vector4() }, uB: { value: new T.Vector4() }, uShaft: { value: new T.Vector4() }, uShaftC: { value: new T.Vector3() }, uTint: { value: new T.Vector3(1, 1, 1) }, uLow: { value: new T.Vector3() }, uHigh: { value: new T.Vector3(1, 1, 1) }, uT: { value: 0 }, uDrops: { value: 0 }, uAspect: { value: 1.78 } }, { toneMapped: false })); composer.addPass(grade);
 };
-SSM.on('resize', () => { if (composer) { composer.setPixelRatio(SSM.renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); } });
+SSM.on('pixels', (k) => { if (composer) { composer._pixelRatio = k; composer.setSize(innerWidth, innerHeight); } });
 /* Take up a cheaper setting in the middle of the talk without repainting the sky: no blink, no pause. */
 sky.ease = () => { if (!sky.ready) return; sizeShadows(); if (rt2 && rt2.samples !== SSM.quality.msaa) { rt2.samples = SSM.quality.msaa; rt2.dispose(); } };
 /* The graphics card needs a moment to learn each kind of surface the first time it meets one. Teach it all of them
-   while the loading bar is still up, so that nothing stops for breath in the middle of a sentence. Give up after six seconds. */
-sky.warm = () => { paintAll(); paintEnv();   /* the sky has to be painted first: every surface reflects it */
+   while the loading bar is still up, so that nothing stops for breath in the middle of a sentence. It learns by itself, so
+   meanwhile we model the rest of the cast. Give up waiting for it after six seconds. Then comes the dress rehearsal.
+   say(k) moves the loading bar, k from 0 to 1. */
+const pause = () => new Promise(ok => setTimeout(ok, 0)), SLOW = 9000;   /* on a very slow machine, neither the modelling nor the rehearsal may keep anybody waiting for longer than this */
+sky.warm = async (say = () => {}) => { paintAll(); firstEnv();   /* the sky has to be painted first: every surface reflects it */
   const r = SSM.renderer, was = r.getRenderTarget(); r.setRenderTarget(composer ? rt2 : null); let done; try { done = r.compileAsync(SSM.scene, SSM.camera); } finally { r.setRenderTarget(was); }
-  const seen = new Set(), send = (v) => { if (v && v.isTexture && !v.isRenderTargetTexture && v.image && !seen.has(v)) { seen.add(v); r.initTexture(v); } };
+  const patience = Promise.race([done, new Promise(ok => setTimeout(ok, 6000))]).catch(() => {}); await pause();
+  const seen = new Set(), send = (v) => { if (v && v.isTexture && !v.isRenderTargetTexture && v.image) seen.add(v); };
   SSM.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) { for (const k in m) send(m[k]); if (m.uniforms) for (const k in m.uniforms) send(m.uniforms[k].value); } });
-  return Promise.race([done, new Promise(ok => setTimeout(ok, 6000))]); };
+  { let n = 0, t = performance.now(); for (const v of seen) { r.initTexture(v); n++; if (performance.now() - t > 80) { say(0.3 * n / seen.size); await pause(); t = performance.now(); } } }
+  const next = SSM.people && SSM.people.modelNext; if (next) { const by = performance.now() + SLOW; let left = 0, all = 0; do { await pause(); left = SSM.safe('model', next) || 0; all = Math.max(all, left); say(0.3 + 0.35 * (1 - left / (all || 1))); } while (left && performance.now() < by); if (!left) SSM.safe('model', next); }
+  SSM.safe('paint', SSM.sortPaint); /* the people have only just arrived */ await patience; say(0.65); try { await rehearse(k => say(0.65 + 0.35 * k)); } catch (e) { SSM.safe('rehearse', () => { throw e; }); } say(1); };
+/* The dress rehearsal. A shape goes over to the graphics card the first time it is drawn, and so does everything the card still
+   has to learn about it. So draw every single thing once, where nobody can see it: a few at a time, into a picture eight dots wide,
+   with shadows, and including whatever is still hidden, waiting for its scene. Each small picture puts everything back exactly as
+   it was before the next one starts. */
+const rehearse = async (say) => {
+  const r = SSM.renderer, S = SSM.scene, HERE = 5, cam = SSM.camera.clone(), sh = sun.shadow, all = [], sized = r.getViewport(new T.Vector4());
+  cam.layers.set(HERE); if (SSM.flora && SSM.flora.prepare) SSM.safe('flora.prepare', SSM.flora.prepare);
+  const tiny = composer ? new T.WebGLRenderTarget(8, 8, { type: T.HalfFloatType, samples: rt2.samples }) : null;   /* the same kind of picture as the real one, or the lesson does not count */
+  const act = (some) => { const hid = [], dark = [], put = [], before = S.onBeforeRender, maps = SSM.mapShadows, few = new Set(some);
+    /* a lamp that is off stays off: one lamp more would be a different lesson for every surface */
+    const look = (o, off) => { off = off || !o.visible; if (o.isLight) { if (off && o.visible) dark.push(o); else if (!off) { put.push([o.layers, 'mask', o.layers.mask]); o.layers.enable(HERE); } } else if (!o.visible) { hid.push(o); o.visible = true; }
+      if (!o.isLight) { put.push([o.layers, 'mask', o.layers.mask]); o.layers.mask = few.has(o) ? 1 << HERE : 0; if (few.has(o)) { put.push([o, 'frustumCulled', o.frustumCulled]); o.frustumCulled = false; for (const k of ['onBeforeRender', 'onAfterRender', 'onBeforeShadow', 'onAfterShadow']) if (Object.hasOwn(o, k)) { put.push([o, k, o[k]]); o[k] = () => {}; } if (o.isInstancedMesh && !o.count) { put.push([o, 'count', 0]); o.count = 1; } const g = o.geometry; if (g && g.isInstancedBufferGeometry && !g.instanceCount) { put.push([g, 'instanceCount', 0]); g.instanceCount = 1; } } }
+      for (const c of o.children) look(c, off); };
+    try { look(S, false); dark.forEach(l => { l.visible = false; }); S.onBeforeRender = () => {}; SSM.mapShadows = () => {}; sh.needsUpdate = true; r.setRenderTarget(tiny); if (!tiny) r.setViewport(0, 0, 8, 8); r.render(S, cam); }
+    finally { S.onBeforeRender = before; SSM.mapShadows = maps; hid.forEach(o => { o.visible = false; }); dark.forEach(l => { l.visible = true; }); for (let i = put.length; i--;) put[i][0][put[i][1]] = put[i][2]; r.setRenderTarget(null); if (!tiny) r.setViewport(sized); } };
+  const weigh = (o) => { const g = o.geometry; let n = o.instanceMatrix ? o.count * 64 : 0; for (const k in g.attributes) { const a = g.attributes[k]; n += ((a.array || a.data && a.data.array) || 0).byteLength || 0; } for (const k in g.morphAttributes) for (const a of g.morphAttributes[k]) n += (a.array || 0).byteLength || 0; return n; };
+  /* A phone has no memory to spare for things it may never show: of what is hidden, it only rehearses one of each kind of surface. */
+  const lean = SSM.fine < 1, known = new Set(), behind = [], cast = (o, off) => { off = off || !o.visible; if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material) (off ? behind : all).push(o); for (const c of o.children) cast(c, off); }, kind = (o) => [].concat(o.material).map(m => m.id) + (o.isInstancedMesh ? 'many' : '') + (o.instanceColor ? 'dyed' : '') + (o.isSkinnedMesh ? 'body' : '') + (o.castShadow ? 'dark' : '');
+  cast(S, false); if (lean) all.forEach(o => known.add(kind(o))); for (const o of behind) { const k = kind(o); if (lean && known.has(k)) continue; known.add(k); all.push(o); }
+  const far0 = far.shadow.needsUpdate, by = performance.now() + SLOW; far.shadow.needsUpdate = false; let group = [], mb = 0;
+  try { for (let i = 0; i < all.length; i++) { group.push(all[i]); mb += weigh(all[i]) / 1e6; if (group.length < 40 && mb < 6 && i < all.length - 1) continue; SSM.safe('rehearse', () => act(group)); group = []; mb = 0; say((i + 1) / all.length); await pause(); if (performance.now() > by) break; }
+    /* For shadows, three.js keeps one recipe for each sort of thing and side, and it only looks for one when a thing of another sort comes next. So show it every sort after a different one: the same two things, twice over. */
+    const sorts = new Map(), sort = (o) => [!!o.isInstancedMesh, !!o.instanceColor, !!o.isSkinnedMesh, (o.geometry.morphAttributes.position || 0).length].join(); for (const o of all) if (o.castShadow && o.isMesh && !o.customDepthMaterial && !Array.isArray(o.material)) { const k = sort(o) + '/' + (o.material.shadowSide == null ? o.material.side : 'own' + o.material.shadowSide); if (!sorts.has(k)) sorts.set(k, o); }
+    for (const a of sorts.values()) { const b = [...sorts.values()].find(o => sort(o) !== sort(a)); if (b) for (let i = 0; i < 2; i++) SSM.safe('rehearse', () => act([a, b])); }
+    /* the car has a different body for each era, and only one of them was on */
+    const H = SSM.vehicles && SSM.vehicles.hero; if (H && H.stage) SSM.safe('rehearse car', () => { const n = H.stageN; for (let i = 0; i < 7; i++) if (i !== n) { H.stage(i, true); act([H.shell, H.helm]); } H.stage(n, true); });
+    for (const g of bolts) { const was = bolt.geometry; bolt.geometry = g; SSM.safe('rehearse', () => act([bolt])); bolt.geometry = was; }
+  } finally { if (tiny) tiny.dispose(); far.shadow.needsUpdate = far0; }
+  if (!composer) drawQuad(overlay, null); };   /* the glow, the lens and the shadows of the city get their turn when core.js times a few whole pictures, just after this */
 sky.applyQuality = () => { if (sky.ready) { makePost(); sizeShadows(); wantSnap = true; } };
 const tintC = new T.Color(), feed = () => { /* hand SSM.post to the last pass */
   const p = SSM.post, u = composer ? grade.material.uniforms : overlay.uniforms, t = u.uTint.value; if (typeof p.tint === 'number') { const k = clamp(p.tint, -1, 1); t.set(1 + 0.16 * k, 1 + 0.03 * Math.abs(k) * (k < 0 ? 1 : 0), 1 - 0.2 * k); } else { tintC.set(p.tint || '#ffffff'); t.set(0.4 + 0.6 * tintC.r, 0.4 + 0.6 * tintC.g, 0.4 + 0.6 * tintC.b); }
   const wash = clamp((p.flash || 0) + sky.flash * sky.flashScale * 0.05); u.uA.value.set(clamp(p.vignette) * (1 + 0.5 * now.storm), P.sat * p.saturation, clamp(0.16 * p.contrast + (p.contrast - 1), -0.6, 1), wash); if (!composer) return;
   bloom.strength = 0.26 * p.bloom * (1 + 0.5 * P.night); bloom.threshold = P.thr; const b = clamp(p.blur), a = p.blurAngle; u.uB.value.set(typeof a === 'number' ? Math.cos(a) * b * 0.05 : 0, typeof a === 'number' ? Math.sin(a) * b * 0.05 : 0, typeof a === 'number' ? 0 : b * 0.16, 0.005);
-  put3(u.uLow.value, P.low, 0.55); put3(u.uHigh.value, P.high); u.uT.value = SSM.wall % 1000; u.uAspect.value = SSM.camera.aspect; u.uDrops.value = smooth(now.rain) * (1 - smooth(now.eye)) * (sky.lens == null ? 1 : sky.lens);
+  put3(u.uLow.value, P.low, 0.55); put3(u.uHigh.value, P.high); u.toneMappingExposure.value = SSM.renderer.toneMappingExposure; u.uT.value = SSM.wall % 1000; u.uAspect.value = SSM.camera.aspect; u.uDrops.value = smooth(now.rain) * (1 - smooth(now.eye)) * (sky.lens == null ? 1 : sky.lens);
   /* sunbeams, when the sun is in or near the frame */
   v1.copy(realSun).multiplyScalar(1000).add(SSM.camera.position).project(SSM.camera); SSM.camera.getWorldDirection(v2); const facing = v2.dot(realSun), edge = 1 - smooth(inv(0.9, 1.7, Math.max(Math.abs(v1.x), Math.abs(v1.y)))); u.uShaft.value.set(v1.x * 0.5 + 0.5, v1.y * 0.5 + 0.5, facing > 0.1 ? 0.06 * edge * (1 - smooth(now.storm)) * (1 - smooth(now.eye)) * smooth(inv(-0.03, 0.04, realSun.y)) : 0, 0); put3(u.uShaftC.value, P.glow);
 };
 
+/* The library gives each shadow map a full-colour picture that nothing ever looks at, and finer depth than we need: eight bytes
+   a dot. These use three. */
+const slimMap = (s) => { const n = s.mapSize.x; if (s.map && s.map.width === n) return; if (s.map) { if (s.map.depthTexture) s.map.depthTexture.dispose(); s.map.dispose(); }
+  const m = s.map = new T.WebGLRenderTarget(n, n, { format: T.RedFormat, type: T.UnsignedByteType, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), d = m.depthTexture = new T.DepthTexture(n, n, T.UnsignedShortType); d.format = T.DepthFormat; d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; };
 /* ---------- shadows that follow the player without shimmering ---------- */
-const sizeShadows = () => { const q = SSM.quality, s = sun.shadow, R = q.shadowRange; if (s.mapSize.x !== q.shadow && s.map) { s.map.dispose(); s.map = null; } s.mapSize.set(q.shadow, q.shadow); Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 620 }); s.camera.updateProjectionMatrix(); s.bias = -0.00022; s.normalBias = R * 2 / q.shadow * 1.35; s.radius = 1.15;
-  const f = far.shadow, FR = 700; f.mapSize.set(2048, 2048); Object.assign(f.camera, { left: -FR, right: FR, top: FR * 0.9, bottom: -FR * 0.9, near: 1, far: 2200 }); f.camera.updateProjectionMatrix(); f.bias = -0.0006; f.normalBias = 0.9; f.radius = 1.2; f.autoUpdate = false; f.needsUpdate = true; };
-const lastFar = new T.Vector3();
+const sizeShadows = () => { const q = SSM.quality, s = sun.shadow, R = q.shadowRange; s.mapSize.set(q.shadow, q.shadow); slimMap(s); Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 620 }); s.camera.updateProjectionMatrix(); s.bias = -0.00022; s.normalBias = R * 2 / q.shadow * 1.35; s.radius = 1.15;
+  const f = far.shadow, FR = 700; f.mapSize.set(2048, 2048); slimMap(f); Object.assign(f.camera, { left: -FR, right: FR, top: FR * 0.9, bottom: -FR * 0.9, near: 1, far: 2200 }); f.camera.updateProjectionMatrix(); f.bias = -0.0006; f.normalBias = 0.9; f.radius = 1.2; f.autoUpdate = false; f.needsUpdate = true; };
+const lastFar = new T.Vector3(0, 1, 0); let busy = false;   /* busy: this picture has reflections to do */
 const aimShadows = () => { const R = SSM.quality.shadowRange, texel = 2 * R / sun.shadow.mapSize.x; SSM.camera.getWorldDirection(v1); v1.y = 0;
   /* Look a little ahead of the player, because behind the camera nobody sees the shadows. */
   v2.copy(SSM.focus); if (v2.distanceToSquared(SSM.camera.position) > 360000) v2.copy(SSM.camera.position); v2.addScaledVector(v1, R * 0.55); v2.y = clamp(v2.y, -5, 40);
   m1.lookAt(keyDir, v3.set(0, 0, 0), T.Object3D.DEFAULT_UP); q1.setFromRotationMatrix(m1); v2.applyQuaternion(qInv.copy(q1).invert()); v2.x = Math.round(v2.x / texel) * texel; v2.y = Math.round(v2.y / texel) * texel; v2.applyQuaternion(q1);
   sun.target.position.copy(v2); sun.position.copy(v2).addScaledVector(keyDir, 320); sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
-  if (farDue || lastFar.angleTo(keyDir) > 0.012 && SSM.wall - farAt > 0.4 || SSM.wall - farAt > 9) { far.target.position.set(25, 0, 20); far.position.set(25, 0, 20).addScaledVector(keyDir, 1000); far.updateMatrixWorld(); far.target.updateMatrixWorld(); far.shadow.needsUpdate = true; farDue = false; farAt = SSM.wall; lastFar.copy(keyDir); } };
+  /* The shadow map of the whole city is the heaviest drawing there is, so it is redrawn as seldom as possible. At a cut, straight for where the light
+     is going to be, so that a sunset need not be redrawn on its way. Without a cut, only when the light has turned four degrees, which is about when a
+     distant shadow can be seen to move, and once more when it has come to rest; and not in a picture that also has reflections to do. */
+  lightAt(later('hour'), later('storm'), later('eye'), goal); const age = SSM.wall - farAt, off = lastFar.angleTo(goal) > 0.012, turned = off ? lastFar.angleTo(keyDir) : 0;
+  if (farDue || (SSM.isCut ? off || age > 9 : (!busy || turned > 0.14) && (turned > 0.07 && age > 0.4 || off && keyDir.angleTo(goal) < 0.002 || age > 60))) { v2.copy(farDue || SSM.isCut ? goal : keyDir);
+    far.target.position.set(25, 0, 20); far.position.set(25, 0, 20).addScaledVector(v2, 1000); far.updateMatrixWorld(); far.target.updateMatrixWorld(); far.shadow.needsUpdate = true; farDue = false; farAt = SSM.wall; lastFar.copy(v2); } };
 
 /* ---------- drawing one frame ---------- */
 const render = SSM.render = () => {
   const r = SSM.renderer; r.info.autoReset = false; r.info.reset(); if (!sky.ready) { r.render(SSM.scene, SSM.camera); return; }
-  if (wantSnap) { paintAll(); paintEnv(); envAt = SSM.wall; envDue = false; farDue = true; wantSnap = false; frames = 0; }
-  else { paintSome(); if (envDue && SSM.wall - envAt > 0.45) { paintEnv(); envAt = SSM.wall; envDue = false; } }
-  aimShadows(); feed();
+  busy = steps.length > 0; if (wantSnap) { paintAll(); startEnv(true); envAt = SSM.wall; envDue = false; farDue = true; wantSnap = false; frames = 0; }
+  else { paintSome(); if (steps.length) stepEnv(); else if (envDue && SSM.wall - envAt > (SSM.quality.bloom ? 0.45 : 1.2)) { startEnv(); envAt = SSM.wall; envDue = false; } }
+  aimShadows(); sun.shadow.needsUpdate = SSM.isCut || frames % (SSM.quality.shade || 1) === 0; feed();
   if (composer) { composer.writeBuffer = composer.renderTarget1; composer.readBuffer = composer.renderTarget2; composer.render(0.016); }
   else { r.setRenderTarget(null); r.render(SSM.scene, SSM.camera); if (SSM.post.flash > 0.002 || SSM.post.vignette > 0.01 || sky.flash > 0.01) drawQuad(overlay, null); }
   frames++;
@@ -543,7 +612,7 @@ SSM.module({ name: 'sky', order: 5, label: 'Clouds', build() {
   envScene = new T.Scene(); const ed = new T.Mesh(dome.geometry, dm(Uenv, { depthTest: false, toneMapped: false })); ed.frustumCulled = false; envScene.add(ed);
   const es = Q === 'low' ? 64 : Q === 'high' ? 256 : 128; cubeRT = new T.WebGLCubeRenderTarget(es, { type: T.HalfFloatType, generateMipmaps: false }); cubeCam = new T.CubeCamera(0.1, 10, cubeRT); pmrem = new T.PMREMGenerator(r);
   /* lights */
-  hemi = new T.HemisphereLight(0xffffff, 0x888888, 0.5); sun = new T.DirectionalLight(0xffffff, 4); far = new T.DirectionalLight(0xffffff, 4); sun.castShadow = far.castShadow = true; sun.name = 'sun'; far.name = 'sun (city shadow map only)'; SSM.scene.add(sun, sun.target, far, far.target, hemi); sky.sun = sun; sizeShadows();
+  hemi = new T.HemisphereLight(0xffffff, 0x888888, 0.5); sun = new T.DirectionalLight(0xffffff, 4); far = new T.DirectionalLight(0xffffff, 4); sun.castShadow = far.castShadow = true; sun.name = 'sun'; sun.shadow.autoUpdate = false; far.name = 'sun (city shadow map only)'; SSM.scene.add(sun, sun.target, far, far.target, hemi); sky.sun = sun; sizeShadows();
   /* tell core.js which of the two shadow maps is about to be drawn, because they need different amounts of detail */
   for (const l of [sun, far]) { const aim = l.shadow.updateMatrices; l.shadow.updateMatrices = function (q) { SSM.mapShadows(l === far); aim.call(this, q); }; }
   makeRain(); makeBolts(); makeJunk(); sky.ready = true; apply(); makePost(); if (grade) grade.material.uniforms.tN.value = n2.texture;

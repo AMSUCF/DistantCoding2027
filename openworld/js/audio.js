@@ -556,7 +556,7 @@ const AMB = { birds: 1.3, insects: 0.9, sea: 0.95, crowd: 0.9, rain: 1.05 };
 SSM.module({ name: 'audio', order: 50, label: 'Tuning five radio stations', api: A, build() { /* pictures-only test runs do not need any sound */ if (!SSM.params.has('step')) hire(); }, update(d, t, wallDt) { acc += wallDt; if (acc < 0.05) return; tick(Math.min(acc, 0.25)); acc = 0; } });
 /* Browsers stay silent until somebody touches something. The first touch, of anything, will do. */
 const touch = () => { if (A.state !== 'on') A.start(); };   /* it keeps listening: a laptop that has slept needs another touch */
-['pointerdown', 'keydown', 'touchend'].forEach(e => addEventListener(e, touch, true));
+['pointerdown', 'pointerup', 'click', 'keydown', 'touchend'].forEach(e => addEventListener(e, touch, true));
 /* What the world reports, and what it sounds like. */
 SSM.on('crash', (e) => { const s = Math.abs(e.speed || 0), v = e.v || {}; if (s > 7) A.fx('crash', { x: v.x, z: v.z, vol: clamp(s / 24, 0.25, 1) }); else if (s > 1.5) A.fx('land', { x: v.x, z: v.z, vol: 0.2 + s / 14, pitch: 1.35 }); });
 SSM.on('lightning', (e) => { const go = () => { if (ac && ac.currentTime - (lastAt.thunder == null ? -9 : lastAt.thunder) > 2.2) A.fx('thunder', { vol: clamp(1.15 - (e.dist || 0) / 1300, 0.25, 1), pitch: 0.85 + 0.25 * Math.random() }); }; setTimeout(go, clamp(e.delay || 0, 0, 4) * 600); });

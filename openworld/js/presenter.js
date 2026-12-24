@@ -54,7 +54,7 @@ P.script = () => { const people = {}; for (const id in SSM.CAST) { const c = SSM
 const asks = new Map();
 P.state = () => { const g = SSM.game, says = {};
   for (const b of beats) if (typeof b.say === 'function') { let v = asks.get(b); if (!v) asks.set(b, v = variantsOf(b) || { at: -1 }); if (v.at < A.i ? true : v.at === A.i && g.votes[v.vote]) says[b.id] = wordsOf(b); }
-  return { ready: !!SSM.ready || P.alone, mode: SSM.mode, on: A.on && SSM.mode === 'auto', held: A.held, done: A.done, t: A.t, i: A.i, says, votes: Object.assign({}, g.votes), late: P.late(), started: began != null || !!A.left, left: A.left || 0, wall: SSM.wall, frozen: !!SSM.frozen, hidden: document.hidden }; };
+  return { ready: !!SSM.ready || P.alone, mode: SSM.mode, on: A.on && SSM.mode === 'auto', held: A.held, done: A.done, t: A.t, i: A.i, says, votes: Object.assign({}, g.votes), late: P.late(), started: began != null || !!A.left, left: A.left || 0, wall: SSM.wall, frozen: !!SSM.frozen, hidden: document.hidden, pace: SSM.pace && SSM.pace.now ? SSM.paceWords() : '' }; };
 
 /* ---------- what the window can ask for ---------- */
 const startAt = (t) => { if (A.on && SSM.mode === 'auto') return A.seek(t); back = began != null && !A.done; try { A.start(t); } finally { back = false; } };

@@ -4,7 +4,8 @@
 Florida, and also a ten-minute talk about distant coding and the agentic
 humanities. By Anastasia Salter and John Murray, who are its two leads.
 
-Open `index.html` in a desktop browser. No installation, no network.
+Open `index.html` in a browser: on a laptop for the talk, on a phone or tablet to
+play. No installation, no network.
 
 - **AUTOPILOT** plays the talk by itself in exactly ten minutes. You talk
   along with it.
@@ -62,16 +63,28 @@ the game, for practising on a train, and `presenter.html?print` prints it.
 A vote nobody answers is recorded as "the default ran", and the total stays
 ten minutes whatever the room does.
 
-**Before the day:** click once in the game window before you begin, because
-browsers keep sound off until somebody clicks. Try it on the laptop and
-projector you will use: the frame rate has only been measured without a
-graphics card. If it falls behind, the picture gets simpler by itself, a
-little at a time. You can also choose LOW on the title screen.
+**Before the day,** on the laptop and projector you will use:
 
-Visit every place once before the room fills up: start AUTOPILOT, press
-Shift + Right through the stops and give each one a few seconds, then press
-Esc, choose TITLE SCREEN and leave the page open. A first visit can stutter;
-a second one should not.
+- Plug the laptop in. On battery, or in Low Power Mode (Mac) or Energy Saver
+  (Windows), many laptops show half as many pictures a second.
+- On a Windows laptop with two graphics cards, choose the fast one for your
+  browser: Settings, System, Display, Graphics, High performance.
+- Load the page and wait for the bar to finish. Everything is drawn once
+  behind that bar, so that nothing is met for the first time in the middle of
+  a sentence. Keep the page open until you speak.
+- Click once in the window, because browsers keep sound off until somebody
+  clicks.
+- Let AUTOPILOT run through I-4 and the storm, the heaviest parts, then press
+  Esc and choose PICTURE AND SOUND. It says how many pictures a second you are
+  getting and whether anything was made simpler to keep them even.
+- On the title screen choose AUTOPILOT for the talk. GO ON returns to where a
+  rehearsal stopped.
+
+**If it cannot keep up,** it makes the picture simpler by itself, in small steps,
+and settles on an even 30 pictures a second before it will let the picture
+stumble. You can also choose LOW. None of this has been tried on a real
+graphics card, projector, phone or tablet: the numbers come from a computer
+without a graphics card, so your own try is the first real one.
 
 You can start AUTOPILOT and hold on the title with Space while you are being
 introduced. If the page is reloaded in the middle, the title screen offers to
@@ -90,6 +103,27 @@ go on from where you were, with the room's answers kept, for fifteen minutes.
 | Q / H / C | Radio / horn / camera |
 | M / J | Map / questions heard |
 | P / Esc | Back to autopilot / pause |
+
+### On a phone or tablet
+
+A phone works held either way, and shows more on its side.
+
+| Finger | Does |
+| --- | --- |
+| Left thumb, anywhere on the left half | Walk; push all the way to run. In a car, steer. |
+| Right thumb, anywhere on the right half | Drag to look around |
+| Yellow words | Tap them: GET IN, TALK TO and so on |
+| JUMP, PAPERS | On foot |
+| GAS, BRAKE, HORN, DRIFT | In a car. Slide from GAS to BRAKE without lifting. |
+| The round button, top right | Map, radio, reading, the other professor, camera, pause, and leaving a job |
+| The little map | Tap for the big one |
+
+START THE CAR; is still typed, but the words are there to tap. The semicolon is
+its own button, because it is still the whole problem. On autopilot, tap the
+picture for back, hold, next, TAKE THE WHEEL and PAUSE, and tap an answer to vote.
+
+A laptop with a touch screen shows these buttons once somebody touches the
+screen, and puts them away at the next key press.
 
 Going to the autopilot does not lose your game. Take the wheel again and what
 you had done and heard is still there.

@@ -88,7 +88,7 @@ void floraWind(inout vec3 p, inout vec3 n){
            so it reads as foliage; its ragged height nibbles the outline. */
 const grey = (r, g) => `rgb(${Math.round(clamp(r) * 255)},${Math.round(clamp(g) * 255)},0)`;
 const leafShape = (c, x, y, a, l, w, lo, hi, g = 1) => { c.save(); c.translate(x, y); c.rotate(a); const shape = () => { c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(w * 0.9, -l * 0.18, w * 0.85, -l * 0.68, 0, -l); c.bezierCurveTo(-w * 0.85, -l * 0.68, -w * 0.9, -l * 0.18, 0, 0); }; const gr = c.createLinearGradient(0, 0, 0, -l); gr.addColorStop(0, grey(lo, g)); gr.addColorStop(1, grey(hi, g)); shape(); c.fillStyle = gr; c.fill(); c.save(); shape(); c.clip(); c.fillStyle = grey(lo * 0.8, g); c.globalAlpha = 0.42; c.fillRect(-w, -l, w, l); c.restore(); c.strokeStyle = grey(hi * 1.12, g); c.lineWidth = Math.max(1, w * 0.09); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -l * 0.86); c.stroke(); c.restore(); };
-const picture = (w, h, paint, wrap) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); paint(c, w); const t = new T.CanvasTexture(cv); t.colorSpace = T.NoColorSpace; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+const picture = (w, h, paint, wrap) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); paint(c, w); const t = new T.CanvasTexture(cv); t.format = T.RGFormat; /* only red and green are used, so only they are kept */ t.colorSpace = T.NoColorSpace; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
 const paintSprigs = (c, N) => { const h = N / 2, R = rng(5); c.fillStyle = grey(0.62, 0); c.fillRect(0, 0, N, N * 2);
   const stem = (x0, y0, x1, y1, w, v = 0.45) => { c.strokeStyle = grey(v, 1); c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
   /* 0: broad leaves */ const X = h / 2; stem(X, h * 0.97, X, h * 0.2, 7); for (const [sx, a] of [[-1, -0.75], [1, 0.75]]) stem(X, h * 0.74, X + sx * h * 0.24, h * 0.48, 5); for (let i = 0; i < 26; i++) { const br = i % 3, t = Math.floor(i / 3) / 8, s = i % 2 ? 1 : -1; let x, y, a; if (br === 0) { x = X; y = lerp(h * 0.86, h * 0.24, t); a = s * (0.95 - t * 0.6); } else { const sx = br === 1 ? -1 : 1; x = X + sx * lerp(0.03, 0.27, t) * h; y = lerp(h * 0.72, h * 0.46, t); a = sx * 0.75 + s * (0.95 - t * 0.5); } const l = h * (0.185 + R() * 0.05), lo = 0.42 + R() * 0.2; leafShape(c, x, y, a, l, l * 0.40, lo, lo + 0.34); }
@@ -367,17 +367,17 @@ F.clear = (x, z, r, only) => { let n = 0; items.forEach(it => { if (it.on && (!o
 let dirty = true; const planes = new Float32Array(24), _pv = new T.Matrix4(), seen = { x: 1e9, y: 0, z: 0, fx: 0, fz: 0, m: new Float32Array(16) };
 const inView = (x, y, z, r) => { for (let i = 0; i < 24; i += 4) if (planes[i] * x + planes[i + 1] * y + planes[i + 2] * z + planes[i + 3] < -r) return false; return true; };
 /* The model used by one kind at one distance: an instanced mesh whose copies are refilled as the camera moves. */
-const mesh = (K, lod) => { const cap = Math.ceil(K.items * 1.1) + 24, me = new T.InstancedMesh(K.geo[lod], K.geo[lod].attributes.aTx ? cardMat : plantMat, cap); me.instanceMatrix.setUsage(T.DynamicDrawUsage); me.name = 'flora:' + K.name + lod; me.frustumCulled = false; me.customDepthMaterial = K.geo[lod].attributes.aTx ? cardDepth : plantDepth; me.castShadow = !!K.cast && lod < 2; me.receiveShadow = true; me.count = 0; me.visible = false; me.matrixAutoUpdate = false; me.cap = cap; me.nf = me.nb = 0; me.shade = 0;
+const mesh = (K, lod) => { const cap = Math.ceil(K.items * 1.1) + 24, me = new T.InstancedMesh(SSM.slim(K.geo[lod]), K.geo[lod].attributes.aTx ? cardMat : plantMat, cap); me.instanceMatrix.setUsage(T.DynamicDrawUsage); me.name = 'flora:' + K.name + lod; me.frustumCulled = false; me.customDepthMaterial = K.geo[lod].attributes.aTx ? cardDepth : plantDepth; me.castShadow = !!K.cast && lod < 2; me.receiveShadow = true; me.count = 0; me.visible = false; me.matrixAutoUpdate = false; me.cap = cap; me.nf = me.nb = 0; me.shade = 0;
   me.onBeforeShadow = () => { me.full = me.count; me.count = me.shade; }; me.onAfterShadow = () => { me.count = me.full; }; SSM.world.add(me); return me; };
 const cull = (cam) => {
-  cam.updateMatrixWorld(); const e = cam.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], fo = SSM.focus; let same = !dirty && Math.abs(cx - seen.x) + Math.abs(cy - seen.y) + Math.abs(cz - seen.z) < 0.35 && Math.abs(fo.x - seen.fx) + Math.abs(fo.z - seen.fz) < 2;
+  cam.updateMatrixWorld(); const e = cam.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], fo = SSM.focus; let same = !dirty && Math.abs(cx - seen.x) + Math.abs(cy - seen.y) + Math.abs(cz - seen.z) < 1 && Math.abs(fo.x - seen.fx) + Math.abs(fo.z - seen.fz) < 2;
   _pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const p = _pv.elements; if (same) { for (let i = 0; i < 16; i++) if (Math.abs(p[i] - seen.m[i]) > 0.012 * (1 + (i > 11 ? 1e3 : 0))) { same = false; break; } } if (same) return;
   dirty = false; seen.x = cx; seen.y = cy; seen.z = cz; seen.fx = fo.x; seen.fz = fo.z; seen.m.set(p);
   for (let i = 0; i < 6; i++) { const a = i >> 1, s = i & 1 ? -1 : 1; let A = p[3] + s * p[a], B = p[7] + s * p[4 + a], C = p[11] + s * p[8 + a], D = p[15] + s * p[12 + a]; const l = Math.hypot(A, B, C) || 1; planes[i * 4] = A / l; planes[i * 4 + 1] = B / l; planes[i * 4 + 2] = C / l; planes[i * 4 + 3] = D / l + 1.2; }
   const zoom = Math.tan(cam.fov * PI / 360) / 0.52, detail = (Q.foliage < 0.6 ? 0.62 : Q.foliage < 0.9 ? 1 : 1.35) * F.detail, sr = Q.shadowRange * 1.12, sr2 = sr * sr;
   for (const n in kinds) for (const me of kinds[n].mesh) if (me) { me.nf = 0; me.nb = 0; }
   for (const c of cells.values()) {
-    const dx = c.x - cx, dz = c.z - cz, d = Math.hypot(dx, dz) * zoom; if (d - 40 > c.far) continue; const fd = Math.hypot(c.x - fo.x, c.z - fo.z), sh = fd < sr + 30, vis = inView(c.x, c.y * 0.5 + c.tall * 0.4, c.z, 30 + c.tall * 0.6 + c.y * 0.5); if (!vis && !sh) continue;
+    const dx = c.x - cx, dz = c.z - cz, d = Math.sqrt(dx * dx + dz * dz) * zoom; if (d - 40 > c.far) continue; const ex = c.x - fo.x, ez = c.z - fo.z, sh = ex * ex + ez * ez < (sr + 30) * (sr + 30), vis = inView(c.x, c.y * 0.5 + c.tall * 0.4, c.z, 30 + c.tall * 0.6 + c.y * 0.5); if (!vis && !sh) continue;
     const list = c.list; for (let j = 0; j < list.length; j++) { const id = list[j], it = items[id]; if (!it.on) continue; const K = it.K, x = it.x - cx, y = it.cy - cy, z = it.z - cz, dd = Math.sqrt(x * x + y * y * 0.6 + z * z) * zoom, D = K.dist; if (dd > D[2]) continue;
       const v = vis && inView(it.x, it.cy, it.z, it.r), fx = it.x - fo.x, fz = it.z - fo.z, s = sh && K.cast && fx * fx + fz * fz < sr2; if (!v && !s) continue;
       let lod = dd < D[0] * detail ? 0 : (D[1] === 0 || dd < D[1] * detail) ? 1 : 2; if (!v && lod === 0) lod = 1; let me = K.mesh[lod]; if (!me || me.cap < K.items) { if (me) { SSM.world.remove(me); me.dispose(); } me = K.mesh[lod] = mesh(K, lod); } if (me.nf + me.nb >= me.cap) continue;
@@ -386,6 +386,9 @@ const cull = (cam) => {
   let calls = 0, tris = 0; for (const n in kinds) for (const me of kinds[n].mesh) if (me) { const N = me.nf + me.nb; if (me.nb) me.instanceMatrix.array.copyWithin(me.nf * 16, (me.cap - me.nb) * 16, me.cap * 16); me.count = N; me.shade = me.nf; me.visible = N > 0; if (N) { me.instanceMatrix.clearUpdateRanges(); me.instanceMatrix.addUpdateRange(0, N * 16); me.instanceMatrix.needsUpdate = true; const t = me.geometry.index.count / 3; calls += 1 + (me.castShadow && me.nf ? 1 : 0); tris += t * (N + (me.castShadow ? me.nf : 0)); } }
   F.stats.calls = calls; F.stats.tris = Math.round(tris);
 };
+/* Make every kind at every distance now, while loading, instead of in the middle of the picture where one is first seen. */
+F.prepare = () => { for (const n in kinds) kinds[n].geo.forEach((g, lod) => { if (g && !kinds[n].mesh[lod] && kinds[n].items) kinds[n].mesh[lod] = mesh(kinds[n], lod); });
+  for (const p of parts) if (/crane|ibis|bird|edge|glow/.test(p.name) && !p.instanceColor) p.setColorAt(0, new T.Color(1, 1, 1)); /* these are dyed one by one, which makes them a different kind of surface */ };
 F.detail = 1;
 
 /* ---------- where things grow ---------- */
@@ -573,7 +576,7 @@ const drawLove = (t) => { const c = SSM.camera.position, near = clamp(1 - Math.a
 let lastX = 0, lastZ = 0, fSpeed = 0, hooked = 0;
 SSM.module({ name: 'flora', order: 20, label: 'planting palms',
   build() {
-    leafArt.uSprig.value = picture(1024, 2048, paintSprigs, false); leafArt.uCarpet.value = picture(512, 512, paintCarpet, true); leafArt.uBark.value = picture(512, 512, paintBark, true);
+    leafArt.uSprig.value = picture(1024, 2048, paintSprigs, false); leafArt.uCarpet.value = picture(512, 512, paintCarpet, true); leafArt.uBark.value = picture(512, 512, paintBark, true); for (const k in leafArt) SSM.sent(leafArt[k].value);
     for (const n in kinds) { const K = kinds[n]; K.geo = [K.make(2), K.make(1), K.dist[1] === 0 ? null : K.make(0)]; K.mesh = [null, null, null]; K.tris = K.geo.map(g => g ? g.index.count / 3 : 0); }
     planting(); buildAnimals();
     /* Choose the models at the last moment before each picture, so a cut to a new camera never shows bare ground. */

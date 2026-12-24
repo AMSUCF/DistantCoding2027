@@ -805,11 +805,10 @@ const billboard = (q) => at(q.x, q.z, q.ry, (b, f) => { const y = q.tall ? q.tal
   b.box(0, y - 0.95, 0.12, 2.5, 0.42, 0.06, '#17172a', { ao: 1 }); sg(f, 0, y - 0.92, 0.17, 2.4, 0.36, { px: 80, draw: (c, W2, H2) => { box(c, 0, 0, W2, H2, '#17172a'); tx(c, 'OUTDOOR OUTDOORS', W2 / 2, H2 / 2, 'sign', H2 * 0.85, W2 * 0.92, '#ffd23f', { ls: 0.08 }); } });
   const [wx, wz] = W(f, 0, zf - 0.13); if (!live) { SSM.sign({ x: wx, y, z: wz, w, h: BH, ry: q.ry, px: 72, glow: true, draw: ADS[q.id] }); return; }
   const S2 = SSM.liveSign({ x: wx, y, z: wz, w, h: BH, ry: q.ry, px: 80, glow: true }); S2.id = q.id; S2.step = -1; town.boards[q.id] = S2; (q.id.startsWith('learn') ? learnBoards : coneBoards).push(S2); });
-/* 0 CODE, 1 CLICK, 2 PROMPT, 3 SUPERVISE, 4 WELD, 5 SWIM, 6 READ. One picture is drawn and copied to every board. */
-let sheetCv = null;
-town.setLearn = (step) => { step = clamp(Math.round(step) || 0, 0, 6); town.learn = step; if (!learnBoards.length) return step; const key = 'learn' + step, a = learnBoards[0]; if (!sheetCv) { sheetCv = document.createElement('canvas'); sheetCv.width = a.canvas.width; sheetCv.height = a.canvas.height; } drawLearn(sheetCv.getContext('2d'), sheetCv.width, sheetCv.height, step); for (const q of learnBoards) q.draw(c => c.drawImage(sheetCv, 0, 0), key); return step; };
+/* 0 CODE, 1 CLICK, 2 PROMPT, 3 SUPERVISE, 4 WELD, 5 SWIM, 6 READ. They all show the same picture, so they share it: it is painted once, and goes to the graphics card once. */
+town.setLearn = (step) => { step = clamp(Math.round(step) || 0, 0, 6); town.learn = step; if (learnBoards.length) learnBoards[0].draw((c, W, H) => drawLearn(c, W, H, step), 'learn' + step); return step; };
 town.setCone = (k) => { k = clamp(Math.round(k) || 0, 0, 3); town.coneK = k; for (const q of coneBoards) q.draw((c, W2, H2) => drawCone(c, W2, H2, k), 'cone' + k); return k; };
-const boards = () => { L.billboards.forEach(billboard); town.setLearn(town.learn); town.setCone(town.coneK); };
+const boards = () => { L.billboards.forEach(billboard); learnBoards.forEach((q, i) => { if (!i) return; q.mesh.material.dispose(); q.mesh.material = learnBoards[0].mesh.material; q.canvas.width = q.canvas.height = 0; }); town.setLearn(town.learn); town.setCone(town.coneK); };
 
 /* ---------- putting it all down ---------- */
 /* Things that move: marquee bulbs, blinking cursors, tube people. One draw each. */

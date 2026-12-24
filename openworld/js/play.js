@@ -31,6 +31,8 @@ let sayToken = 0;
 W.say = (id, text, secs) => { const c = SSM.CAST[id] || { name: id, color: '#fff' }, P = cast(id), n = ++sayToken, t = secs || Math.max(1.6, text.split(/\s+/).length / 2.7 + 0.7); hud.caption({ who: c.short || c.name, text, color: c.color }); if (P && P.talk) P.talk(true); return W.wait(t).then(() => { if (SSM.mode !== 'play') return; if (P && P.talk) P.talk(false); if (n === sayToken) hud.caption(null); }); };
 W.hint = (t) => hud.toast(t, { kind: 'hint' });
 W.near = (x, z, r) => Math.hypot(me.x - x, me.z - z) < r;
+/* Walk away from whatever job is on: the same as BACKSPACE, for somebody without one. */
+W.leave = () => { const m = W.active; if (!m) return; if (W.typingBox && W.putDown) return W.putDown(); inp.key('Backspace', true); inp.key('Backspace', false); if (W.active === m) m.stop('left'); };
 W.lock = (v) => { W.locked = v ? 1 : 0; if (me.V && v) Object.assign(me.V.ctrl, { throttle: 0, steer: 0, brake: 1, hand: false }); };
 W.shot = (fn) => { W.shotFn = fn; };
 
@@ -122,8 +124,8 @@ const pillars = []; const beams = (list) => { while (pillars.length < list.lengt
 
 /* ---------------------------------------------------------------- the loop */
 let prompt = '', cannonT = 0;
-const actions = (dt) => { if (W.locked) { if (prompt) { prompt = ''; hud.prompts([]); } return; } let best = null, bd = 1e9; for (const s of W.spots) { if (s.when && !SSM.safe('spot', () => s.when())) continue; const d = Math.hypot(s.x - me.x, s.z - me.z), r = s.r; if (d < r && d < bd && (s.y == null || Math.abs(s.y - me.y) < 2.5)) { bd = d; best = s; } } const rideable = !me.V && nearestRide(), list = [];
-  if (best) list.push({ key: 'E', label: best.label }); else if (rideable) list.push({ key: 'E', label: RIDE[rideable.type] || 'GET IN' }); else if (me.V) list.push({ key: 'E', label: Math.abs(me.V.speed) < 9 ? 'GET OUT' : 'SLOW DOWN TO GET OUT' }); const sig = list.map(p => p.label).join('|'); if (sig !== prompt) { prompt = sig; hud.prompts(list); }
+const actions = (dt) => { if (W.locked) { if (prompt) { prompt = ''; hud.prompts([]); } return; } let best = null, bd = 1e9; for (const s of W.spots) { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < s.r && d < bd && (s.y == null || Math.abs(s.y - me.y) < 2.5) && (!s.when || SSM.safe('spot', () => s.when()))) { bd = d; best = s; } } const rideable = !me.V && nearestRide(), list = [];
+  if (best) list.push({ key: 'E', label: best.label }); else if (rideable) list.push({ key: 'E', label: RIDE[rideable.type] || 'GET IN' }); else if (me.V && (Math.abs(me.V.speed) < 9 || !SSM.touch.on /* on a phone this would be a button that does nothing, in front of the road */)) list.push({ key: 'E', label: Math.abs(me.V.speed) < 9 ? 'GET OUT' : 'SLOW DOWN TO GET OUT' }); const sig = list.map(p => p.label).join('|'); if (sig !== prompt) { prompt = sig; hud.prompts(list); }
   if (inp.pressed('use')) { if (best) best.on(); else if (rideable) W.enter(rideable); else if (me.V && Math.abs(me.V.speed) < 9) W.exit(); }
   if (inp.pressed('swap')) W.swap(); if (inp.pressed('read')) read(); if (inp.pressed('camera')) cam.far = (cam.far + 1) % 3; if (inp.pressed('map')) hud.screen('map'); if (inp.pressed('journal')) hud.screen('journal');
   if (inp.pressed('radio') && M('audio').stations) { const s = SSM.audio.stations, ids = s.map(q => q.id).concat(null); W.dial = ((W.dial == null ? 0 : W.dial) + 1) % ids.length; SSM.audio.station(ids[W.dial]); hud.radio(ids[W.dial] ? s[W.dial] : { name: 'OFF', tag: 'the sound of your own thoughts' }); }
@@ -132,10 +134,10 @@ const actions = (dt) => { if (W.locked) { if (prompt) { prompt = ''; hud.prompts
 const begin = (d) => { prompt = ''; if (W.kept) { /* and give it back: what was done, chosen and heard, plus anything heard since */ const now = SSM.game, heard = W.kept.heard.concat(now.heard.filter(h => !W.kept.heard.some(q => q.q === h.q))); Object.assign(now, W.kept, { votes: now.votes, heard }); W.kept = null; }
   if (!W.started) { W.started = true; starts(); nature(); } garage(); const P0 = SSM.params; me.P = cast(W.lead); if (!me.P) return; hud.mode('play'); W.dial = 0; for (const id in M('people').cast) { const p = cast(id); if (p) { p.stop(); p.show(false); } } hangouts(); me.P.show(true); cast(other()).show(true); const h = M('vehicles').hero; const V = M('vehicles');
   if (V.traffic) V.traffic.set(SSM.quality.traffic); if (M('people').crowd) SSM.people.crowd.set(SSM.quality.crowd); if (d && d.x != null) { h.show(true); h.free && h.free(); me.V = null; W.enter(h); } else { me.V = null; if (h) { h.show(true); h.place(-288, -228, PI / 2, { y: 0 }); h.free && h.free(); h.stage && h.stage(SSM.game.state); } W.teleport(-297.5, -230.6, 1.32); } SSM.game.riders = { victorianist: false, senior: false }; progress(); refresh(); cam.snap = true; if (M('audio').station) SSM.audio.station('citrus');
-  if (!SSM.store.get('taught', false)) { SSM.store.set('taught', true); W.hint('W A S D to move.  E to use.  M for the map.  P for autopilot.'); } };
+  if (!SSM.store.get('taught', false)) { SSM.store.set('taught', true); W.hint(SSM.tell('W A S D to move.  E to use.  M for the map.  P for autopilot.', 'Left thumb moves. Right thumb looks. Tap the yellow words to use things.')); } };
 const end = () => { /* the ten minutes start from nothing, so put the player's own game aside */ W.kept = JSON.parse(JSON.stringify(SSM.game)); if (W.active) W.active.stop('left'); W.talking = null; talkN++; W.lock(false); W.shot(null); if (me.V) { const c = me.V.ctrl; if (c) Object.assign(c, { throttle: 0, steer: 0, brake: 1 }); } me.V = null; buddyIn = false; hud.prompts([]); hud.marker([]); hud.card(null); hud.choice(null); hud.caption(null); pillars.forEach(o => { o.visible = false; }); if (M('audio').engine) SSM.audio.engine(null); if (SSM.sets && SSM.sets.chase && SSM.sets.chase.active) SSM.sets.chase.stop(); for (const id in (M('people').cast || {})) { const p = cast(id); if (p) { p.stop(); p.show(false); } } W.garage.forEach(v => { }); if (document.pointerLockElement) document.exitPointerLock(); };
 
-SSM.module({ name: 'play', order: 80, label: 'Hiding the bodies of literature', api: W, build() { me.P = cast(W.lead); }, update(d, t, dt) {
+SSM.module({ name: 'play', order: 80, label: 'Hiding the bodies of literature', api: W, build() { me.P = cast(W.lead); beams([{ x: 0, z: 0 }]); /* one pillar of light, still switched off, so that the first real one does not hold up the picture */ }, update(d, t, dt) {
   /* a paused game pauses its conversations */ if (W.paused && SSM.mode === 'play') for (const w of waits) w.at += dt;
   for (let i = waits.length - 1; i >= 0; i--) if (SSM.wall >= waits[i].at) waits.splice(i, 1)[0].r(); if (SSM.mode === 'menu') { menuCam(); return; } if (SSM.mode !== 'play' || !me.P) return; if (W.paused) return;
   if (inp.pressed('pause')) { hud.screen('pause'); } if (inp.pressed('auto') && !W.typingBox) { SSM.setMode('auto', { from: 'play' }); SSM.auto.left ? SSM.auto.resume() : SSM.auto.start(0); return; }
@@ -146,6 +148,6 @@ SSM.on('mode', (e) => { if (e.from === 'play' && e.to !== 'play') SSM.safe('play
 SSM.on('menu', (m) => { if (m.pick === 'play') SSM.setMode('play'); if (m.pick === 'menu') { if (SSM.auto.on) { SSM.auto.left = SSM.auto.done ? 0 : SSM.auto.t; SSM.auto.stop(); } SSM.setMode('menu'); hud.mode('menu'); } });
 SSM.on('crash', (e) => { if (SSM.mode === 'play' && e.v === me.V && e.speed > 6) { scrutinise(clamp(e.speed / 90)); } });
 const PTR = () => { const c = SSM.renderer && SSM.renderer.domElement; if (SSM.mode === 'play' && !W.talking && !W.locked && c && c.requestPointerLock && !document.pointerLockElement) { const p = c.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } };
-addEventListener('pointerdown', (e) => { if (e.target && e.target.id === 'view') PTR(); });
+addEventListener('pointerdown', (e) => { if (e.target && e.target.id === 'view' && e.pointerType !== 'touch') PTR(); });
 SSM.on('ready', () => { if (SSM.params.has('play')) { SSM.setMode('play'); const at = (SSM.params.get('play') || '').split(',').map(Number); if (at.length > 1 && me.P) W.teleport(at[0], at[1], at[2] || 0); } });
 })();

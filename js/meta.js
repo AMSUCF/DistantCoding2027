@@ -3,7 +3,7 @@ const META = {
  "files": [
   {
    "path": "CLAUDE.md",
-   "lines": 145
+   "lines": 158
   },
   {
    "path": "README.md",
@@ -40,7 +40,7 @@ const META = {
  ],
  "total": {
   "files": 15,
-  "lines": 2644
+  "lines": 2657
  },
  "texts": {
   "CLAUDE.md": [
@@ -170,6 +170,10 @@ const META = {
   {
    "date": "2026-12-24",
    "msg": "Open world: boats no longer count as flying, the controls list how to leave a job, and the Jane Eyre card is checked against the novel"
+  },
+  {
+   "date": "2026-12-24",
+   "msg": "Open world: John's new look from a photograph, truer wording, better shots, and fixes from a six-part review"
   }
  ],
  "quests": [

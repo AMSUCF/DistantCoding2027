@@ -1,0 +1,177 @@
+/* phone.css: fingers and small screens.
+   Three classes on <html> switch all of this on, so a laptop or a projector is untouched:
+     fingers  somebody is touching the screen (js/touch.js)
+     tall     the window is taller than it is wide: a phone or tablet held upright (js/hud.js)
+     small    a phone on its side: wide, and under 500 px high (js/hud.js)
+   Part 1 is the buttons on the glass. Part 2 lays everything else out again. */
+
+/* ================================================================ 1. FINGERS */
+html, body { overscroll-behavior: none; } #view { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#hud { --u: clamp(56px, 16vmin, 92px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); -webkit-touch-callout: none; }
+#hud button, #hud [data-code] { touch-action: manipulation; }
+.stick, .thumb, .more, .tray, .autobar { display: none; position: absolute; touch-action: none; }
+#hud .tb { pointer-events: auto; touch-action: none; display: grid; place-items: center; text-align: center; background: rgb(23 23 42 / .78); color: var(--cream); border: 2px solid rgb(255 244 220 / .55); border-radius: 50%; font-family: var(--big); font-weight: 400; font-size: calc(var(--u) * .25); line-height: 1; letter-spacing: .03em; padding: 0; -webkit-tap-highlight-color: transparent; }
+#hud .tb.down { background: var(--lemon); color: var(--ink); border-color: var(--lemon); transform: scale(.94); }
+#hud .tb.big { width: calc(var(--u) * 1.36); height: calc(var(--u) * 1.36); font-size: calc(var(--u) * .34); border-width: 3px; border-color: var(--lemon); } #hud .tb.mid { width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); } #hud .tb.small { width: calc(var(--u) * .86); height: calc(var(--u) * .86); font-size: calc(var(--u) * .2); }
+#hud .tb.round { width: calc(var(--u) * .84); height: calc(var(--u) * .84); } #hud .tb svg { width: 52%; height: 52%; } #hud .tb.round svg path { fill: none; }
+#hud .tb.wide { border-radius: 100px; min-height: 46px; padding: 0 18px; font-size: 16px; white-space: nowrap; }
+
+/* the stick: a ring that comes to wherever the thumb lands */
+.fingers[data-mode=play] .stick:not(.off) { display: block; } .stick { width: calc(var(--u) * 2); height: calc(var(--u) * 2); margin: calc(var(--u) * -1) 0 0 calc(var(--u) * -1); border-radius: 50%; border: 3px solid rgb(255 244 220 / .75); background: rgb(23 23 42 / .28); pointer-events: none; }
+.stick i { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * .9); height: calc(var(--u) * .9); margin: calc(var(--u) * -.45) 0 0 calc(var(--u) * -.45); border-radius: 50%; background: var(--cream); transform: translate(var(--x, 0px), var(--y, 0px)); }
+.stick.rest { left: calc(var(--sl) + var(--u) * 1.45); top: calc(100% - var(--sb) - var(--u) * 1.5); opacity: .5; }
+
+/* the right thumb */
+.fingers.thumbs[data-mode=play] .thumb { display: block; } .thumb { right: calc(var(--sr) + var(--u) * .3); bottom: calc(var(--sb) + var(--u) * .35); width: calc(var(--u) * 2.7); height: calc(var(--u) * 2.6); pointer-events: none; } .thumb > div { position: absolute; inset: 0; } .thumb .tb { position: absolute; }
+.thumb .car, .thumb.driving .foot { display: none; } .thumb.driving .car { display: block; }
+.thumb .big { right: 0; bottom: 0; } .thumb .foot .small { right: calc(var(--u) * 1.5); bottom: calc(var(--u) * .2); } .thumb .mid { right: calc(var(--u) * 1.5); bottom: 0; } .thumb .car .small:nth-child(1) { right: calc(var(--u) * 1.12); bottom: calc(var(--u) * 1.42); } .thumb .car .small:nth-child(2) { right: 0; bottom: calc(var(--u) * 1.6); }
+
+/* everything else, behind one button */
+.fingers[data-mode=play]:not(.screened) .more { display: block; } .tray { grid-template-columns: 1fr 1fr; gap: 8px; } .fingers[data-mode=play]:not(.screened) .tray.on { display: grid; } .tray .leave { grid-column: 1 / -1; border-color: var(--grape) !important; } .tray:not(.job) .leave { display: none !important; }
+.more { right: calc(var(--sr) + 10px); top: calc(var(--st) + 10px); } .tray { right: calc(var(--sr) + 10px); top: calc(var(--st) + 14px + var(--u) * .84); z-index: 3; background: rgb(23 23 42 / .92); border-radius: 22px; padding: 12px; }
+
+/* autopilot: tap the picture and this comes up */
+.fingers[data-mode=auto]:not(.screened) .autobar.on { display: flex; } .autobar { left: 50%; top: calc(var(--st) + 56px); transform: translateX(-50%); gap: 10px; align-items: center; background: rgb(23 23 42 / .82); border-radius: 100px; padding: 8px 12px; z-index: 3; animation: barin .2s var(--out); } @keyframes barin { from { opacity: 0; transform: translate(-50%, -10px); } }
+.autobar .go, .autobar.held .ho { display: none; } .autobar.held .go { display: block; } .autobar .tb { border-color: transparent !important; background: none !important; } .autobar .tb.wide { background: var(--lemon) !important; color: var(--ink) !important; } .autobar .tb.wide:last-child { background: rgb(255 244 220 / .16) !important; color: var(--cream) !important; }
+
+/* a prompt is a button when there is no keyboard: the words themselves are what you tap */
+.fingers .prompts [data-code] { pointer-events: auto; touch-action: none; } .fingers .prompts span.tap { background: var(--lemon); color: var(--ink); padding: .9rem 2.4rem; min-height: 46px; } .fingers .prompts span.tap kbd, .fingers .prompts span.only kbd { display: none; } .fingers .prompts span.only { padding-left: 2.2rem; } .fingers .prompts .down { transform: scale(.95); filter: brightness(.88); } .fingers .prompts kbd[data-code] { min-width: 46px; min-height: 46px; }
+.warn { color: var(--lemon); } #hud .slowcard { font-size: 1.9rem; line-height: 1.15; font-weight: 600; max-width: 60rem; margin-top: 1.6rem; }
+
+/* ================================================================ 2. SMALL SCREENS */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* an iPhone on its side enlarges text by itself otherwise */
+:is(.tall, .small) { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); }
+
+/* One rem is 1/64 of a phone's width, half the wide layout's 1/128, so letters are twice the size. Tablets get more room, not bigger letters. */
+html.tall { font-size: min(calc(100vw / 64), calc(100vh / 100), max(8.4px, calc(100vw / 100))); }
+html.small { font-size: min(calc(100vw / 118), calc(100vh / 60)); }
+@supports (height: 100dvh) { html.tall { font-size: min(calc(100vw / 64), calc(100dvh / 100), max(8.4px, calc(100vw / 100))); } html.small { font-size: min(calc(100vw / 118), calc(100dvh / 60)); } }
+
+/* --hands is the strip at the bottom that belongs to the thumbs. It is empty while there is something to answer, and while a scene is running. */
+:is(.tall, .small) #hud { --hands: 0px; --gap: calc(1.6rem + var(--sl)); --gapr: calc(1.6rem + var(--sr)); }
+.fingers.tall #hud[data-mode=play].thumbs { --hands: calc(var(--u) * 3.2); }
+.tall .bottom { bottom: calc(var(--hands) + var(--sb)); }
+
+:is(.tall, .small) .more { top: calc(var(--st) + 5px); right: calc(var(--sr) + 6px); } :is(.tall, .small) .more .round { width: 46px !important; height: 46px !important; } :is(.tall, .small) .tray { top: calc(var(--st) + 56px); }
+@media (max-height: 400px) { .tray { grid-template-columns: repeat(3, 1fr) !important; } }
+
+/* ---------- both: the diagram keeps its seven circles and only the name of the state we are in ---------- */
+:is(.tall, .small) .st:not(.now) em { display: none; }
+:is(.tall, .small) .st b { width: 3.1rem; height: 3.1rem; font-size: 1.95rem; } :is(.tall, .small) .st b svg { width: 2.1rem; height: 2.1rem; } :is(.tall, .small) .st.now b { width: 3.5rem; height: 3.5rem; font-size: 2.1rem; }
+:is(.tall, .small) .st::after, :is(.tall, .small) #hud[data-mode=play] .st::after { left: 1.45rem; top: calc(50% + 1.55rem); height: 1.3rem; } :is(.tall, .small) .st.now::after, :is(.tall, .small) #hud[data-mode=play] .st.now::after { left: 1.95rem; top: calc(50% + 2rem); height: .9rem; }
+:is(.tall, .small) .fsm .ar { min-width: 1.4rem; margin: 0 .7rem 0 .5rem; }
+:is(.tall, .small) .stat span { font-size: 1.95rem; } :is(.tall, .small) .stat span br { display: none; }
+:is(.tall, .small) .minimap b { font-size: 2.05rem; height: 3.4rem; white-space: nowrap; } :is(.tall, .small) .toast small, :is(.tall, .small) .choice button small, :is(.tall, .small) .fsm u { font-size: 2rem; } :is(.tall, .small) .margin em, :is(.tall, .small) .t-hint kbd { font-size: 2.05rem; } :is(.tall, .small) .minimap i { width: 2.7rem; height: 2.7rem; font-size: 1.95rem; } :is(.tall, .small) .stat i { font-size: 2.05rem; }
+:is(.tall, .small) .card footer, :is(.tall, .small) .paper cite { font-size: 2.3em; } :is(.tall, .small) .k-board li small { font-size: 2.1em; }
+
+/* play mode: diagram, then what is being counted, then the job, all at the left; the little map at the right; the top right corner is left free for a pause button */
+:is(.tall, .small) #hud[data-mode=play] .fsm { transform: none; left: var(--gap); top: calc(1.2rem + var(--st)); height: 5.6rem; padding: 0 1.8rem; } :is(.tall, .small) #hud[data-mode=play] .fsm .st.now em { font-size: 2.5rem; }
+:is(.tall, .small) #hud[data-mode=play] .fsm .rail { top: 6.4rem; } :is(.tall, .small) #hud[data-mode=play] .fsm u { top: 6.4rem; }
+:is(.tall, .small) #hud[data-mode=play] .stats { position: absolute; display: flex; gap: .8rem; height: 4rem; right: auto; }
+:is(.tall, .small) #hud[data-mode=play] .stat { position: static; border-radius: 10rem; padding: 0 1.5rem; height: 4rem; gap: .8rem; } :is(.tall, .small) #hud[data-mode=play] .stat b { font-size: 2.7rem; min-width: 0; } :is(.tall, .small) #hud[data-mode=play] .stat.heard span { display: none; } :is(.tall, .small) #hud[data-mode=play] .stat.heard { padding-left: .7rem; } :is(.tall, .small) #hud[data-mode=play] .stat.heard i { display: grid; } :is(.tall, .small) #hud[data-mode=play] .stat.bill span { font-size: 1.95rem; } :is(.tall, .small) #hud[data-mode=play] .stat.clock svg { width: 2.6rem; height: 2.6rem; }
+:is(.tall, .small) #hud[data-mode=play] .goal { left: var(--gap); transform: none; white-space: normal; text-wrap: balance; line-height: 1.06; font-size: 2.6rem; padding: .7rem 1.4rem .9rem 1.1rem; } :is(.tall, .small) #hud[data-mode=play] .goal.pop { animation-name: rise; } .goal i { flex: none; }
+:is(.tall, .small) #hud[data-mode=play] .minimap { right: var(--gapr); bottom: auto; width: 17.4rem; height: 15.4rem; border-radius: 1.8rem; } :is(.tall, .small) .minimap canvas { width: 16.4rem; height: 11rem; }
+
+/* ================================================================ HELD UPRIGHT */
+.tall .bar.t { height: calc(10rem + var(--st)); } .tall .bar.b { height: calc(2.4rem + var(--sb)); }
+.tall .fsm { left: 1.8rem; right: 1.8rem; top: calc(.6rem + var(--st)); height: 4.4rem; } .tall .fsm .go { flex: none; width: 1.6rem; } .tall .fsm .ar { flex: 1 1 0; }
+.tall .fsm .rail { left: 3.6rem; right: 0; } .tall .fsm u { left: auto; right: 0; }
+.tall .stats { left: 1.8rem; right: auto; top: calc(6.1rem + var(--st)); height: 3.4rem; gap: 2.2rem; } .tall .stat.clock { order: -1; } .tall .stat.clock b { min-width: 4.4rem; }
+.tall #hud[data-mode=play] .fsm { right: calc(9.6rem + var(--sr)); } .tall #hud[data-mode=play] .fsm .rail { right: 3rem; }
+.tall #hud[data-mode=play] .stats { left: var(--gap); top: calc(9rem + var(--st)); } .tall #hud[data-mode=play] .goal { top: calc(13.8rem + var(--st)); max-width: 42rem; } .tall #hud[data-mode=play] .minimap { top: calc(9rem + var(--st)); } .tall #hud .minimap { transform: none !important; }
+
+/* captions and prompts: full width, and above the thumbs in play mode */
+.tall .bottom { gap: 1.2rem; } .tall .cap { min-width: 0; max-width: 100%; padding: 2.2rem 2.4rem 1.6rem; } .tall .cap p { font-size: 3.5rem; } .tall #hud[data-mode=play] .cap { max-width: calc(100% - 3.2rem); margin-bottom: 1.4rem; } .tall #hud[data-mode=play] .cap p { font-size: 3.3rem; }
+.tall .prompts { flex-wrap: wrap; justify-content: center; padding: 0 1.6rem; gap: 1rem; } .tall #hud[data-mode=play] .prompts { margin-bottom: 1.4rem; }
+.tall .ticker { height: auto; flex-direction: column; } .tall .ticker b { align-self: flex-start; font-size: 2.1rem; padding: .5rem 2.6rem .6rem 1.6rem; } .tall .ticker p { white-space: normal; font-size: 2.9rem; line-height: 1.08; padding: .8rem 1.6rem 1rem; } .tall #hud[data-mode=play] .ticker { top: calc(26rem + var(--st)); }
+
+:is(.tall, .small) #hud:has(.choice.on) .prompts { display: none; }
+
+/* questions: one under another, the whole width, where the thumbs were */
+.tall .choice { width: calc(100% - 3.2rem); min-width: 0 !important; max-width: 76rem; padding: 1.8rem !important; } .tall .choice, .tall #hud[data-mode=play] .choice { margin-bottom: 1.6rem; } .tall .choice .opts { flex-direction: column; gap: .9rem; } .tall .choice button { font-size: 2.7rem; } .tall .choice .opts button, .tall .choice.vote .opts button { flex: none; }
+.tall .choice.vote h3 { font-size: 3.7rem; } .tall .choice.vote header p { font-size: 2.6rem; } .tall .choice.vote button { font-size: 3.6rem; padding: 1rem 2rem 1rem 1.1rem; } .tall .choice.vote kbd { width: 5.6rem; height: 5.6rem; font-size: 3.4rem; }
+
+/* cards: across the lower part, standing on the caption; the picture shifts up (hud.js, slideTall) */
+.tall .zone, .tall #hud[data-mode=play] .zone { left: var(--gap); right: var(--gapr); width: auto; top: calc(11.6rem + var(--st)); bottom: calc(var(--bh) + var(--hands) + var(--sb) + 3.2rem); align-items: flex-end; justify-content: center; } .tall #hud[data-mode=play] .zone { top: calc(26rem + var(--st)); } .tall .zone.left { align-items: flex-start; justify-content: flex-start; }
+.tall .zone .card { width: 100%; max-width: 76rem; min-width: 0; } .tall .card.out { transform: translateX(110%) rotate(3deg); left: 0; } .tall .card.k-credits, .tall .card.k-board { max-width: 90rem; }
+.tall .paper { padding: 2.2em 2.4em 1.9em; } .tall .paper blockquote.brief { font-size: 4em; }
+.tall .k-note, .tall .k-list, .tall .k-forecast, .tall .k-board { padding: 2em 2.4em 1.9em; }
+.tall .k-file header { padding: .8em 1.8em; } .tall .k-file ol { padding: 1.3em 1.4em .8em 0; } .tall .k-file li { font-size: 2.5em; } .tall .k-file footer { padding: 0 2em 1.2em 5.6em; } .tall .car li { font-size: 2.9em; } .tall .car footer { padding: 0 2.4em 1.5em; }
+.tall .k-forecast b { font-size: 2.6em; } .tall .k-forecast li { gap: 1.2em; }
+.tall .card.k-pair { flex-direction: column; gap: 1.2em; } .tall .k-pair .paper { width: 100%; max-width: none; padding: 1.7em 2.2em 1.6em; } .tall .k-pair .paper blockquote, .tall .k-pair .paper blockquote.brief, .tall .k-pair .paper:last-child blockquote { font-size: 3em; } .tall .k-pair .paper cite { font-size: 2.15em; margin-top: .6em; padding-top: .5em; }
+.tall .card.k-photo { transform: none; } .tall .k-photo figure { height: 24em; } .tall .k-photo .ring { top: 25.6em; }
+.tall .k-board ul { grid-template-columns: 1fr; margin-top: .7em; } .tall .k-board h3 { font-size: 3.8em; } .tall .k-board li p { font-size: 2.8em; text-wrap: pretty; } .tall .k-board li { padding: .55em 0 .6em; }
+.tall .card.k-credits { padding: 2em 2.4em; } .tall .k-credits .sun { width: 11em; } .tall .k-credits h2 { font-size: 5.4em; } .tall .k-credits p { font-size: 2.6em; line-height: 1.16; text-wrap: balance; margin-top: .3em; } .tall .k-credits br { display: none; }
+.tall .card.k-unseen { width: auto; margin: 0; background: rgb(23 23 42 / .8); border-radius: 2em; padding: 1.6em 2.2em; } .tall .k-unseen ol { gap: .9em; }
+.tall .conebox { left: var(--gap); right: var(--gapr); width: auto; top: calc(11.6rem + var(--st)); }
+.tall .toasts, .tall #hud.has-card .toasts, .tall #hud:has(.title.on).has-card .toasts { left: var(--gap); right: var(--gapr); top: calc(11.6rem + var(--st)); align-items: flex-end; max-width: none; } .tall #hud[data-mode=play] .toasts, .tall #hud[data-mode=play].has-card .toasts { top: calc(26rem + var(--st)); } .tall #hud[data-mode=play]:has(.ticker.on) .toasts { top: calc(37rem + var(--st)); }
+.tall .margin, .tall #hud[data-mode=play]:has(.ticker.on) .margin { top: calc(26rem + var(--st)); } .tall .asksound { left: 1.6rem; top: calc(11.6rem + var(--st)); }
+.tall .radio { left: var(--gap); bottom: calc(var(--hands) + var(--bh) + var(--sb) + 1.6rem); width: 34rem; padding: 1.2rem 1.6rem 1.3rem; } .tall .radio .dial { display: none; }
+
+/* names, big: sized by how many letters there are */
+.tall .title, .tall #hud[data-mode=play] .title { padding: 0; } .tall .title h2 { font-size: min(9rem, calc(88rem / var(--n, 11))); gap: 1.6rem; padding: .8rem 2rem 1.2rem 1.4rem; max-width: 100%; } .tall .title.two h2 { font-size: min(6rem, calc(170rem / var(--n, 26))); padding-left: 2rem; } .tall .title h2 b { width: 7rem; height: 7rem; border-width: .5rem; padding: .5rem; } .tall .title h2 i { font-size: 3.6rem; } .tall .title p { margin-left: 1.4rem; }
+.tall .title.lock.on { flex-direction: column; justify-content: center; padding: 0; gap: 2rem; } .tall .title.lock .sun { width: 34rem; } .tall .title.lock h1 span { font-size: 13rem; } .tall .title.lock h1 span + span { font-size: 8.2rem; } .tall .title.lock small { font-size: 2.5rem; } .tall .title.lock p { font-size: 2.7rem; }
+.tall .intro h2, .tall #hud[data-mode=play] .intro h2 { font-size: 6.2rem; padding-left: calc(2.4rem + var(--sl)); } .tall .intro .slab, .tall #hud[data-mode=play] .intro .slab { height: 9rem; top: -1.3rem; right: -6rem; clip-path: polygon(0 0, 100% 0, calc(100% - 4.6rem) 100%, 0 100%); } .tall .intro p { margin: 1.4rem 0 0 2.4rem; width: auto; max-width: min(58rem, calc(100vw - 4rem)); font-size: 2.9rem; } .tall #hud[data-mode=auto] .intro { bottom: calc(4rem + var(--sb)); } .tall #hud[data-mode=play] .intro { bottom: calc(var(--bh) + var(--hands) + 3.4rem); }
+
+/* the title screen: the sun fills the upper part and holds every word; the county shows underneath */
+.tall .menu .huge { left: calc(50vw - 78rem); top: -37rem; width: 156rem; height: 156rem; }
+.tall .menu .face { left: calc(50vw - 27rem); width: 54rem; top: calc(3.6rem + var(--st)); bottom: auto; min-height: 78rem; justify-content: center; } .tall .face .kick { font-size: 2.7rem; } .tall .face h1 span + span { font-size: 9.2rem; } .tall .face .by { font-size: 3.2rem; margin: .8rem 0 2rem !important; }
+.tall #hud .pick { font-size: 3.7rem; padding-right: 2.8rem; } .tall .pick small { font-size: 2.4rem; margin-left: 1.1rem; } .tall .links { gap: 0 2.4rem; margin-top: 1.4rem !important; } .tall #hud .links button { font-size: 2.5rem; } .tall #hud .again { font-size: 2.6rem; }
+
+/* ---------- screens, held upright: one column that scrolls ---------- */
+.tall .screens { place-items: center stretch; padding: calc(1.6rem + var(--st)) 1.6rem calc(1.6rem + var(--sb)); } .tall .sheet, .tall .sheet.small, .tall .sheet.map { width: 100%; max-width: 90rem; margin: 0 auto; max-height: calc(100vh - 3.2rem - var(--st) - var(--sb)); padding: 2.2rem 2.4rem 2.6rem; border-radius: 2.4rem; }
+.tall .sheet:not(.journal):not(.credits) { overflow-y: auto; } .tall .sheet > header { flex-wrap: wrap; gap: .6rem 1.4rem; margin-bottom: 1.6rem; } .tall .sheet h2 { font-size: 4.6rem; flex: 1; } .tall .sheet header p { order: 3; flex: 1 1 100%; } .tall .sheet.small > p { font-size: 2.6rem; }
+.tall .pause { display: flex !important; } .tall .pause aside { margin-top: 2rem; padding-top: 2rem; border-top: .2rem solid rgb(255 244 220 / .18); gap: 1.6rem; } .tall .pause .sun { display: none; } .tall .pause nav button { font-size: 3.4rem; }
+.tall :is(.vol, .qual) { font-size: 2.5rem; } .tall .qual small { padding-left: 0; font-size: 2.2rem; flex: 1 1 100%; } .tall .vol i b { width: 1.3rem; }
+.tall .sheet.map .chart { width: 100%; height: auto; aspect-ratio: 1.57; flex: none; place-items: center; } .tall .sheet.map ol { position: static; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 2rem; margin-top: 2rem; } .tall .sheet.map li { font-size: 2.5rem; } .tall .sheet.map li small { font-size: 2.1rem; }
+.tall .journal ul { grid-template-columns: 1fr; } .tall .journal li small { font-size: 2.1rem; }
+.tall .controls { display: flex !important; } .tall .controls > div + div { margin-top: 2.4rem; } .tall .controls dt, .tall .controls > div:first-of-type dt { width: 17rem; } .tall .controls dd { font-size: 2.5rem; } .tall .controls dl > div { padding: .3rem 0; }
+.tall .chapters nav { grid-template-columns: 1fr; gap: 1rem; } .tall .chapters nav button { padding: .8rem 2.2rem .8rem .9rem; }
+.tall .roll { display: block; } .tall .roll section + section { margin-top: 3rem; } .tall .roll p { font-size: 2.5rem; } .tall .roll blockquote { font-size: 2.6rem; } .tall .roll cite { font-size: 2.2rem; }
+/* the wardrobe takes the lower half, and the person stands above it */
+.tall .screens[data-name=wardrobe] { place-items: end stretch; padding: 0; } .tall .sheet.wardrobe { width: 100%; max-width: none; height: 56vh; max-height: none; border-radius: 2.4rem 2.4rem 0 0; padding: 1.6rem 2rem calc(2rem + var(--sb)); }
+.tall .wrow { flex-wrap: wrap; padding: .7rem 0; gap: .7rem 1.2rem; } .tall .wrow > i { display: none; } .tall .wrow em { flex: 1; } .tall .dips { flex: 1 1 100%; flex-wrap: wrap; } .tall .with { flex: 1 1 100%; } .tall .wrow.last em { flex: none; width: 7rem; } .tall .step { width: 28rem; } .tall .wardrobe pre { font-size: 2rem; } .tall .wardrobe footer { flex-wrap: wrap; } .tall .wardrobe footer small { font-size: 2.1rem; flex: 1 1 100%; } .tall .amt { margin-right: .6rem; }
+
+/* ================================================================ A PHONE ON ITS SIDE */
+@media (min-aspect-ratio: 11/5) { .small #hud[data-mode=auto] .st:not(.now) em { display: inline; } } /* room for all seven names */
+.small .bar.t { height: 5.4rem; } .small .fsm { left: calc(2rem + var(--sl)); } .small .stats { right: calc(2rem + var(--sr)); } .small .fsm .rail { top: 4.8rem; } .small .fsm u { top: 4.8rem; }
+.small .cap p { font-size: 3.3rem; } .small .cap { padding: 1.9rem 2.6rem 1.2rem; } .small .cap strong { font-size: 2rem; padding: .4rem 1.2rem .5rem; } .small .bottom { gap: 1rem; bottom: var(--sb); }
+.small #hud[data-mode=play] .cap { max-width: 54rem; margin-bottom: 1.4rem; } .small #hud[data-mode=play] .cap p { font-size: 3.1rem; } .small #hud[data-mode=play] .prompts { margin-bottom: 1.6rem; }
+.small #hud[data-mode=play] .fsm { padding: 0 1.6rem; } .small #hud[data-mode=play] .fsm .ar { width: 1.4rem; } .small #hud[data-mode=play] .stats { left: calc(54rem + var(--sl)); top: 2rem; } .small #hud[data-mode=play] .goal { top: 9.4rem; max-width: 50rem; } .small #hud[data-mode=play] .minimap { top: 9.4rem; } .small #hud.has-card .minimap, .small #hud.has-wide .minimap { transform: translateX(32rem); } .small #hud:not(.has-card):not(.has-wide) .minimap { transform: none; }
+.small .choice, .small #hud[data-mode=play] .choice { margin-bottom: 1rem; padding: 1.4rem 1.8rem 1.6rem; min-width: 60rem; max-width: calc(100% - 4rem); } .small .choice header { margin-bottom: 1rem; } .small .choice.long .opts { gap: .7rem; } .small .choice.vote { min-width: 90rem; } .small .choice.vote h3 { font-size: 3.6rem; } .small .choice.vote header p { font-size: 2.5rem; } .small .choice.vote button { font-size: 3.6rem; padding: .8rem 2rem .8rem 1rem; } .small .choice.vote kbd { width: 5.4rem; height: 5.4rem; font-size: 3.4rem; } .small .choice .ring { width: 5.6rem; height: 5.6rem; }
+.small .zone { top: 6.6rem; bottom: calc(var(--bh) + 1.2rem); } .small .zone.right { right: calc(1.6rem + var(--sr)); } .small #hud[data-mode=play] .zone { top: 9.4rem; } .small #hud[data-mode=play] .zone.left { top: 15rem; }
+.small .paper { padding: 2em 2.4em 1.8em; } .small .paper blockquote { font-size: 3.2em; } .small .k-note, .small .k-list, .small .k-forecast, .small .k-board { padding: 1.8em 2.4em 1.6em; } .small .k-file ol { padding-top: 1em; } .small .k-file li { line-height: 1.16; } .small .k-file footer { padding-bottom: 1em; }
+.small .k-list dl { margin-top: .5em; } .small .k-list dl > div { padding: .42em 0 .5em; } .small .k-list footer, .small .k-forecast footer { margin-top: .5em; }
+.small .card.k-forecast, .small .card.k-forecast.big { width: calc(100vw - 5.2rem - var(--sl) - var(--sr)); } .small .k-forecast ol { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(3, auto); column-gap: 3em; margin-top: .5em; } .small .k-forecast li { gap: 1em; } .small .k-forecast p cite { font-size: .88em; }
+.small .card.k-photo { width: 78rem; transform: none; display: grid; grid-template-columns: 34em 1fr; column-gap: 1.6em; align-content: center; padding: 1.4em; } .small .k-photo figure { grid-row: 1 / span 6; height: auto; min-height: 30em; position: relative; } .small .k-photo figure img { position: absolute; inset: 0; } .small .k-photo > :not(figure):not(.ring) { grid-column: 2; } .small .k-photo button { margin-top: .6em; } .small .k-photo h3 { font-size: 3.2em; } .small .k-photo .ring { top: 1em; right: 1.4em; }
+.small .k-board h3 { font-size: 3.6em; } .small .k-board ul { margin-top: .5em; } .small .k-board li { padding: .4em 0 .5em; } .small .card.k-credits { padding: 1.6em 4em; } .small .k-credits .sun { width: 8em; } .small .k-credits h2 { font-size: 4.6em; } .small .k-credits p { font-size: 2.6em; line-height: 1.16; } .small .k-credits br { display: none; } .small .k-credits footer { margin-top: .6em; }
+.small #hud[data-mode=play] .toasts { top: 9.4rem; right: calc(20.6rem + var(--sr)); max-width: 56rem; } .small #hud[data-mode=play].has-card .toasts { left: var(--gap); right: auto; top: 15rem; } .small .toast { font-size: 2.5rem; padding: .7rem 1.8rem .7rem .8rem; }
+.small #hud[data-mode=play] .ticker, .small #hud[data-mode=play]:has(.ticker.on) .ticker { top: 25.6rem; height: 4.6rem; } .small .ticker p { font-size: 2.8rem; } .small .ticker b { font-size: 2.2rem; }
+.small .margin { top: 14.6rem; } .small .radio { left: var(--gap); bottom: auto; top: 14.8rem; width: 32rem; padding: 1rem 1.6rem 1.1rem; } .small .radio .dial { display: none; }
+.small .title { padding-top: 0; } .small .title h2 { font-size: 8rem; } .small .title.two h2 { font-size: 5.2rem; } .small .title h2 b { width: 7rem; height: 7rem; } .small .title h2 i { font-size: 3.6rem; } .small .title.lock .sun { width: 34rem; } .small .title.lock h1 span { font-size: 12rem; } .small .title.lock h1 span + span { font-size: 7.6rem; }
+.small .intro h2, .small #hud[data-mode=play] .intro h2 { font-size: 7rem; } .small .intro .slab, .small #hud[data-mode=play] .intro .slab { height: 9.8rem; top: -1.3rem; } .small #hud[data-mode=play] .intro { bottom: calc(var(--bh) + 3rem); }
+.small .menu .huge { top: -35rem; } .small .face h1 span { font-size: 12rem; } .small .face h1 span + span { font-size: 7.7rem; } .small .face .kick { font-size: 2.6rem; } .small .face .by { font-size: 2.8rem; margin: .6rem 0 1.4rem !important; } .small .menu .face { left: calc(5rem + var(--sl)); } .small .picks { gap: .8rem; } .small #hud .pick { font-size: 3.4rem; padding: .8rem 3rem .8rem .8rem; } .small .links { margin-top: .8rem !important; gap: 0 1.8rem; } .small #hud .links button { font-size: 2.2rem; }
+.small .sheet, .small .sheet.small, .small .sheet.map { max-width: calc(100vw - 3.2rem - var(--sl) - var(--sr)); max-height: calc(100vh - 2rem); padding: 1.8rem 2.8rem 2rem; border-radius: 2rem; } .small .sheet:not(.journal):not(.credits) { overflow-y: auto; } .small .sheet { width: 124rem; } .small .sheet > header { margin-bottom: 1.2rem; align-items: center; } .small .sheet h2 { font-size: 4.4rem; white-space: nowrap; }
+.small .pause { grid-template-columns: 1fr 42rem; column-gap: 3rem; } .small .pause nav { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: .6rem; } .small .pause nav button { font-size: 2.8rem; flex-wrap: wrap; gap: 0 1rem; align-items: center; align-content: center; } .small .pause .sun { display: none; } .small .pause aside { gap: 1.4rem; } .small :is(.vol, .qual) { gap: 1rem; } .small .qual small { padding-left: 0; font-size: 2.1rem; }
+.small .sheet.map .chart { height: 42rem; width: 68rem; } .small .sheet.map ol { position: static; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; width: auto; } .small .sheet.map { display: grid; grid-template-columns: auto 1fr; column-gap: 2.6rem; align-items: start; } .small .sheet.map > header { grid-column: 1 / 3; } .small .sheet.map li { font-size: 2.3rem; } .small .sheet.map li small { font-size: 2.05rem; }
+.small .journal li small { font-size: 2.1rem; } .small .chapters nav { gap: .8rem 1.4rem; } .small .chapters nav button { padding: .5rem 2rem .5rem .8rem; } .small .roll { gap: 3rem; grid-template-columns: 36rem 1fr; }
+.small .sheet.wardrobe { width: 72rem; max-width: 62vw; height: 100%; max-height: none; border-radius: 0 2rem 2rem 0; padding: 1.6rem 2.4rem 1.6rem calc(2.4rem + var(--sl)); } .small .wrow { flex-wrap: wrap; padding: .6rem 0; } .small .wrow > i { display: none; } .small .wrow em { width: 9rem; } .small .dips { flex-wrap: wrap; flex: 1 1 100%; } .small .wardrobe pre { font-size: 2rem; } .small .wardrobe footer { flex-wrap: wrap; } .small .wardrobe footer small { font-size: 2.05rem; }
+
+/* ================================================================ FINGERS: nothing to tap is under 44 px, and no picture of a key that is not there */
+.fingers #hud :is(.pause nav button, .choice .opts button, .k-photo button, .chapters nav button, .who button, .wardrobe footer button, .with button, .qual button, .wardrobe summary, .again, .links button) { min-height: 44px; } .fingers .links button { display: flex; align-items: center; min-width: 44px; } .fingers .wardrobe summary { line-height: 44px; }
+.fingers .shut { min-width: 44px; min-height: 44px; padding: 0 1.6rem; background: #34355a; border-radius: 10rem; justify-content: center; font-size: 2.4rem; } .fingers .shut kbd { display: none; }
+.fingers :is(.vol button, .step button, .amt button) { width: 44px; height: 44px; flex: none; } .fingers .dips { gap: 8px; } .fingers .dips button, .fingers .dips label { width: 40px; height: 40px; padding: 0; } .fingers .with button { padding: 0 1.6rem; } .fingers .qual button { padding: 0 1.8rem; }
+.fingers .prompts span { min-height: 48px; } .fingers .sheet, .fingers .roll, .fingers .journal ul { touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.fingers #hud :is(.sheet, .card.k-door) { pointer-events: auto; }
+@media (hover: none) { .choice button:hover:not(.picked) { background: #34355a; } .choice.vote .no:hover:not(.picked) { background: #5a2a3e; } .pause nav button:hover:not(.main):not(:focus-visible) { background: none; } #hud .pick:hover { transform: none; } }
+.fingers .pause nav button { display: flex; align-items: center; gap: 0 1.2rem; } .fingers .minimap { pointer-events: auto; }
+.prompts.extra { display: none !important; } .fingers .prompts.extra.on { display: flex !important; }
+.tall .autobar { gap: 4px; padding: 6px 8px; } .tall .autobar .round { width: 44px !important; height: 44px !important; } .tall .autobar .wide { padding: 0 12px !important; font-size: 15px !important; }
+html.fingers:not(.tall) #hud.thumbs .choice { min-width: 0; max-width: calc(100vw - var(--u) * 6.5); }
+
+/* ================================================================ A TABLET ON ITS SIDE: the wide layout, with the two lower corners given up to the thumbs */
+html.fingers:not(.tall):not(.small) #hud[data-mode=play] .minimap { right: auto; left: 2rem; bottom: auto; top: 10rem; } html.fingers:not(.tall):not(.small) #hud[data-mode=play] .radio { left: 2rem; bottom: auto; top: 31rem; }
+html.fingers:not(.tall):not(.small) .more { top: 9.4rem; right: 2rem; } html.fingers:not(.tall):not(.small) .tray { top: calc(9.4rem + var(--u)); right: 2rem; } html.fingers:not(.tall):not(.small) #hud[data-mode=play] .toasts { right: calc(4rem + var(--u)); }
+html.fingers:not(.tall):not(.small) #hud[data-mode=play].thumbs .choice .opts { flex-direction: column; } html.fingers:not(.tall):not(.small) #hud[data-mode=play]:has(.choice.on) .minimap { transform: none; }
+:is(.tall, .small, .fingers) .sheet.wardrobe > * { flex-shrink: 0; } :is(.tall, .small, .fingers) .wrow { min-height: 0; } /* scroll, rather than squeeze the rows */
+.small #hud[data-mode=play].thumbs .zone.right { right: calc(var(--sr) + var(--u) * 3.1); } .small #hud[data-mode=play]:has(.ticker.on) .toasts { top: 9.4rem; }

@@ -570,7 +570,7 @@ G.lawn = (x, z) => planAt(planA, 0, x, z) > 127 && !G.paved(x, z);
 
 SSM.module({ name: 'ground', order: 10, label: 'pouring the ground',
   build() {
-    G.uni.uN.value = G.tex.noise = makeNoise(); G.uni.uGr.value = G.tex.grass = makeGrass(); planRoads(); makePlan();
+    G.uni.uN.value = G.tex.noise = makeNoise(); G.uni.uGr.value = G.tex.grass = makeGrass(); planRoads(); makePlan(); for (const k in G.tex) SSM.sent(G.tex[k]);
     const land = surface('land', `uniform sampler2D uM1,uM2,uM3; uniform vec4 uMR,uSk;
       /* Four samples instead of one: painted edges come out as smooth curves, without stair steps. */
       vec4 cubic(sampler2D t,vec2 uv){ vec2 sz=vec2(${num(MW)},${num(MH)}); uv=uv*sz-0.5; vec2 f=fract(uv),i=floor(uv); vec2 w0=(1.0-f)*(1.0-f)*(1.0-f)/6.0,w1=(4.0-6.0*f*f+3.0*f*f*f)/6.0,w3=f*f*f/6.0,w2=1.0-w0-w1-w3; vec2 g0=w0+w1,g1=w2+w3; vec2 h0=(i-0.5+w1/g0)/sz,h1=(i+1.5+w3/g1)/sz; return (textureLod(t,vec2(h0.x,h0.y),0.0)*g0.x+textureLod(t,vec2(h1.x,h0.y),0.0)*g1.x)*g0.y+(textureLod(t,vec2(h0.x,h1.y),0.0)*g0.x+textureLod(t,vec2(h1.x,h1.y),0.0)*g1.x)*g1.y; }\n`, LAND); SSM.mats.concrete = surface('concrete', '', CONC, { vc: true });

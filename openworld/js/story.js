@@ -118,7 +118,7 @@ SSM.SCRIPT = [
   /* ---------- APPROVE ---------- */
   { id: 'a1', sc: 'approve', who: M, say: 'Agentic means the car takes the wheel. It looks, does something, and looks again, without us.', pad: 1.6, card: Q.loop, note: 'Lai-Tze Fan gave this room a version of this definition at MLA 2026. The card has Willison\u2019s published wording.' },
   { id: 'a2', sc: 'approve', who: S, say: 'It asks first. Shout a number. One, approve. Two, read it. Three, refuse.', pad: 9, vote: 'upload',
-    card: { k: 'vote', title: 'IDENTIFY THE BUTTERFLY ON THE DASHBOARD?', sub: 'This sends your photographs to somebody else\u2019s computer.', options: ['APPROVE', 'READ FIRST', 'REFUSE'] }, note: 'Press 1, 2 or 3 for the room. If nobody presses, the default runs, and the game says so.' },
+    card: { k: 'vote', title: 'IDENTIFY THE BUTTERFLY ON THE DASHBOARD?', sub: 'This sends your photographs to somebody else\u2019s computer.', options: ['APPROVE', 'READ FIRST', 'REFUSE'] }, note: 'Press 1, 2 or 3 for the room, or tap the answer. If nobody does, the default runs, and the game says so.' },
   { id: 'a3', sc: 'approve', who: M, say: () => ['Nobody answered, so the default ran, and the default is yes.', 'Approved. They are on a server you will never see.', 'You read it. Who can see them? See terms of service. Kept how long? See terms of service.', 'Refused. The photographs stay in the car, and the question waits for somebody who knows butterflies.'][vote('upload')], words: 15, pad: 0.8 },
   { id: 'a4', sc: 'approve', who: 'driver', say: 'I used to write code. Now I approve it. I\u2019m a very well-paid Yes button.', pad: 0.8 },
   { id: 'a5', sc: 'approve', who: M, say: 'It asks again. And again. And you get good at yes.', pad: 2.6 },

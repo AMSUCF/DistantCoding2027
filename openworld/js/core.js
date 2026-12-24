@@ -61,15 +61,33 @@ SSM.STATES = [
 
 /* ---------- quality ----------
    plain: how soon distant things switch to their simpler versions (1 is normal).
-   face: how near a person must be, in metres, to get the most detailed face. */
+   face: how near a person must be, in metres, to get the most detailed face.
+   most: never draw more than this many million pixels, however big the screen is.
+   AUTO, the usual choice, picks one of these by looking at the machine, and pace.js
+   then trims it so that the picture stays steady. */
 const QUALITY = {
-  low: { px: 0.75, shadow: 1024, shadowRange: 70, bloom: false, msaa: 0, crowd: 26, traffic: 14, foliage: 0.45, rain: 2500, far: 1100, plain: 3.2, face: 2.4 },
-  medium: { px: 1, shadow: 2048, shadowRange: 95, bloom: true, msaa: 2, crowd: 44, traffic: 22, foliage: 0.8, rain: 6000, far: 1700, plain: 1.4, face: 6.2 },
-  high: { px: 1.5, shadow: 4096, shadowRange: 120, bloom: true, msaa: 4, crowd: 60, traffic: 30, foliage: 1, rain: 9000, far: 2400, plain: 0.7, face: 6.2 }
+  low: { px: 0.75, shadow: 1024, shadowRange: 70, bloom: false, msaa: 0, crowd: 26, traffic: 14, foliage: 0.45, rain: 2500, far: 1100, plain: 3.2, face: 2.4, most: 1.6 },
+  medium: { px: 1, shadow: 2048, shadowRange: 95, bloom: true, msaa: 2, crowd: 44, traffic: 22, foliage: 0.8, rain: 6000, far: 1700, plain: 1.4, face: 6.2, most: 2.4 },
+  high: { px: 1.5, shadow: 4096, shadowRange: 120, bloom: true, msaa: 4, crowd: 60, traffic: 30, foliage: 1, rain: 9000, far: 2400, plain: 0.7, face: 6.2, most: 5 }
 };
-SSM.qualityName = params.get('q') || SSM.store.get('quality', 'medium');
-if (!QUALITY[SSM.qualityName]) SSM.qualityName = 'medium';
-SSM.quality = Object.assign({}, QUALITY[SSM.qualityName]);
+/* A phone gets LOW with changes: a small screen needs fewer things but finer dots, smoothing of edges
+   is nearly free on its kind of graphics chip, and pictures take a quarter of the memory. */
+const PHONE = { px: 1.3, shadow: 1024, shadowRange: 55, aa: true, crowd: 16, traffic: 10, foliage: 0.3, rain: 1400, far: 900, plain: 4, face: 1.8, most: 0.9 };
+const TABLET = { px: 1.1, shadowRange: 60, aa: true, crowd: 20, traffic: 12, foliage: 0.35, rain: 1800, plain: 3.4, most: 1.2 };
+/* What is this running on? The name of the graphics chip is asked for once and stays on this machine. */
+const device = SSM.device = (() => { const nav = navigator, finger = params.has('touch') ? params.get('touch') !== '0' : nav.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches, small = Math.min(screen.width || 9999, screen.height || 9999) < 600; let chip = '';
+  try { const c = document.createElement('canvas'); c.width = c.height = 1; const gl = c.getContext('webgl2', { powerPreference: 'high-performance' }); if (gl) { const x = gl.getExtension('WEBGL_debug_renderer_info'); chip = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); const l = gl.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); } } catch (e) { /* no matter: we go by the rest */ }
+  const software = /swiftshader|llvmpipe|software|basic render/i.test(chip), weak = software || /Intel.*(HD Graphics|UHD Graphics)(?! *7[0-9]{2})|Mali|Adreno|PowerVR|VideoCore/i.test(chip) || (nav.deviceMemory || 8) < 4 || (nav.hardwareConcurrency || 8) < 4;
+  return { touch: finger, phone: finger && small, tablet: finger && !small, chip, software, weak }; })();
+SSM.qualityPick = params.get('q') || SSM.store.get('quality', 'auto'); if (!QUALITY[SSM.qualityPick]) SSM.qualityPick = 'auto';
+SSM.qualityName = SSM.qualityPick !== 'auto' ? SSM.qualityPick : device.phone || device.tablet || device.weak ? 'low' : 'medium';
+SSM.quality = Object.assign({ aa: false, shade: 1 }, QUALITY[SSM.qualityName], SSM.qualityName === 'low' ? device.phone ? PHONE : device.tablet ? TABLET : null : null);
+/* Painted signs and other pictures are made this much smaller on phones, which have little memory for them. */
+SSM.fine = params.has('fine') ? +params.get('fine') : device.touch ? 0.5 : 1;
+/* A phone that runs out of memory closes the page without a word, and usually opens it again. If the last visit ended like
+   that, this one starts smaller. The note is torn up when the page is left in the ordinary way, or has run for a while. */
+SSM.smaller = device.touch && !SSM.dev && Date.now() - SSM.store.get('opening', 0) < 6e5; if (SSM.smaller) { SSM.fine = 0.25; Object.assign(SSM.quality, { crowd: 8, traffic: 5, foliage: 0.12, shadowRange: 45, most: 0.6, rain: 700 }); }
+if (device.touch && !SSM.dev) { const tear = () => SSM.store.set('opening', 0); SSM.store.set('opening', Date.now()); addEventListener('pagehide', tear); SSM.on('ready', () => setTimeout(tear, 60000)); }
 
 /* ---------- shared uniforms: one place to change the weather for every surface ---------- */
 SSM.u = {
@@ -313,13 +331,13 @@ const drawShade = function () { const r = this.geometry.drawRange, n = mapPass ?
 const drawAll = function () { const r = this.geometry.drawRange, n = this.look.runs[0]; r.start = n.start; r.count = n.count; };   /* leave it as it was, for anyone sharing the shape */
 SSM.watch = (me, o = {}) => {
   const g = me.geometry, runs = g.userData.runs || null; if (!g.boundingSphere) g.computeBoundingSphere();
-  const w = { me, runs, k: 0, run: null, shade: null, map: null, box: null, at: [1e9, 0, 0, 0, 0, 0], zoom: 1, size: o.size || g.boundingSphere.radius * 2, bright: me.material === mats.glow || me.material === mats.lamp };
+  const w = { me, runs, k: 0, run: null, shade: null, map: null, box: null, at: -1, zoom: 1, size: o.size || g.boundingSphere.radius * 2, bright: firstTin(me.material) === mats.glow || firstTin(me.material) === mats.lamp };
   if (o.box) { w.box = o.box; w.fixed = true; }   /* for copies that move about: roughly where they stay */
   if (runs) { w.run = w.shade = runs[0]; w.map = runs[4]; me.look = w; me.onBeforeRender = drawPlain; me.onBeforeShadow = drawShade; me.onAfterRender = me.onAfterShadow = drawAll; }
   g.addEventListener('dispose', () => { const i = watched.indexOf(w); if (i >= 0) watched.splice(i, 1); }); watched.push(w); return me; };
-/* The box a mesh fills in the world. Worked out again only if the mesh has moved. */
-const boxOf = (w) => { if (w.fixed) return w.box; const e = w.me.matrixWorld.elements, a = w.at; if (w.box && a[0] === e[12] && a[1] === e[13] && a[2] === e[14] && a[3] === e[0] && a[4] === e[5] && a[5] === e[8]) return w.box;
-  a[0] = e[12]; a[1] = e[13]; a[2] = e[14]; a[3] = e[0]; a[4] = e[5]; a[5] = e[8]; const me = w.me;
+/* The box a mesh fills in the world. Worked out again only if the mesh has moved (see `trips` below). */
+const boxOf = (w) => { if (w.fixed || w.box && w.at === w.me.trips) return w.box;
+  const me = w.me; w.at = me.trips;
   if (me.isInstancedMesh) { if (!me.boundingBox) me.computeBoundingBox(); } else if (!me.geometry.boundingBox) me.geometry.computeBoundingBox(); w.zoom = me.matrixWorld.getMaxScaleOnAxis(); return (w.box = (w.box || new T.Box3()).copy(me.isInstancedMesh ? me.boundingBox : me.geometry.boundingBox).applyMatrix4(me.matrixWorld)); };
 const lookOver = (cam) => {
   const e = cam.matrixWorld.elements, x = e[12], y = e[13], z = e[14], px = 2 * Math.tan(cam.fov * Math.PI / 360) / 1080 * (SSM.quality.plain || 1);
@@ -330,6 +348,34 @@ const lookOver = (cam) => {
 /* The shadow map of the whole city is one pixel to 0.7 m and is kept for seconds,
    so it takes everything large, wherever the camera is looking just now. */
 SSM.mapShadows = (on) => { mapPass = on; if (on) for (const w of watched) w.me.layers.mask = (w.runs ? w.map.count > 0 : w.size * w.zoom > 0.8) ? 1 : 0; };
+
+/* ---------- where everything stands ----------
+   Left to itself, three.js works out the place of all eleven hundred objects again for every picture, and nearly all of them are
+   buildings. This does the same sum only for what has moved since the last picture, and for whatever hangs on it. It does not go
+   into anything hidden, but leaves a note there to catch up when it is shown. Nothing has to be declared as moving or still. */
+const moved = (o) => { let w = o.stood; if (!w) w = o.stood = { up: null, at: new Float64Array(16) }; const a = w.at; let news = w.up !== o.parent || o.missed === true; w.up = o.parent; o.missed = false;
+  if (o.matrixAutoUpdate) { const p = o.position, q = o.quaternion, k = o.scale; if (a[0] !== p.x || a[1] !== p.y || a[2] !== p.z || a[3] !== q.x || a[4] !== q.y || a[5] !== q.z || a[6] !== q.w || a[7] !== k.x || a[8] !== k.y || a[9] !== k.z || news) { a[0] = p.x; a[1] = p.y; a[2] = p.z; a[3] = q.x; a[4] = q.y; a[5] = q.z; a[6] = q.w; a[7] = k.x; a[8] = k.y; a[9] = k.z; o.updateMatrix(); news = true; } }
+  else { const e = o.matrix.elements; for (let i = 0; i < 16; i++) if (a[i] !== e[i]) { a[i] = e[i]; news = true; } }
+  return news || o.matrixWorldNeedsUpdate; };
+const settle = (o, force) => { if (moved(o) || force) { force = true; o.trips = (o.trips || 0) + 1; o.matrixWorldNeedsUpdate = false; if (o.matrixWorldAutoUpdate) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); } }
+  const c = o.children; for (let i = 0; i < c.length; i++) { const k = c[i]; if (!k.visible) { if (force) k.missed = true; } else if (k.isCamera || k.isSkinnedMesh && k.bindMode === 'attached') k.updateMatrixWorld(force); else settle(k, force); } };
+
+/* ---------- one tin of paint for each kind of thing ----------
+   A mesh, a crowd of copies of a mesh, and a crowd in which each copy has a colour need different programs on the graphics card.
+   When one material is worn by two kinds, three.js looks up the program again, by writing out a very long name, at every change
+   from one to the other: forty times a picture. So each kind gets a tin of its own, once. The tins share the same recipe and the
+   same numbers for the weather, so rain, night and a blackout still reach every one of them. Shadows have the same trouble and
+   the same cure. If something new turns up later, the looking-up itself is noticed and the tins are sorted again. */
+const kindOf = (o) => { const g = o.geometry, m = g.morphAttributes, c = g.attributes.color; return (o.isSkinnedMesh ? 's' : '') + (o.isInstancedMesh ? o.instanceColor ? 'ic' : 'i' : '') + (m.position ? 'm' + m.position.length : '') + (m.normal ? 'n' : '') + (c && c.itemSize === 4 ? 'a' : ''); };
+const tins = new Map(), shadeTins = {}; let mixed = false, sortedAt = 0;
+const firstTin = (m) => { const t = tins.get(m); return t ? t[''] : m; };
+const noticed = (m) => { const f = m.customProgramCacheKey; m.customProgramCacheKey = function () { mixed = true; return f.call(this); }; };
+T.MeshDepthMaterial.prototype.customProgramCacheKey = function () { mixed = true; return this.onBeforeCompile.toString(); };
+SSM.sortPaint = () => { mixed = false; sortedAt = SSM.wall; const ours = new Set(Object.values(mats)); SSM.scene.traverse(o => { const m = o.material; if (!o.isMesh || !m || Array.isArray(m)) return; const k = kindOf(o);
+  const d = k.replace('a', ''), own = o.customDepthMaterial; if (d && !(m.alphaTest > 0) && !m.alphaToCoverage && (own === undefined || own.tin)) { o.customDepthMaterial = shadeTins[d] || (shadeTins[d] = new T.MeshDepthMaterial()); o.customDepthMaterial.tin = true; }
+  if (m.transparent && m.side === T.DoubleSide) m.forceSinglePass = true;   /* clear things seen from both sides were drawn twice, and mixed again both times */
+  let t = tins.get(m); if (!t) { if (!ours.has(m)) return; tins.set(m, t = { '': m }); noticed(m); }
+  if (!t[k]) { const c = t[k] = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.dispose = () => {}; /* a mission that clears up after itself must not throw away a tin that others use */ tins.set(c, t); } if (t[k] !== m) o.material = t[k]; }); };
 
 /* ---------- painted signs ----------
    Every sign is drawn on canvas. Still signs share a few big sheets, so a
@@ -347,54 +393,115 @@ SSM.paintSign = (c, W, H, o) => {
   L.forEach(l => { const h = ih * (l.s || 1) / tot, k = l.k || o.font || 'sign'; SSM.fitText(c, l.t, k, h * (k === 'poster' || k === 'chunky' ? 0.78 : 0.92), W - 2 * pad, l.w); c.fillStyle = l.c || o.fg || '#17172a'; c.fillText(l.t, c.textAlign === 'left' ? pad : c.textAlign === 'right' ? W - pad : W / 2, y + h / 2 + h * 0.03); y += h; });
   c.restore();
 };
-const SHEET = 2048, sheets = [];
-const slot = (w, h) => { for (const s of sheets) { for (const r of s.rows) if (h <= r.h && h > r.h * 0.6 && r.x + w <= SHEET) { const p = { s, x: r.x, y: r.y }; r.x += w + 4; return p; } if (s.y + h <= SHEET) { const r = { y: s.y, h, x: w + 4 }; s.rows.push(r); s.y += h + 4; return { s, x: 0, y: r.y }; } }
-  const cv = document.createElement('canvas'); cv.width = cv.height = SHEET; const s = { cv, c: cv.getContext('2d'), rows: [], y: 0, quads: { lit: [], glow: [] } }; sheets.push(s); return slot(w, h); };
+const SHEET = SSM.fine < 1 ? 1024 : 2048, prints = new Map(), signs = []; let easel = null;
+/* Each sign is painted on the same scrap of canvas and copied down. Half of the two thousand signs in the county are twins
+   (every STOP is the same STOP), so a sign that looks exactly like one we have already is kept only once. The scrap stays in
+   ordinary memory, where copying it down is quick. */
+const print = (W, H) => { const d = easel.getImageData(0, 0, W, H).data, q = new Uint32Array(d.buffer); let h = W * 4096 + H; for (let i = 0; i < q.length; i++) h = Math.imul(h ^ q[i], 16777619); const L = prints.get(h) || []; prints.set(h, L);
+  for (const p of L) if (p.W === W && p.H === H) { const o = new Uint32Array(p.d.buffer); let i = 0; while (i < q.length && o[i] === q[i]) i++; if (i === q.length) return p; } const p = { W, H, d, glow: 1, s: 0, x: 0, y: 0 }; L.push(p); return p; };
 SSM.sign = (o) => {
-  const px = o.px || clamp(1000 / Math.max(o.w, o.h * 1.6), 24, 110), W = Math.min(1024, Math.round(o.w * px)), H = Math.min(1024, Math.round(o.h * px)), p = slot(W, H), c = p.s.c;
-  c.save(); c.translate(p.x, p.y); c.beginPath(); c.rect(0, 0, W, H); c.clip(); if (o.draw) o.draw(c, W, H); else SSM.paintSign(c, W, H, o); c.restore();
-  p.s.quads[o.glow ? 'glow' : 'lit'].push({ x: o.x, y: o.y, z: o.z, w: o.w, h: o.h, ry: o.ry || 0, rx: o.rx || 0, both: !!o.both, uv: [p.x / SHEET, 1 - (p.y + H) / SHEET, (p.x + W) / SHEET, 1 - p.y / SHEET] });
+  const px = o.px || clamp(1000 / Math.max(o.w, o.h * 1.6), 24, 110), fw = Math.min(1024, Math.round(o.w * px)), fh = Math.min(1024, Math.round(o.h * px)), W = Math.ceil(fw * SSM.fine), H = Math.ceil(fh * SSM.fine);
+  if (!easel) { const cv = document.createElement('canvas'); cv.width = cv.height = 1024; easel = cv.getContext('2d', { willReadFrequently: true }); } const c = easel;
+  c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); c.clearRect(0, 0, W, H); c.scale(W / fw, H / fh);   /* every sign is painted at its full size, and shrunk as it lands */
+  if (o.draw) o.draw(c, fw, fh); else SSM.paintSign(c, fw, fh, o); c.restore();
+  const p = print(W, H); if (!o.glow) p.glow = 0; signs.push({ p, glow: !!o.glow, x: o.x, y: o.y, z: o.z, w: o.w, h: o.h, ry: o.ry || 0, rx: o.rx || 0, both: !!o.both });
 };
 SSM.finishSigns = () => { /* called once, after every module has built */
-  sheets.forEach((s, si) => { const tex = new T.CanvasTexture(s.cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8; tex.generateMipmaps = true; tex.minFilter = T.LinearMipmapLinearFilter;
+  /* Tallest first, in rows, so that little of each sheet is left empty; lit signs and glowing ones apart, so that a sheet is one draw. */
+  const all = [].concat(...prints.values()).sort((a, b) => a.glow - b.glow || b.H - a.H || b.W - a.W), sheets = []; prints.clear(); easel = null;
+  for (const p of all) { let at = null; for (const s of sheets) { if (s.glow !== p.glow) continue; for (const r of s.rows) if (p.H <= r.h && r.x + p.W <= SHEET && (!at || r.h < at[1].h)) at = [s, r]; if (!at && s.y + p.H <= SHEET) { const r = { y: s.y, h: p.H, x: 0 }; s.rows.push(r); s.y += p.H + 4; at = [s, r]; } if (at) break; }
+    if (!at) { const r = { y: 0, h: p.H, x: 0 }, s = { glow: p.glow, rows: [r], y: p.H + 4, list: [], quads: { lit: [], glow: [] } }; sheets.push(s); at = [s, r]; } p.s = at[0]; p.x = at[1].x; p.y = at[1].y; at[1].x += p.W + 4; p.s.list.push(p); }
+  for (const q of signs) { const p = q.p; q.uv = [p.x / SHEET, 1 - (p.y + p.H) / SHEET, (p.x + p.W) / SHEET, 1 - p.y / SHEET]; p.s.quads[q.glow ? 'glow' : 'lit'].push(q); } signs.length = 0;
+  sheets.forEach((s, si) => { const cv = document.createElement('canvas'); cv.width = SHEET; cv.height = s.y > SHEET / 2 ? SHEET : SHEET / 2; const c = cv.getContext('2d'); for (const p of s.list) { c.putImageData(new ImageData(p.d, p.W, p.H), p.x, p.y); p.d = null; }
+    const tall = SHEET / cv.height, tex = new T.CanvasTexture(cv); tex.small = true; tex.anisotropy = 8; const slim = SSM.fine < 1;
+    if (slim) { tex.format = T.RGBFormat; tex.type = 'UNSIGNED_SHORT_5_6_5'; tex.internalFormat = 'RGB565'; tex.colorSpace = T.NoColorSpace; } else tex.colorSpace = T.SRGBColorSpace;   /* a phone keeps five or six digits of each colour, which is half the room; the shader below then has to undo the brightness curve itself */ tex.generateMipmaps = true; tex.minFilter = T.LinearMipmapLinearFilter;
+    if (tall > 1) for (const k in s.quads) for (const q of s.quads[k]) { q.uv[1] = 1 - (1 - q.uv[1]) * tall; q.uv[3] = 1 - (1 - q.uv[3]) * tall; }   /* the last sheet is often half empty, and then half as tall */
     for (const kind of ['lit', 'glow']) { const cells = {}; s.quads[kind].forEach(q => { (cells.all = cells.all || []).push(q); });   /* one mesh per sheet: the triangles are few, the draws were many */
       const m = kind === 'lit' ? new T.MeshStandardMaterial({ map: tex, roughness: 0.6 }) : new T.MeshBasicMaterial({ map: tex }); m.name = 'sign-' + kind;
-      patchCommon(m, { key: 'sign-' + kind, wet: false, color: kind === 'glow' ? 'diffuseColor.rgb *= mix(0.06,1.0,uPower)*(1.0+0.55*uNight);' : '' });
+      patchCommon(m, { key: 'sign-' + kind + (slim ? 's' : ''), wet: false, color: (slim ? 'diffuseColor.rgb = sRGBTransferEOTF(vec4(diffuseColor.rgb, 1.0)).rgb; ' : '') + (kind === 'glow' ? 'diffuseColor.rgb *= mix(0.06,1.0,uPower)*(1.0+0.55*uNight);' : '') });
       for (const k in cells) { const P = [], N = [], U = [], I = [];
         cells[k].forEach(q => { const put = (flip) => { const b0 = P.length / 3; [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]].forEach(([a, b], i) => { _e.set(q.rx, q.ry + (flip ? Math.PI : 0), 0, 'YXZ'); _v.set(a * q.w, b * q.h, 0).applyEuler(_e); P.push(_v.x + q.x, _v.y + q.y, _v.z + q.z); _v.set(0, 0, 1).applyEuler(_e); N.push(_v.x, _v.y, _v.z); U.push(i === 0 || i === 3 ? q.uv[0] : q.uv[2], i < 2 ? q.uv[1] : q.uv[3]); }); I.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3); }; put(false); if (q.both) put(true); });
-        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); const me = new T.Mesh(g, m); me.name = 'signs' + si + kind; me.receiveShadow = kind === 'lit'; SSM.world.add(me); } } });
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); const me = new T.Mesh(g, m); me.name = 'signs' + si + kind; me.receiveShadow = kind === 'lit'; SSM.world.add(me); } } see(tex); });
 };
+/* A painted picture lives twice: once where it was painted and once on the graphics chip. As soon as each part of the
+   county is built, send its pictures over and let the first copy go. Phones and tablets shrink them on the way, or they
+   would run out of memory before the loading bar was full. Pictures that are painted again during the game are marked
+   `live` and left alone, or live = 'loading' if they only change until everything is built. A picture that hangs on something this cannot see is handed over with SSM.sent(). */
+let scrap = null, built = false; const swept = new WeakSet();
+const see = (t) => { if (!t || !t.isTexture || t.live === true || t.live && !built || swept.has(t) || !t.image || !t.image.getContext) return; swept.add(t); const cv = t.image, w = cv.width, h = cv.height; if (w * h < 40000) return; const k = SSM.fine >= 1 ? 1 : Math.max(w, h) > 1024 || w * h > 600000 ? SSM.fine : Math.max(SSM.fine, 0.7), done = t.small || k === 1;
+  if (!done) { scrap = scrap || document.createElement('canvas'); scrap.width = Math.round(w * k); scrap.height = Math.round(h * k); const c = scrap.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, scrap.width, scrap.height); t.image = scrap; t.needsUpdate = true; }
+  SSM.renderer.initTexture(t); t.image = { width: scrap && !done ? scrap.width : w, height: scrap && !done ? scrap.height : h, gone: true }; cv.width = cv.height = 0; if (!done) scrap.width = scrap.height = 0; };
+SSM.sent = (t) => { if (!t.isDataTexture) return see(t); SSM.renderer.initTexture(t); t.image = { data: null, width: t.image.width, height: t.image.height }; };
+SSM.sweep = () => { const uni = (u) => { for (const k in u) see(u[k] && u[k].value); }; SSM.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) { for (const k in m) see(m[k]); if (m.uniforms) uni(m.uniforms); if (m.userData.un) uni(m.userData.un); } }); };
+/* ---------- shapes, packed small ----------
+   Where a point is needs all its digits. Which way it faces, its colour and how shiny it is do not: they are stored
+   in a quarter of the room, and the graphics chip turns them back into the same numbers by itself. Every point is kept
+   to a multiple of four bytes, because some chips quietly make a second, padded copy of anything else.
+   A phone also lets go of its own copy of a shape once the graphics chip has it. So: a shape that is read or rewritten
+   while the game runs must say so, with geometry.userData.loose = true. */
+const packed = new WeakMap(), Halves = window.Float16Array /* older browsers do not have these, and keep the longer numbers */, HALVES = { aS: 1, aX: 1, aSurf: 1, aDec: 1, aFx: 1, aPiv: 1 };
+const bytes = (B, wide, n, norm) => { const b = new T.InterleavedBuffer(B, wide); return new T.InterleavedBufferAttribute(b, n, 0, norm); };
+const pack = (k, a, fine) => {
+  if (packed.has(a)) return packed.get(a); const A = a.array, n = a.count, w = a.itemSize; let r = a; if (a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute || a.usage !== T.StaticDrawUsage || a.version) return a;
+  const top = () => { let hi = 0; for (let i = 0; i < A.length; i++) { const v = A[i] < 0 ? -A[i] : A[i]; if (v > hi) hi = v; } return hi; };
+  const halves = () => { if (!Halves) return a; const W = w + (w & 1), B = new Halves(n * W); for (let i = 0, j = 0; i < A.length; i += w, j += W) for (let q = 0; q < w; q++) B[j + q] = A[i + q]; return bytes(B, W, w, false); };
+  if (A instanceof Float32Array) {
+    if (k === 'normal' && w === 3) { const B = fine ? new Int16Array(n * 4) : new Int8Array(n * 4), most = fine ? 32767 : 127; for (let i = 0, j = 0; i < A.length; i += 3, j += 4) { B[j] = Math.round(A[i] * most); B[j + 1] = Math.round(A[i + 1] * most); B[j + 2] = Math.round(A[i + 2] * most); } r = bytes(B, 4, 3, true); }
+    else if (k === 'color' && w === 3) { if (top() > 1) r = halves(); else { const B = new Uint8Array(n * 4); for (let i = 0, j = 0; i < A.length; i += 3, j += 4) { B[j] = Math.round(A[i] * 255); B[j + 1] = Math.round(A[i + 1] * 255); B[j + 2] = Math.round(A[i + 2] * 255); } r = bytes(B, 4, 3, true); } }
+    else if (k === 'skinWeight' && w === 4) { const B = new Uint8Array(n * 4); for (let i = 0; i < A.length; i += 4) { let sum = 0, m = i; for (let q = i; q < i + 4; q++) { sum += B[q] = Math.round(A[q] * 255); if (A[q] > A[m]) m = q; } if (sum) B[m] += 255 - sum; } r = new T.BufferAttribute(B, 4, true); }   /* the four shares must still add up to one, or the body would shrink */
+    else if (HALVES[k] && w > 1 && top() < 64) r = halves(); }
+  else if (A instanceof Uint8Array && w === 2) { const B = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { B[i * 4] = A[i * 2]; B[i * 4 + 1] = A[i * 2 + 1]; } r = bytes(B, 4, 2, a.normalized); }
+  else if (k === 'skinIndex' && A instanceof Uint16Array && top() < 256) r = new T.BufferAttribute(new Uint8Array(A), w);
+  packed.set(a, r); return r; };
+const letGo = function () { this.array = new this.array.constructor(0); if (SSM.dev) Object.defineProperty(this, 'needsUpdate', { set(v) { if (v) throw new Error('a shape is being changed after a phone has let go of it: mark it loose'); } }); };
+SSM.slim = (g, keep) => { const u = g.userData, p = g.attributes.position; if (u.slim || u.loose || !p || p.count < 256) return g; u.slim = true;
+  if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); for (const k in g.attributes) { const r = pack(k, g.attributes[k], !!g.attributes.aDec /* cars are so smooth and shiny that rounding would show */); if (r !== g.attributes[k]) g.setAttribute(k, r); }
+  const x = g.index; if (x && x.array instanceof Uint32Array && p.count < 65536) { if (!packed.has(x)) packed.set(x, new T.BufferAttribute(new Uint16Array(x.array), 1)); g.setIndex(packed.get(x)); }
+  if (SSM.fine < 1 && !keep) for (const a of [...Object.values(g.attributes), g.index]) if (a) { const b = a.isInterleavedBufferAttribute ? a.data : a; if (!a.isInstancedBufferAttribute && b.usage === T.StaticDrawUsage && !b.version) b.onUpload(letGo); }
+  return g; };
+SSM.slimAll = () => SSM.scene.traverse(o => { if (o.geometry) SSM.slim(o.geometry, o.isSkinnedMesh && !o.boundingSphere); });   /* three.js measures a body with bones the first time it is drawn, so that one keeps its copy */
+/* The faces people pull are kept by the graphics chip as one deep picture per head: a row for some points, a layer for each
+   expression. three.js makes room for every point of the body, but only the face moves, and people.js puts those points
+   first. So the picture is cut off below the last row with anything in it, points further on are told "nothing here",
+   half the digits are plenty for a smile, and once it has been sent the copy it was made from goes. */
+T.ShaderChunk.morphtarget_pars_vertex = T.ShaderChunk.morphtarget_pars_vertex.replace('return texelFetch( morphTargetsTexture, morphUV, 0 );', 'return y < textureSize( morphTargetsTexture, 0 ).y ? texelFetch( morphTargetsTexture, morphUV, 0 ) : vec4( 0.0 );');
+Object.defineProperty(T.DataArrayTexture.prototype, 'needsUpdate', { configurable: true, set(v) { if (v !== true) return; this.version++; this.source.needsUpdate = true; this.internalFormat = 'RGBA16F';
+  const { data, width, height, depth } = this.image, line = width * 4, layer = line * height; let cut = null;   /* it is filled in after this, and read once it is full */
+  const trim = () => { if (cut) return cut; let rows = 1; for (let l = 0; l < depth; l++) for (let y = height - 1; y >= rows; y--) { const at = l * layer + y * line; let x = 0; while (x < line && data[at + x] === 0) x++; if (x < line) { rows = y + 1; break; } }
+    const out = new Float32Array(line * rows * depth); for (let l = 0; l < depth; l++) out.set(data.subarray(l * layer, l * layer + rows * line), l * rows * line); return (cut = { out, rows }); };
+  this.source.data = { width, depth, get height() { return trim().rows; }, get data() { return trim().out; } }; this.onUpdate = () => { this.source.data = { width, height: cut ? cut.rows : height, depth, data: null }; this.onUpdate = null; }; } });
 /* A sign that can change during the game. sign.paint({text, bg, fg}) or sign.draw(fn). */
 SSM.liveSign = (o) => {
-  const px = o.px || clamp(1000 / Math.max(o.w, o.h), 24, 128), cv = document.createElement('canvas'); cv.width = Math.min(2048, Math.round(o.w * px)); cv.height = Math.min(2048, Math.round(o.h * px)); const c = cv.getContext('2d');
-  const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+  const px = o.px || clamp(1000 / Math.max(o.w, o.h), 24, 128), cv = document.createElement('canvas'), fw = Math.min(2048, Math.round(o.w * px)), fh = Math.min(2048, Math.round(o.h * px)); cv.width = Math.ceil(fw * SSM.fine); cv.height = Math.ceil(fh * SSM.fine); const c = cv.getContext('2d');
+  const tex = new T.CanvasTexture(cv); tex.live = true; tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
   const m = o.glow === false ? new T.MeshStandardMaterial({ map: tex, roughness: 0.6 }) : new T.MeshBasicMaterial({ map: tex }); m.name = 'livesign'; if (o.both) m.side = T.DoubleSide; if (o.alpha) { m.transparent = true; }
   patchCommon(m, { key: 'live' + (o.glow === false ? 'l' : o.always ? 'a' : 'g'), wet: false, color: o.glow === false || o.always ? '' : 'diffuseColor.rgb *= mix(0.06,1.0,uPower)*(1.0+0.45*uNight);' });
   const me = new T.Mesh(new T.PlaneGeometry(o.w, o.h).translate(0, o.h / 2, 0), m); me.position.set(o.x || 0, o.y || 0, o.z || 0); me.rotation.set(o.rx || 0, o.ry || 0, 0, 'YXZ'); SSM.watch(me);
-  const S = { mesh: me, canvas: cv, tex, key: '', draw(fn, key) { if (key != null && key === S.key) return; S.key = key == null ? '' : key; c.clearRect(0, 0, cv.width, cv.height); fn(c, cv.width, cv.height); tex.needsUpdate = true; }, paint(p) { S.draw((q, W, H) => SSM.paintSign(q, W, H, p), JSON.stringify(p)); } };
+  const S = { mesh: me, canvas: cv, tex, key: '', draw(fn, key) { if (key != null && key === S.key) return; S.key = key == null ? '' : key; c.save(); c.scale(cv.width / fw, cv.height / fh); c.clearRect(0, 0, fw, fh); fn(c, fw, fh); c.restore(); tex.needsUpdate = true; }, paint(p) { S.draw((q, W, H) => SSM.paintSign(q, W, H, p), JSON.stringify(p)); } };
   if (o.text) S.paint(o); if (o.parent !== null) (o.parent || SSM.world).add(me); return S;
 };
 
 /* ---------- collision: circles and turned boxes on the ground plane ---------- */
-const CELL = 20, grid = new Map();
+const CELL = 20, grid = new Map(); let stamp = 0; const _ray = { x: 0, z: 0, hit: null, nx: 0, nz: 0 };
 const cellsOf = (x, z, r, fn) => { for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) fn(i * 4096 + j); };
-const put = (o, r) => { o.on = true; cellsOf(o.x, o.z, r, k => { let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(o); }); return o; };
+const put = (o, r) => { o.on = true; o.seen = 0; cellsOf(o.x, o.z, r, k => { let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(o); }); return o; };
 SSM.solid = {
   /* y0..y1 is the height range that blocks. tag is for whoever wants to know what was hit. */
   circle: (x, z, r, y1 = 4, tag = '', y0 = -5) => put({ k: 0, x, z, r, y0, y1, tag }, r),
   box: (x, z, w, d, ry = 0, y1 = 20, tag = '', y0 = -5) => put({ k: 1, x, z, hw: w / 2, hd: d / 2, cs: Math.cos(ry), sn: Math.sin(ry), y0, y1, tag }, Math.hypot(w, d) / 2),
-  /* Push a circle (radius r, feet at y, height h) out of everything solid. */
-  resolve(x, y, z, r, h = 1.8) {
-    const out = { x, z, hit: null, nx: 0, nz: 0 };
-    for (let pass = 0; pass < 2; pass++) { const seen = new Set(); cellsOf(out.x, out.z, r, k => { const a = grid.get(k); if (!a) return; for (const o of a) { if (!o.on || seen.has(o) || y > o.y1 - 0.25 || y + h < o.y0) continue; seen.add(o);
+  /* Push a circle (radius r, feet at y, height h) out of everything solid. Asked about a hundred times a picture, so whoever asks
+     often hands in the same `out` to be filled in again, and a thing already looked at is marked with the number of this look. */
+  resolve(x, y, z, r, h = 1.8, out = { x, z, hit: null, nx: 0, nz: 0 }) {
+    out.x = x; out.z = z; out.hit = null; out.nx = out.nz = 0;
+    for (let pass = 0; pass < 2; pass++) { stamp++; const i0 = Math.floor((out.x - r) / CELL), i1 = Math.floor((out.x + r) / CELL), j0 = Math.floor((out.z - r) / CELL), j1 = Math.floor((out.z + r) / CELL); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const a = grid.get(i * 4096 + j); if (!a) continue; for (let n = 0; n < a.length; n++) { const o = a[n]; if (!o.on || o.seen === stamp || y > o.y1 - 0.25 || y + h < o.y0) continue; o.seen = stamp;
       if (o.k === 0) { const dx = out.x - o.x, dz = out.z - o.z, d = Math.hypot(dx, dz), m = r + o.r; if (d < m) { const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0; out.x = o.x + nx * m; out.z = o.z + nz * m; out.hit = o; out.nx = nx; out.nz = nz; } }
       else { const dx = out.x - o.x, dz = out.z - o.z, lx = dx * o.cs - dz * o.sn, lz = dx * o.sn + dz * o.cs, qx = clamp(lx, -o.hw, o.hw), qz = clamp(lz, -o.hd, o.hd); let ex = lx - qx, ez = lz - qz; const d = Math.hypot(ex, ez);
         if (d >= r) continue; let nx, nz, push; if (d > 1e-4) { nx = ex / d; nz = ez / d; push = r - d; } else { const px = o.hw - Math.abs(lx), pz = o.hd - Math.abs(lz); if (px < pz) { nx = Math.sign(lx) || 1; nz = 0; push = px + r; } else { nx = 0; nz = Math.sign(lz) || 1; push = pz + r; } }
-        const wx = nx * o.cs + nz * o.sn, wz = -nx * o.sn + nz * o.cs; out.x += wx * push; out.z += wz * push; out.hit = o; out.nx = wx; out.nz = wz; } } }); if (!out.hit) break; }
+        const wx = nx * o.cs + nz * o.sn, wz = -nx * o.sn + nz * o.cs; out.x += wx * push; out.z += wz * push; out.hit = o; out.nx = wx; out.nz = wz; } } } if (!out.hit) break; }
     return out;
   },
   /* First solid thing between two points, as a fraction 0..1, or 1 if clear. Used by the camera. */
-  ray(x0, y0, z0, x1, y1, z1, r = 0.3) { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.ceil(L / 0.8)); for (let i = 1; i <= n; i++) { const t = i / n, y = lerp(y0, y1, t); if (SSM.solid.resolve(lerp(x0, x1, t), y, lerp(z0, z1, t), r, 0.2).hit) return Math.max(0, (i - 1) / n); } return 1; }
+  ray(x0, y0, z0, x1, y1, z1, r = 0.3) { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.ceil(L / 0.8)); for (let i = 1; i <= n; i++) { const t = i / n, y = lerp(y0, y1, t); if (SSM.solid.resolve(lerp(x0, x1, t), y, lerp(z0, z1, t), r, 0.2, _ray).hit) return Math.max(0, (i - 1) / n); } return 1; }
 };
 
 /* ---------- a path along points, with rounded corners, measured in metres ---------- */
@@ -417,6 +524,10 @@ const down = new Set(), hit = new Set();
 const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump', KeyE: 'use', Enter: 'use', KeyF: 'cannon', Tab: 'swap', KeyM: 'map', KeyR: 'read', KeyP: 'auto', KeyC: 'camera', KeyQ: 'radio', KeyH: 'horn', KeyJ: 'journal', Escape: 'pause', Digit1: 'one', Digit2: 'two', Digit3: 'three' };
 const input = SSM.input = { mx: 0, my: 0, wheel: 0, pad: null, look: { x: 0, y: 0 }, move: { x: 0, y: 0 }, typing: false,
   held: (a) => down.has(a), pressed: (a) => hit.has(a), clear() { hit.clear(); input.mx = input.my = input.wheel = 0; }, press(a) { hit.add(a); }, hold(a, v) { v ? down.add(a) : down.delete(a); } };
+/* A button on the glass presses a key: the same key, down the same path, so nothing else has to know. */
+input.key = (code, v) => { const a = MAP[code]; if (!v) { if (a) down.delete(a); return; } SSM.emit('key', { code, key: code, repeat: false, shiftKey: false, touch: true, target: document.body, preventDefault() {} }); if (a) { hit.add(a); down.add(a); } };
+/* Say it one way to somebody with a keyboard and another way to somebody with a finger. */
+SSM.touch = { on: SSM.device.touch, gas: false, brake: false, poll: null }; SSM.tell = (keys, fingers) => SSM.touch.on ? fingers : keys;
 addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (input.typing) { if (e.code === 'KeyN' && e.shiftKey && SSM.mode !== 'play') SSM.emit('key', e); /* the presenter window opens from the title screen too */ return; } const a = MAP[e.code]; SSM.emit('key', e); if (a) { if (!e.repeat) hit.add(a); down.add(a); if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); } });
 addEventListener('keyup', (e) => { const a = MAP[e.code]; if (a) down.delete(a); });
 addEventListener('blur', () => down.clear());
@@ -428,7 +539,7 @@ const pollInput = () => {
   const pads = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of pads) { if (!p || !p.connected) continue; const d = (v) => Math.abs(v) < 0.14 ? 0 : v; if (d(p.axes[0] || 0) || d(p.axes[1] || 0)) { mx = d(p.axes[0]); my = -d(p.axes[1]); } lx = d(p.axes[2] || 0); ly = d(p.axes[3] || 0); input.pad = { rt: p.buttons[7] ? p.buttons[7].value : 0, lt: p.buttons[6] ? p.buttons[6].value : 0 };
     for (const b in padBtn) { const on = p.buttons[b] && p.buttons[b].pressed; if (on && !padWas[b]) hit.add(padBtn[b]); if (on !== !!padWas[b]) on ? down.add(padBtn[b]) : down.delete(padBtn[b]); padWas[b] = on; } break; }
   /* a gamepad that goes to sleep lets go of its buttons */ if (!input.pad) for (const b in padWas) if (padWas[b]) { down.delete(padBtn[b]); padWas[b] = false; }
-  input.move.x = mx; input.move.y = my; input.look.x = lx; input.look.y = ly;
+  input.move.x = mx; input.move.y = my; input.look.x = lx; input.look.y = ly; if (SSM.touch.poll) SSM.touch.poll();
 };
 
 /* ---------- modules and the loop ----------
@@ -442,34 +553,63 @@ const step = (dt) => { const d = dt * SSM.slow; SSM.time += d; SSM.wall += dt; S
 SSM.draw = () => { if (SSM.render) SSM.safe('render', SSM.render); else SSM.renderer.render(SSM.scene, SSM.camera); };
 /* For tests: advance n frames of dt seconds without waiting, then draw once. */
 SSM.step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) step(dt); SSM.draw(); };
-let last = 0, slowFor = 0, eased = 0, rateWas = 0, noHelp = 0;
-/* If the machine cannot keep up, make the picture cheaper a little at a time, starting with what nobody will notice:
-   plainer things in the distance, then fewer pixels, then a smaller area of sharp shadows, and only at the end the
-   smoothing of edges. Nothing reloads, nobody disappears, and it never goes back up in the middle of a talk. */
-const fewerPixels = () => { SSM.quality.px *= 0.85; SSM.resize(); };
-const EASE = [(q) => { q.plain *= 1.6; q.face *= 0.75; }, fewerPixels, (q) => { q.shadowRange = Math.min(q.shadowRange, 70); if (SSM.sky && SSM.sky.ease) SSM.sky.ease(); }, fewerPixels, (q) => { q.plain *= 1.4; }, fewerPixels, (q) => { q.msaa = 0; if (SSM.sky && SSM.sky.ease) SSM.sky.ease(); }, fewerPixels];
-/* Under 40 pictures a second for three seconds: take one step. Some projectors only ever show 30 a second, whatever
-   we do, so when three steps in a row have made no difference, stop. */
-SSM.keepUp = (dt) => { slowFor = SSM.fps < 40 ? slowFor + dt : Math.max(0, slowFor - dt * 2); if (slowFor < 3 || eased >= EASE.length || noHelp >= 3) return; slowFor = 0;
-  if (eased) noHelp = SSM.fps < rateWas * 1.05 ? noHelp + 1 : 0; rateWas = SSM.fps; if (noHelp < 3) SSM.safe('keepUp', () => EASE[eased++](SSM.quality)); };
-const frame = (now) => { requestAnimationFrame(frame); if (SSM.frozen) return; const dt = clamp((now - last) / 1000, 0.001, SSM.mode === 'auto' ? 1 : 0.5); last = now;   /* never backwards: the first picture can carry a time from before the start */
-  /* Any change of size comes before the picture is drawn: it wipes the screen, and afterwards would show as a black blink. */
-  if (!SSM.dev) SSM.keepUp(dt);
-  /* A slow picture is made up for with several small steps, so that ten minutes stay ten minutes. */
-  const n = Math.ceil(dt / 0.05); for (let i = 0; i < n; i++) step(dt / n); SSM.draw(); SSM.fps = lerp(SSM.fps || 60, Math.min(120, 1 / dt), 1 - Math.exp(-3 * dt)); };
-SSM.resize = () => { const w = innerWidth, h = innerHeight; SSM.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * SSM.quality.px > 2 ? 2 : Math.max(0.5, Math.min(devicePixelRatio || 1, SSM.quality.px * (devicePixelRatio > 1 ? 1.15 : 1)))); SSM.renderer.setSize(w, h, false); SSM.camera.aspect = w / h; SSM.camera.updateProjectionMatrix(); SSM.emit('resize', { w, h }); };
+/* ---------- keeping pace ----------
+   pace.js decides; this part measures and carries it out. Nothing reloads and nobody
+   disappears: only the number of pixels, the simpler shapes in the distance and the
+   sharp shadows change, and they change behind a cut when there is one. */
+let last = 0, pace = null, opened = null, gpuMs = 0, asked = null, askIn = 0, timer = null; const raw = [], at = new T.Vector3(), aimed = new T.Vector3(), aim = new T.Vector3();
+const obey = () => { const q = SSM.quality, d = pace.detail, px = opened.px * pace.px, range = Math.max(45, opened.shadowRange * d.range), aa = d.aa ? opened.msaa : 0, soft = range !== q.shadowRange || aa !== q.msaa; q.plain = opened.plain * d.plain; q.face = opened.face * d.face; q.shade = d.shade; q.shadowRange = range; q.msaa = aa;
+  if (px !== q.px) { q.px = px; size(); } if (soft && SSM.sky && SSM.sky.ease) SSM.sky.ease(); SSM.emit('pace', pace); };
+/* Has the camera just jumped? Then a change in sharpness cannot be seen. */
+/* Screens come in a few speeds. If a timing is close to one of them, it is that one. */
+const near = (hz) => { for (const k of [30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 240]) if (Math.abs(hz / k - 1) < 0.06) return k; return hz; };
+SSM.isCut = false; const lookForCut = () => { const c = SSM.camera; c.getWorldDirection(aim); SSM.isCut = at.distanceToSquared(c.position) > 36 || aim.dot(aimed) < 0.8; at.copy(c.position); aimed.copy(aim); };
+/* Some browsers will say how long the graphics card worked. Ask about one picture in four, and collect the answer later. */
+const ask = () => { const gl = SSM.renderer.getContext(); if (asked) { if (!gl.getQueryParameter(asked.q, gl.QUERY_RESULT_AVAILABLE)) return null; const ms = gl.getQueryParameter(asked.q, gl.QUERY_RESULT) / 1e6; if (!gl.getParameter(timer.GPU_DISJOINT_EXT) && ms > 0.2 && ms < 500) gpuMs = ms; gl.deleteQuery(asked.q); asked = null; }
+  if (++askIn % 4) return null; const q = gl.createQuery(); gl.beginQuery(timer.TIME_ELAPSED_EXT, q); return q; };
+const picture = () => { if (!timer) return SSM.draw(); const q = ask(); SSM.draw(); if (q) { SSM.renderer.getContext().endQuery(timer.TIME_ELAPSED_EXT); asked = { q }; } };
+const frame = (now) => { requestAnimationFrame(frame); if (SSM.frozen) return;
+  if (pace) { /* the screen may turn out to be quicker than it was while loading */ if (raw.was) raw.push(now - raw.was); raw.was = now; if (raw.length >= 45) { const r = raw.reduce((a, b) => a + b, 0) / raw.length; if (r > 3 && r < 800 / pace.hz) { pace.quicker(near(1000 / r)); due = true; } raw.length = 0; } if (now - last < pace.want() - 500 / pace.hz) return; }
+  const dt = clamp((now - last) / 1000, 0.001, SSM.mode === 'auto' ? 1 : 0.5); last = now;   /* never backwards: the first picture can carry a time from before the start */
+  const t0 = performance.now(), n = Math.ceil(dt / 0.05); for (let i = 0; i < n; i++) step(dt / n);   /* a slow picture is made up for with several small steps, so that ten minutes stay ten minutes */
+  lookForCut(); if (pace && due) { due = false; obey(); }   /* a change of size wipes the screen, so it comes just before the picture is drawn */
+  picture(); SSM.fps = lerp(SSM.fps || 60, Math.min(240, 1 / dt), 1 - Math.exp(-3 * dt));
+  if (pace && pace.step({ dt: dt * 1000, cpu: performance.now() - t0, gpu: gpuMs, cut: SSM.isCut, anytime: SSM.mode === 'play' })) due = true; };
+let due = false;
+/* How many dots to draw for each dot of the window: what the setting asks for, within what the screen has, and never more than the setting's limit however big the projector is. */
+const size = () => { const w = innerWidth, h = innerHeight, q = SSM.quality, dpr = devicePixelRatio || 1, mp = w * h / 1e6; let k = Math.min(dpr, 2, q.px * (dpr > 1 && !q.aa ? 1.15 : 1)); k = Math.max(Math.sqrt(0.2 / mp), Math.min(k, Math.sqrt(q.most / mp) * (pace ? pace.px : 1))); SSM.renderer.setPixelRatio(k); SSM.renderer.setSize(w, h, false); SSM.emit('pixels', k); };
+SSM.resize = () => { const w = innerWidth, h = innerHeight; size(); SSM.camera.aspect = w / h; SSM.camera.updateProjectionMatrix(); SSM.emit('resize', { w, h }); };
+/* While the loading bar is still up: how often does this screen change, and what does one busy picture cost here?
+   The cost is measured twice, the second time with fewer pixels, to tell the part that shrinks from the part that stays. */
+const VIEWS = [[-262, 9, -196, -297, 2, -240], [318, 3, -128, 352, 4, -190]];
+const measure = async () => {
+  const r = SSM.renderer, gl = r.getContext(), px = new Uint8Array(4), mid = (a) => a.sort((x, y) => x - y)[a.length >> 1]; opened = Object.assign({}, SSM.quality);
+  const gaps = []; await new Promise((ok) => { let was = 0; const tick = (t) => { if (was) gaps.push(t - was); was = t; if (gaps.length < 24) requestAnimationFrame(tick); else ok(); }; requestAnimationFrame(tick); setTimeout(ok, 1500); });
+  const hz = near(gaps.length > 5 ? 1000 / mid(gaps) : 60);
+  const one = () => { const t = performance.now(); SSM.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; }, c = SSM.camera, began = performance.now(), P = c.position.clone(), Q = c.quaternion.clone(), f = SSM.focus.clone(); let fix = 0, pix = 0, cost = null;
+  try { for (const v of VIEWS) { c.position.set(v[0], v[1], v[2]); c.lookAt(v[3], v[4], v[5]); c.updateMatrixWorld(); SSM.focus.set(v[0], 0, v[2]); one(); const quick = one(); if (performance.now() - began > 2500) { fix = Math.max(fix, quick); break; }   /* very slow: do not make it worse by measuring */
+      const big = mid([quick, one(), one()]); SSM.quality.px = opened.px * 0.61; size(); one(); const little = mid([one(), one(), one()]); SSM.quality.px = opened.px; size(); const p = clamp((big - little) / (1 - 0.61 * 0.61), 0, big * 0.95); if (big > fix + pix) { pix = p; fix = big - p; } }
+    if (fix) cost = { fix, pix }; } finally { SSM.quality.px = opened.px; c.position.copy(P); c.quaternion.copy(Q); SSM.focus.copy(f); size(); }
+  timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'); pace = SSM.pace.now = SSM.pace.make({ hz, cost, floor: device.phone ? 5 : 4 }); pace.start(); obey(); };
+/* In plain words, for the picture setting and the presenter window. */
+SSM.paceWords = () => { const c = SSM.renderer.domElement; return `${Math.round(SSM.fps || 0)} pictures a second, ${c.width} by ${c.height} dots` + (pace && pace.half ? ', every second one on purpose' : '') + (pace && pace.hz < 45 ? `. This browser is only showing ${Math.round(pace.hz)} a second: is the laptop plugged in, and is its power saving off?` : ''); };
+const BUILT = 0.6;   /* how full the loading bar is once everything is built; the rest of it is rehearsal */
 SSM.boot = async (progress = () => {}) => {
   const cv = document.getElementById('view');
-  SSM.renderer = new T.WebGLRenderer({ canvas: cv, antialias: SSM.quality.msaa > 0, powerPreference: 'high-performance', preserveDrawingBuffer: SSM.dev });
+  SSM.renderer = new T.WebGLRenderer({ canvas: cv, antialias: SSM.quality.aa, powerPreference: 'high-performance', preserveDrawingBuffer: SSM.dev });
+  SSM.renderer.debug.checkShaderErrors = SSM.dev;   /* asking whether every shader is all right makes the browser stop and wait for the answer: only worth it when testing */
+  /* The browser can take the graphics chip away: a phone short of memory, a laptop waking up, a projector being plugged in.
+     Start again by ourselves and go back to the same second of the talk, but not twice in a minute. */
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (SSM.dev) return; const was = SSM.store.get('comeback', null), again = was && Date.now() - was.at < 6e4; SSM.frozen = true; if (SSM.hud && SSM.hud.toast) SSM.safe('lost', () => SSM.hud.toast(again ? 'THE PICTURE WAS LOST. LOAD THE PAGE AGAIN.' : 'THE PICTURE WAS LOST. GETTING IT BACK.', { secs: 60 })); if (again) return; SSM.store.set('comeback', { mode: SSM.mode, at: Date.now() }); setTimeout(() => location.reload(), 900); });
   SSM.renderer.outputColorSpace = T.SRGBColorSpace; SSM.renderer.toneMapping = T.ACESFilmicToneMapping; SSM.renderer.toneMappingExposure = 1; SSM.renderer.shadowMap.enabled = true; SSM.renderer.shadowMap.type = T.PCFShadowMap;
-  SSM.scene = new T.Scene(); SSM.world = new T.Group(); SSM.world.name = 'world'; SSM.actors = new T.Group(); SSM.actors.name = 'actors'; SSM.scene.add(SSM.world, SSM.actors);
+  SSM.scene = new T.Scene(); SSM.world = new T.Group(); SSM.world.name = 'world'; SSM.actors = new T.Group(); SSM.actors.name = 'actors'; SSM.scene.add(SSM.world, SSM.actors); SSM.scene.updateMatrixWorld = (force) => settle(SSM.scene, force);
   SSM.camera = new T.PerspectiveCamera(55, 16 / 9, 0.15, SSM.quality.far + 1200); SSM.camera.position.set(0, 40, 120);
   addEventListener('resize', () => SSM.resize()); SSM.resize();
   await Promise.all(Object.values(FONT).map(f => document.fonts.load('32px ' + f).catch(() => {}))); await Promise.all(['500 32px "Barlow Condensed"', '900 32px "Barlow Condensed"', '700 32px "Barlow Condensed"', '600 32px Barlow'].map(f => document.fonts.load(f).catch(() => {})));
   modules.sort((a, b) => (a.order || 50) - (b.order || 50)); const only = params.get('only') ? params.get('only').split(',') : null;
-  for (let i = 0; i < modules.length; i++) { const m = modules[i]; if (only && !only.includes(m.name) && !m.always) continue; progress(i / modules.length, m.label || m.name); await new Promise(r => setTimeout(r, 0)); const t0 = performance.now(); if (m.build) await SSM.safe(m.name + '.build', () => m.build()); m.ready = true; m.ms = Math.round(performance.now() - t0); }
+  for (let i = 0; i < modules.length; i++) { const m = modules[i]; if (only && !only.includes(m.name) && !m.always) continue; progress(i / modules.length * BUILT, m.label || m.name); await new Promise(r => setTimeout(r, 0)); const t0 = performance.now(); if (m.build) await SSM.safe(m.name + '.build', () => m.build()); SSM.safe('sweep', SSM.sweep); m.ready = true; m.ms = Math.round(performance.now() - t0); }
   if (!modules.some(m => m.name === 'sky' && m.ready)) SSM.fallbackLight();
-  SSM.finishSigns(); { const was = SSM.scene.onBeforeRender; SSM.scene.onBeforeRender = function (r, s, cam, t) { if (was) was.call(this, r, s, cam, t); if (cam === SSM.camera) lookOver(cam); }; } if (SSM.sky && SSM.sky.warm) { progress(1, 'Mixing the paint'); await new Promise(r => setTimeout(r, 0)); await SSM.safe('sky.warm', () => SSM.sky.warm()); } progress(1, 'ready'); SSM.ready = true; SSM.emit('ready'); last = performance.now(); if (params.has('step')) SSM.frozen = true; requestAnimationFrame(frame);
+  built = true; SSM.finishSigns(); SSM.safe('sweep', SSM.sweep); SSM.safe('slim', SSM.slimAll); { const was = SSM.scene.onBeforeRender; SSM.scene.onBeforeRender = function (r, s, cam, t) { if (was) was.call(this, r, s, cam, t); if (cam === SSM.camera) { lookOver(cam); if (mixed && SSM.wall - sortedAt > 1) SSM.sortPaint(); } }; } SSM.safe('paint', SSM.sortPaint); if (SSM.sky && SSM.sky.warm) { progress(BUILT, 'Mixing the paint'); await new Promise(r => setTimeout(r, 0)); await SSM.safe('sky.warm', () => SSM.sky.warm(k => progress(BUILT + (1 - BUILT) * Math.min(k, 0.99), 'Dress rehearsal'))); if (!SSM.dev) await SSM.safe('measure', measure); } progress(1, 'ready'); SSM.ready = true; SSM.emit('ready'); { const was = SSM.store.get('comeback', null); if (was && !SSM.dev && Date.now() - was.at < 6e4 && was.mode !== 'menu') SSM.emit('menu', { pick: was.mode === 'auto' ? 'resume' : 'play' }); } last = performance.now(); if (params.has('step')) SSM.frozen = true; requestAnimationFrame(frame);
 };
 /* A plain sun and sky, used only while no sky module is loaded. */
 SSM.fallbackLight = () => { const s = new T.DirectionalLight(0xffe2b8, 3.2); s.position.set(-120, 140, 90); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); Object.assign(s.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120, near: 1, far: 500 }); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.05; SSM.scene.add(s, s.target, new T.HemisphereLight(0x9fd4ff, 0x8a7a50, 1.3)); SSM.scene.background = new T.Color('#9fd0e8'); SSM.scene.fog = new T.Fog('#cfe0df', 300, 1500); SSM.fallbackSun = s; };
