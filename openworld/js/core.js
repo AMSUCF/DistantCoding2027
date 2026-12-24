@@ -90,8 +90,8 @@ const comeback = SSM.store.get('comeback', null), since = comeback ? Date.now() 
 SSM.smaller = device.touch && !SSM.dev && (Date.now() - SSM.store.get('opening', 0) < 6e5 || since < 6e5); if (SSM.smaller) { SSM.fine = 0.25; Object.assign(SSM.quality, { crowd: 8, traffic: 5, foliage: 0.12, shadowRange: 45, most: 0.6, rain: 700 }); }
 if (device.touch && !SSM.dev) { const tear = () => SSM.store.set('opening', 0); SSM.store.set('opening', Date.now()); addEventListener('pagehide', tear); SSM.on('ready', () => setTimeout(tear, 60000)); }
 
-/* True when the page has just loaded itself again in the middle of something. A talk that had finished stays finished. */
-SSM.cameBack = !SSM.dev && since < 6e4 && comeback.mode !== 'menu' && !comeback.done;
+/* wasLost: the page is back from that. cameBack: and there was something to go on with. A talk that had finished stays finished. */
+SSM.wasLost = !SSM.dev && since < 6e4; SSM.cameBack = SSM.wasLost && comeback.mode !== 'menu' && !(comeback.mode === 'auto' && comeback.done);
 
 /* ---------- shared uniforms: one place to change the weather for every surface ---------- */
 SSM.u = {
@@ -581,7 +581,7 @@ const frame = (now) => { requestAnimationFrame(frame); if (SSM.frozen) return;
   if (pace && pace.step({ dt: dt * 1000, cpu: performance.now() - t0, gpu: gpuMs, cut: SSM.isCut, anytime: SSM.mode === 'play' })) due = true; };
 let due = false;
 /* How many dots to draw for each dot of the window: what the setting asks for, within what the screen has, and never more than the setting's limit however big the projector is. */
-const size = () => { const w = innerWidth, h = innerHeight, q = SSM.quality, dpr = devicePixelRatio || 1, mp = w * h / 1e6; let k = Math.min(dpr, 2, q.px * (dpr > 1 && !q.aa ? 1.15 : 1)); k = Math.max(Math.sqrt(0.2 / mp), Math.min(k, Math.sqrt(q.most / mp) * (pace ? pace.px : 1))); SSM.renderer.setPixelRatio(k); SSM.renderer.setSize(w, h, false); SSM.emit('pixels', k); };
+let share = 1, dots = 1; const size = () => { const w = innerWidth, h = innerHeight, q = SSM.quality, dpr = devicePixelRatio || 1, mp = w * h / 1e6, whole = Math.min(dpr, 2, (opened || q).px * (dpr > 1 && !q.aa ? 1.15 : 1), Math.sqrt(q.most / mp)), k = dots = Math.max(Math.sqrt(0.2 / mp), whole * (pace ? pace.px : share)); SSM.renderer.setPixelRatio(k); SSM.renderer.setSize(w, h, false); SSM.emit('pixels', k); };
 SSM.resize = () => { const w = innerWidth, h = innerHeight; size(); SSM.camera.aspect = w / h; SSM.camera.updateProjectionMatrix(); SSM.emit('resize', { w, h }); };
 /* While the loading bar is still up: how often does this screen change, and what does one busy picture cost here?
    The cost is measured twice, the second time with fewer pixels, to tell the part that shrinks from the part that stays. */
@@ -590,13 +590,13 @@ const measure = async () => {
   const r = SSM.renderer, gl = r.getContext(), px = new Uint8Array(4), mid = (a) => a.sort((x, y) => x - y)[a.length >> 1]; opened = Object.assign({}, SSM.quality);
   const gaps = []; await new Promise((ok) => { let was = 0; const tick = (t) => { if (was) gaps.push(t - was); was = t; if (gaps.length < 24) requestAnimationFrame(tick); else ok(); }; requestAnimationFrame(tick); setTimeout(ok, 1500); });
   const hz = near(gaps.length > 5 ? 1000 / mid(gaps) : 60);
-  const one = () => { const t = performance.now(); SSM.draw(); const ours = performance.now() - t; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return Math.max(ours, performance.now() - t - ours); /* our work, or the wait for the graphics card after it: while playing the two overlap, and the longer one counts */ }, c = SSM.camera, began = performance.now(), P = c.position.clone(), Q = c.quaternion.clone(), f = SSM.focus.clone(); let fix = 0, pix = 0, cost = null;
+  const one = () => { const t = performance.now(); SSM.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; /* our work and then the graphics card's. While playing, the two overlap, so this is too gloomy, which is the safe way to be wrong: pace.js trusts it less and less */ }, c = SSM.camera, began = performance.now(), P = c.position.clone(), Q = c.quaternion.clone(), f = SSM.focus.clone(); let fix = 0, pix = 0, cost = null;
   try { for (const v of VIEWS) { c.position.set(v[0], v[1], v[2]); c.lookAt(v[3], v[4], v[5]); c.updateMatrixWorld(); SSM.focus.set(v[0], 0, v[2]); one(); const quick = one(); if (performance.now() - began > 2500) { fix = Math.max(fix, quick); break; }   /* very slow: do not make it worse by measuring */
-      const big = mid([quick, one(), one()]); SSM.quality.px = opened.px * 0.61; SSM.quality.most = opened.most * 0.61 * 0.61; size(); one(); const little = mid([one(), one(), one()]); SSM.quality.px = opened.px; SSM.quality.most = opened.most; size(); const p = clamp((big - little) / (1 - 0.61 * 0.61), 0, big * 0.95); if (big > fix + pix) { pix = p; fix = big - p; } }
-    if (fix) cost = { fix, pix }; } finally { SSM.quality.px = opened.px; SSM.quality.most = opened.most; c.position.copy(P); c.quaternion.copy(Q); SSM.focus.copy(f); size(); }
+      const big = mid([quick, one(), one()]); const all = dots; share = 0.61; size(); one(); const little = mid([one(), one(), one()]), left = (dots / all) ** 2; share = 1; size(); const p = left < 0.95 ? clamp((big - little) / (1 - left), 0, big * 0.95) : 0; if (big > fix + pix) { pix = p; fix = big - p; } }
+    if (fix) cost = { fix, pix }; } finally { share = 1; c.position.copy(P); c.quaternion.copy(Q); SSM.focus.copy(f); size(); }
   timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'); pace = SSM.pace.now = SSM.pace.make({ hz, cost, floor: device.phone ? 5 : 4 }); pace.start(); obey(); };
 /* In plain words, for the picture setting and the presenter window. */
-SSM.paceWords = () => { const c = SSM.renderer.domElement; return `${SSM.fps ? Math.round(SSM.fps) + ' pictures a second' : 'not counted yet'}, ${c.width} by ${c.height} dots` + (pace && pace.half ? ', every second one on purpose' : '') + (pace && (pace.p || pace.d) ? ', made simpler to keep up' : '') + (pace && pace.hz < 45 ? `. This browser is only showing ${Math.round(pace.hz)} a second: is the laptop plugged in, and is its power saving off?` : '') + (SSM.sky && SSM.sky.hurried ? '. Loading took too long to try everything out, so new things may stumble once' : ''); };
+SSM.paceWords = () => { const c = SSM.renderer.domElement; return `${SSM.fps ? Math.round(SSM.fps) + ' pictures a second' : 'not counted yet'}, ${c.width} by ${c.height} dots` + (pace && pace.half ? ', every second one on purpose' : '') + (pace && (pace.p || pace.d) ? ', made simpler to keep up' : '') + (pace && pace.hz < 45 ? `. This browser is only showing ${Math.round(pace.hz)} a second. Check that the laptop is plugged in and its power saving is off` : '') + (SSM.sky && SSM.sky.hurried ? '. Loading took too long to try everything out, so new things may stumble once' : ''); };
 const BUILT = 0.6;   /* how full the loading bar is once everything is built; the rest of it is rehearsal */
 SSM.boot = async (progress = () => {}) => {
   const cv = document.getElementById('view');
@@ -604,7 +604,7 @@ SSM.boot = async (progress = () => {}) => {
   SSM.renderer.debug.checkShaderErrors = SSM.dev;   /* asking whether every shader is all right makes the browser stop and wait for the answer: only worth it when testing */
   /* The browser can take the graphics chip away: a phone short of memory, a laptop waking up, a projector being plugged in.
      Start again by ourselves and go back to the same second of the talk, but not twice in a minute. */
-  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (SSM.dev) return; const was = SSM.store.get('comeback', null), again = was && Date.now() - was.at < 6e4; SSM.frozen = true; if (SSM.hud && SSM.hud.toast) SSM.safe('lost', () => SSM.hud.toast(again ? 'THE PICTURE WAS LOST. LOAD THE PAGE AGAIN.' : 'THE PICTURE WAS LOST. GETTING IT BACK.', { secs: 60 })); if (again) return; SSM.store.set('comeback', { mode: SSM.mode, held: SSM.auto.held, done: SSM.auto.done, at: Date.now() }); setTimeout(() => location.reload(), 900); });
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (SSM.dev) return; const was = SSM.store.get('comeback', null), again = was && Date.now() - was.at < 6e4; SSM.frozen = true; if (SSM.hud && SSM.hud.toast) SSM.safe('lost', () => SSM.hud.toast(again ? 'THE PICTURE WAS LOST. LOAD THE PAGE AGAIN.' : 'THE PICTURE WAS LOST. GETTING IT BACK.', { secs: 60 })); SSM.store.set('comeback', { mode: SSM.mode, held: SSM.auto.held, done: SSM.auto.done, at: Date.now() }); if (again) return; setTimeout(() => location.reload(), 900); });
   SSM.renderer.outputColorSpace = T.SRGBColorSpace; SSM.renderer.toneMapping = T.ACESFilmicToneMapping; SSM.renderer.toneMappingExposure = 1; SSM.renderer.shadowMap.enabled = true; SSM.renderer.shadowMap.type = T.PCFShadowMap;
   SSM.scene = new T.Scene(); SSM.world = new T.Group(); SSM.world.name = 'world'; SSM.actors = new T.Group(); SSM.actors.name = 'actors'; SSM.scene.add(SSM.world, SSM.actors); SSM.scene.updateMatrixWorld = (force) => settle(SSM.scene, force);
   SSM.camera = new T.PerspectiveCamera(55, 16 / 9, 0.15, SSM.quality.far + 1200); SSM.camera.position.set(0, 40, 120);

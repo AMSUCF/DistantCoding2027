@@ -8,8 +8,9 @@
    2. When the machine falls behind it takes one small step down a ladder, starting
       with what nobody will notice. When there is room to spare it takes a step back
       up, but in autopilot only at a cut from one scene to the next, where nobody
-      can see it happen. (Two things do not wait for a cut: taking back a step that
-      was a mistake, and finding out that the screen itself has changed speed.)
+      can see it happen. (Three things do not wait for a cut: taking back a step that
+      was a mistake, going over to every second picture, which leaves room for a
+      sharper one, and finding out that the screen itself has changed speed.)
    3. If the bottom of the ladder is still too much, it draws every second picture,
       evenly, and says so. It goes back to every picture, at a cut, once that fits.
    SSM.pace.make() is only arithmetic, with no screen in it, so that
@@ -42,7 +43,7 @@ const SCREENS = [24, 25, 30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165];   /* h
 const make = (o = {}) => {
   const floor = o.floor == null ? PIXELS.length - 1 : o.floor;
   const S = { hz: o.hz || 60, every: 1, half: false, p: 0, d: 0, floor, stuck: false, log: [], ms: 0, late: 0, cpu: 0, gpu: 0, n: 0, cost: o.cost || null };
-  let win = [], cpus = [], gpus = [], span = 0, bad = 0, good = 0, skip = 0, clock = 0, last = 0, noHelp = 0, tried = null, fails = 0, leak = 0, leaks = 0, peakG = 0, peakC = 0, trust = 1; const shut = {};   /* shut: rungs that failed, and until when */
+  let win = [], cpus = [], gpus = [], span = 0, bad = 0, good = 0, skip = 0, clock = 0, last = 0, noHelp = 0, tried = null, fails = 0, leak = 0, leaks = 0, stray = 0, peakG = 0, peakC = 0, trust = 1; const shut = {};   /* shut: rungs that failed, and until when */
   /* Draw every picture on a 60 or 75 a second screen, every second one at 120 or 144. */
   const usual = () => Math.max(1, Math.round(S.hz / 66)), canHalve = () => S.hz / (usual() * 2) > 23.9;   /* 24 even pictures a second is what films have */
   S.want = () => 1000 / S.hz * S.every; S.setHz = (hz) => { S.hz = hz; S.half = S.half && canHalve(); S.every = usual() * (S.half ? 2 : 1); }; S.every = usual();
@@ -69,7 +70,7 @@ const make = (o = {}) => {
     if (ours ? det : !pix || det && (S.d === 0 || S.p >= 3 && S.d < 2)) S.d++; else S.p = Math.min(floor, S.p + (S.ms > S.want() * 1.5 ? 2 : 1));
     last = S.ms; settle(); say(why); return true; };
   const up = () => {
-    const T = S.want(), open = (p, d) => { const x = shut[key(p, d)]; return !(x && x.until > clock) && heavy(p, d) < T * 0.8; }, was = { p: S.p, d: S.d, half: S.half, until: clock + 12000, late: 0 };
+    const T = S.want(), open = (p, d) => { const x = shut[key(p, d)]; return !(x && x.until > clock) && heavy(p, d) < T * 0.8; }, was = { p: S.p, d: S.d, half: S.half, until: clock + 12000, late: 0, fair: 0, stray };
     if (S.half && !(shut.full && shut.full.until > clock)) { const r = ORDER.find(q => q[0] <= floor && heavy(q[0], q[1]) < T * 0.4); if (r) { setHalf(false); S.p = r[0]; S.d = r[1]; tried = was; last = 0; settle(); say('every picture again'); return true; } }
     if (fails >= 3) return false;   /* three tries that failed are enough for one sitting */
     if (S.p > 0 && open(S.p - 1, S.d)) S.p--; else if (S.d > 0 && open(S.p, S.d - 1)) S.d--; else return false; tried = was; last = 0; settle(); say('room to spare'); return true; };
@@ -85,10 +86,12 @@ const make = (o = {}) => {
        screen itself has become slower, as when a laptop is plugged into a projector or a phone starts to save its battery.
        Take that rate, and put the detail back. */
     if (last && behind) { const now = SCREENS.find(k => Math.abs(S.ms * k / 1000 - 1) < 0.02); noHelp = now && S.ms > last * 0.96 && even && Math.max(S.cpu, S.gpu) < S.ms * 0.6 ? noHelp + 1 : 0; last = 0; if (noHelp >= 4) { S.stuck = true; S.setHz(now); S.p = Math.min(S.p, 1); S.d = Math.min(S.d, 1); settle(); say('the screen now shows ' + S.hz); return true; } } else if (last) { noHelp = 0; last = 0; }
-    /* A step up is on trial for twelve seconds, and four late pictures end it. Otherwise a few late ones are let pass, but not
-       one in twenty-five for a quarter of a minute. That may be somebody else's doing, so it costs three steps at most. */
-    if (tried && clock < tried.until && (tried.late += Math.round(S.late * n)) >= 4) return down('behind');
-    leak += (S.late - leak) * 0.12; if (leak > 0.04 && leaks < 3) { leaks++; return down('a few late'); }
+    /* A step up is on trial for twelve seconds, and four late pictures end it, or more than that on a computer that had stray
+       late ones before the step: those are somebody else's doing. */
+    if (tried && clock < tried.until) { tried.late += Math.round(S.late * n); tried.fair += tried.stray * n * 2.5; if (tried.late >= 4 + tried.fair) return down('behind'); }
+    if (S.late < 0.16) stray += (S.late - stray) * 0.1;
+    /* Otherwise a few late ones are let pass, but not one in twenty-five, second after second. It may not help, so it costs three steps at most. */
+    leak += (Math.min(S.late, 0.12) - leak) * 0.12; if (leak > 0.04 && leaks < 3 && (S.p < floor || S.d < DETAIL.length - 1)) { leaks++; return down('a few late'); }
     if (bad >= (tried && clock < tried.until ? 1 : 2)) return down('behind'); return good >= (f.anytime ? 6 : 3) && (f.cut || f.anytime) ? up() : false; };
   Object.defineProperties(S, { px: { get: () => PIXELS[S.p] }, detail: { get: () => DETAIL[S.d] } });
   return S;

@@ -33,7 +33,7 @@ html, body { overscroll-behavior: none; } #view { touch-action: none; -webkit-us
 
 /* autopilot: tap the picture and this comes up */
 .fingers[data-mode=auto]:not(.screened) .autobar.on { display: flex; } .autobar { left: 50%; top: calc(var(--st) + 56px); transform: translateX(-50%); gap: 10px; align-items: center; background: rgb(23 23 42 / .82); border-radius: 100px; padding: 8px 12px; z-index: 3; animation: barin .2s var(--out); } @keyframes barin { from { opacity: 0; transform: translate(-50%, -10px); } }
-#hud .autobar.quiet { left: auto; right: calc(var(--sr) + 6px); transform: none; padding: 0; animation: none; } .autobar.quiet .tb:not([data-code=Space]) { display: none; }
+#hud .autobar.quiet { left: auto; right: calc(var(--sr) + 6px); transform: none; padding: 0; animation: none; } #hud .autobar.quiet .tb:not([data-code=Space]) { display: none; }
 .autobar .go, .autobar.held .ho { display: none; } .autobar.held .go { display: block; } .autobar .tb { border-color: transparent !important; background: none !important; } .autobar .tb.wide { background: var(--lemon) !important; color: var(--ink) !important; } .autobar .tb.wide:last-child { background: rgb(255 244 220 / .16) !important; color: var(--cream) !important; }
 
 /* a prompt is a button when there is no keyboard: the words themselves are what you tap */
@@ -170,7 +170,7 @@ html.small { font-size: min(calc(100vw / 118), calc(100vh / 60)); }
 @media (hover: none) { .choice button:hover:not(.picked) { background: #34355a; } .choice.vote .no:hover:not(.picked) { background: #5a2a3e; } .pause nav button:hover:not(.main):not(:focus-visible) { background: none; } #hud .pick:hover { transform: none; } }
 .fingers .pause nav button { display: flex; align-items: center; gap: 0 1.2rem; } .fingers .minimap { pointer-events: auto; }
 .prompts.extra { display: none !important; } .fingers .prompts.extra.on { display: flex !important; }
-.small .autobar { top: var(--st); padding: 0 10px; } .tall .autobar { gap: 4px; padding: 6px 8px; } .tall .autobar .round { width: 44px !important; height: 44px !important; } .tall .autobar .wide { padding: 0 12px !important; font-size: 15px !important; }
+.small .autobar { top: var(--st); padding: 0 10px; } .small #hud .autobar.quiet { top: auto; bottom: calc(var(--sb) + 6px); padding: 0; } .tall .autobar { gap: 4px; padding: 6px 8px; } .tall .autobar .round { width: 44px !important; height: 44px !important; } .tall .autobar .wide { padding: 0 12px !important; font-size: 15px !important; }
 html.fingers:not(.tall) #hud[data-mode=play].thumbs .choice { min-width: 0; max-width: calc(100vw - var(--u) * 6.5 - 2 * max(var(--sl), var(--sr))); }
 
 /* ================================================================ A TABLET ON ITS SIDE: the wide layout, with the two lower corners given up to the thumbs */
@@ -178,4 +178,4 @@ html.fingers:not(.tall):not(.small) #hud[data-mode=play] .minimap { right: auto;
 html.fingers:not(.tall):not(.small) .more { top: 9.4rem; right: 2rem; } html.fingers:not(.tall):not(.small) .tray { top: calc(9.4rem + var(--u)); right: 2rem; } html.fingers:not(.tall):not(.small) #hud[data-mode=play] .toasts { right: calc(4rem + var(--u)); }
 html.fingers:not(.tall):not(.small) #hud[data-mode=play].thumbs .choice .opts { flex-direction: column; } html.fingers:not(.tall):not(.small) #hud[data-mode=play] .minimap { transform: none !important; } html.fingers:not(.tall):not(.small) #hud[data-mode=play] .title { padding-left: 30rem; } html.fingers:not(.tall):not(.small) #hud[data-mode=play] .ticker { left: 29rem; right: calc(4rem + var(--u)); } html.fingers:not(.tall):not(.small) #hud[data-mode=play] .ticker p { font-size: 2.6rem; } html.fingers:not(.tall):not(.small) #hud[data-mode=play] .stat.clock { right: 13rem; } html.fingers:not(.tall):not(.small) #hud[data-mode=play] .fsm .ar { width: 1rem; } html.fingers:not(.tall):not(.small) #hud[data-mode=play] .fsm { padding: 0 1.6rem; }
 :is(.tall, .small, .fingers) .sheet.wardrobe > * { flex-shrink: 0; } :is(.tall, .small, .fingers) .wrow { min-height: 0; } /* scroll, rather than squeeze the rows */
-.small #hud[data-mode=play].thumbs .zone.right { right: calc(var(--sr) + var(--u) * 3.1); } .small #hud[data-mode=play]:has(.ticker.on) .toasts { top: 9.4rem; }
+.small #hud[data-mode=play].thumbs .zone.right { right: calc(var(--sr) + var(--u) * 3.1); } .small #hud[data-mode=play]:has(.ticker.on) .toasts { top: 19.9rem; }

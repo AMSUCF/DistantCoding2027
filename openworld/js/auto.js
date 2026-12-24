@@ -323,7 +323,7 @@ A.chapter = (i) => i >= scenes.length ? finish() : A.seek(scenes[clamp(i, 0, sce
 A.chapterNow = () => scene ? scene.i : 0;
 /* Someone touched the controls: hand over the car, here and now. */
 A.takeWheel = () => { if (!A.on) return; A.left = A.t; stop(); SSM.setMode('play', { from: 'auto', x: hero().x, z: hero().z }); };
-A.resume = () => { const t = A.left || 0; A.start(t || 0.001); };
+A.resume = () => { const t = A.left || 0, v = Object.assign({}, SSM.game.votes); A.start(t || 0.001); const b = beats[A.i]; if (b.vote && v[b.vote]) A.pick(v[b.vote]); /* going back into a vote asks again, unless the room has answered */ };
 const stop = () => { A.on = false; SSM.slow = 1; if (scene && SC[scene.id].out) SSM.safe('auto.stop', () => SC[scene.id].out()); if (beat && beat.vote) hud.choice(null); hud.card(null); hud.caption(null); hud.letterbox(0); hud.fade(0); hud.clock(null); if (SSM.post) SSM.post.blur = 0; SSM.u.uPower.value = 1; if (M('audio').silence) SSM.audio.silence(false); scene = null; beat = null; for (const id of used) { const P = who(id); if (P) { P.stop(); P.show(false); } } used.clear(); for (const k in cars) if (cars[k].show) cars[k].show(false); };
 A.stop = stop;
 /* the last card counts only what the room itself said, or did not say */
@@ -353,7 +353,7 @@ SSM.on('key', (e) => { if (SSM.mode !== 'auto' || !A.on || e.repeat) return; con
   else if (c === 'F5' && !A.done) { if (e.preventDefault) e.preventDefault(); /* some clickers send this for "start the show" */ } else if (/^Bracket/.test(c)) hud.toast('SOUND ' + SSM.audio.volume(c === 'BracketRight' ? 1 : -1) + ' OF 10'); else if (c === 'KeyM' && e.shiftKey) hud.toast(SSM.audio.mute() ? 'SOUND OFF' : 'SOUND ON');
   else if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyT'].includes(c) && !e.shiftKey) A.takeWheel(); });
 /* If the page is reloaded in the middle, remember the place, and the room's answers, for a quarter of an hour. */
-let kept = -1; const keepPlace = () => { const s = Math.floor(A.t); if (s === kept || SSM.presenter && SSM.presenter.alone) return; kept = s; SSM.store.set('place', A.done ? null : { t: A.t, votes: SSM.game.votes, at: Date.now() }); };
+let kept = -1; SSM.on('vote', () => { kept = -1; }); /* save an answer at once, even while the clock is held */ const keepPlace = () => { const s = Math.floor(A.t); if (s === kept || SSM.presenter && SSM.presenter.alone) return; kept = s; SSM.store.set('place', A.done ? null : { t: A.t, votes: SSM.game.votes, at: Date.now() }); };
 { const was = SSM.store.get('place', null); if (was && was.t > 5 && Date.now() - was.at < 9e5 && Date.now() >= was.at) { A.left = was.t; Object.assign(SSM.game.votes, was.votes); } }
-SSM.on('ready', () => { const p = SSM.params; if (p.has('auto') && !SSM.cameBack /* or the room's answers would be lost */) A.start(+p.get('auto') || 0); });
+SSM.on('ready', () => { const p = SSM.params; if (p.has('auto') && !SSM.wasLost /* or the room's answers would be lost */) A.start(+p.get('auto') || 0); });
 })();

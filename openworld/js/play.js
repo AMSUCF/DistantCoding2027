@@ -140,7 +140,7 @@ const end = () => { /* the ten minutes start from nothing, so put the player's o
 SSM.module({ name: 'play', order: 80, label: 'Hiding the bodies of literature', api: W, build() { me.P = cast(W.lead); beams([{ x: 0, z: 0 }]); /* one pillar of light, still switched off, so that the first real one does not hold up the picture */ }, update(d, t, dt) {
   /* a paused game pauses its conversations */ if (W.paused && SSM.mode === 'play') for (const w of waits) w.at += dt;
   for (let i = waits.length - 1; i >= 0; i--) if (SSM.wall >= waits[i].at) waits.splice(i, 1)[0].r(); if (SSM.mode === 'menu') { menuCam(); return; } if (SSM.mode !== 'play' || !me.P) return; if (W.paused) return;
-  if (inp.pressed('pause')) { hud.screen('pause'); } if (inp.pressed('auto') && !W.typingBox) { SSM.setMode('auto', { from: 'play' }); SSM.auto.left ? SSM.auto.resume() : SSM.auto.start(0); return; }
+  if (inp.pressed('pause')) { hud.screen('pause'); } if (inp.pressed('auto') && (!W.typingBox || SSM.touch.on)) { SSM.setMode('auto', { from: 'play' }); SSM.auto.left ? SSM.auto.resume() : SSM.auto.start(0); return; }
   if (me.V) drive(dt); else walk(dt); buddy(dt); actions(dt); guide(dt); if (reading > 0) { reading -= dt; if (reading <= 0) hud.card(null); } SSM.game.scrutiny = Math.max(0, SSM.game.scrutiny - dt * 0.004); SSM.game.bill += dt * (0.01 + 0.03 * SSM.game.state);
   const m = W.active; if (m) { m.t += dt; if (m.limit != null) { m.limit -= dt; hud.clock(Math.max(0, m.limit)); if (m.limit <= 0) { m.limit = null; m.fail('OUT OF TIME. IT WAS ALWAYS GOING TO BE CLOSE.'); } } if (!m.over && m.def.update) SSM.safe('mission.' + m.def.id + '.update', () => m.def.update(dt, m)); } camera(dt); } });
 

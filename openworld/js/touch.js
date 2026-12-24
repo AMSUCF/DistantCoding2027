@@ -32,7 +32,7 @@ const tray = make('tray', TRAY.map(t => key(t[0], t[1], 'wide')).join('') + '<bu
 const bar = make('autobar', `${key('ArrowLeft', '<svg viewBox="0 0 24 24"><path d="M19 5 L8 12 L19 19 Z M5 5 V19"/></svg>', 'round', 'Back a beat')}${key('Space', '<svg class="ho" viewBox="0 0 24 24"><path d="M8 5 V19 M16 5 V19"/></svg><svg class="go" viewBox="0 0 24 24"><path d="M7 5 L19 12 L7 19 Z"/></svg>', 'round', 'Hold, or go on')}${key('ArrowRight', '<svg viewBox="0 0 24 24"><path d="M5 5 L16 12 L5 19 Z M19 5 V19"/></svg>', 'round', 'Next beat')}<button type="button" class="tb wide" data-do="wheel"><span>TAKE THE WHEEL</span></button><button type="button" class="tb wide" data-do="pause"><span>PAUSE</span></button>`);
 
 /* ---------- fingers or keys? ---------- */
-T.use = (v) => { v = !!v; if (T.on === v && root.classList.contains('fingers') === v) return; T.on = v; root.classList.toggle('fingers', v); document.documentElement.classList.toggle('fingers', v); if (!v) letGo(); SSM.emit('fingers', v); };
+T.use = (v) => { v = !!v; if (T.on === v && root.classList.contains('fingers') === v) return; T.on = v; root.classList.toggle('fingers', v); document.documentElement.classList.toggle('fingers', v); if (!v) { letGo(); act(tray, 'on', false); act(document.documentElement, 'traying', false); } SSM.emit('fingers', v); };
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') T.use(true); }, true);
 addEventListener('keydown', (e) => { if (T.on && !SSM.device.touch && !inp.typing) T.use(false); });
 

@@ -510,12 +510,13 @@ const aimShadows = () => { const R = SSM.quality.shadowRange, texel = 2 * R / su
     far.target.position.set(25, 0, 20); far.position.set(25, 0, 20).addScaledVector(v2, 1000); far.updateMatrixWorld(); far.target.updateMatrixWorld(); far.shadow.needsUpdate = true; farDue = false; farAt = SSM.wall; lastFar.copy(v2); } };
 
 /* ---------- drawing one frame ---------- */
-const shadeAt = new T.Vector3(); const render = SSM.render = () => {
+const shadeAt = new T.Vector3(), slid = (note) => { for (const V of SSM.vehicles.all) { if (note) { V.shadeX = V.x; V.shadeZ = V.z; } else if (V.group.visible && Math.abs(V.x - SSM.focus.x) < 45 && Math.abs(V.z - SSM.focus.z) < 45 && Math.hypot(V.x - V.shadeX, V.z - V.shadeZ) > 0.12) return true; } return false; };
+const render = SSM.render = () => {
   const r = SSM.renderer; r.info.autoReset = false; r.info.reset(); if (!sky.ready) { r.render(SSM.scene, SSM.camera); return; }
   busy = steps.length > 0; if (wantSnap) { paintAll(); startEnv(true); envAt = SSM.wall; envDue = false; farDue = true; wantSnap = false; frames = 0; }
   else { paintSome(); if (steps.length) stepEnv(); else if (envDue && SSM.wall - envAt > (SSM.quality.bloom ? 0.45 : 1.2)) { startEnv(); envAt = SSM.wall; envDue = false; } }
-  aimShadows(); /* a slower machine draws the sharp shadows less often, but never lets them fall behind something that is moving */
-  const due = SSM.isCut || frames % (SSM.quality.shade || 1) === 0 || Math.hypot(SSM.focus.x - shadeAt.x, SSM.focus.z - shadeAt.z) > 0.06; sun.shadow.needsUpdate = due; if (due) shadeAt.copy(SSM.focus); feed();
+  aimShadows(); /* a slower machine draws the sharp shadows less often, but not while the thing in view, or a car close to it, is moving away from its own shadow */
+  const due = SSM.isCut || frames % (SSM.quality.shade || 1) === 0 || Math.hypot(SSM.focus.x - shadeAt.x, SSM.focus.z - shadeAt.z) > 0.06 || slid(false); sun.shadow.needsUpdate = due; if (due) { shadeAt.copy(SSM.focus); slid(true); } feed();
   if (composer) { composer.writeBuffer = composer.renderTarget1; composer.readBuffer = composer.renderTarget2; composer.render(0.016); }
   else { r.setRenderTarget(null); r.render(SSM.scene, SSM.camera); if (SSM.post.flash > 0.002 || SSM.post.vignette > 0.01 || sky.flash > 0.01) drawQuad(overlay, null); }
   frames++;

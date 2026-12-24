@@ -84,7 +84,7 @@ aside { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflo
 #chapters time { color: var(--soft); font: 400 17px/1.3 Barlow, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; } #chapters .past { color: var(--soft); }
 #chapters [aria-current] { background: var(--raise); color: var(--ink); box-shadow: inset 4px 0 0 var(--ink); }
 #votes { margin-top: auto; background: var(--panel); border-radius: 10px; padding: 10px 12px 8px; border: 2px solid transparent; }
-#votes.open { border-color: #ffe08a; } #votes.open #votehead { color: #ffe08a; }
+#votes.open { border-color: #ffe08a; position: sticky; bottom: 0; /* all three answers stay in sight, over the chapters if need be */ } #votes.open #votehead { color: #ffe08a; }
 #pick { display: grid; gap: 5px; margin: 8px 0; }
 #pick button { text-align: left; padding: 6px 12px; font-size: 17px; } #votes.open #pick button { background: #ffe08a; color: #12131a; border-color: #ffe08a; } #votes.open #pick button:hover { background: #ffedb8; }
 #pick b { display: inline-block; width: 20px; }

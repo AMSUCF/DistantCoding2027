@@ -178,6 +178,10 @@ const META = {
   {
    "date": "2026-12-24",
    "msg": "Open world: play it with fingers, and a steadier picture"
+  },
+  {
+   "date": "2026-12-24",
+   "msg": "Open world: fix what a review of the touch controls and pacing found"
   }
  ],
  "quests": [

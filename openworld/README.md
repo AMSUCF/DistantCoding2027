@@ -71,8 +71,9 @@ ten minutes whatever the room does.
   browser: Settings, System, Display, Graphics, High performance.
 - Load the page and wait for the bar to finish. Nearly everything is drawn once
   behind that bar, so that little is met for the first time in the middle of a
-  sentence. (On a very slow machine it stops after about nine seconds, rather
-  than keep you waiting.) Keep the page open until you speak.
+  sentence. (On a very slow machine the last part of this is cut short, and the
+  pause screen says so. The whole bar can still take half a minute or more.)
+  Keep the page open until you speak.
 - Click once in the window, because browsers keep sound off until somebody
   clicks.
 - Let AUTOPILOT run through I-4 and the storm, the heaviest parts, then press
