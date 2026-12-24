@@ -156,7 +156,7 @@ SSM.SCRIPT = [
   /* ---------- READ ---------- */
   { id: 'd1', sc: 'read', who: S, say: 'Morning. The power is out, and there is a butterfly on the wiper.', pad: 1.6 },
   { id: 'd2', sc: 'read', who: M, say: 'One run of our demo called it a Cabbage White. Another run, same file, called it a Great Southern White.', pad: 2.4, vote: 'butterfly',
-    card: { k: 'photo', src: '../images/screenshot-8.jpg', alt: 'A white butterfly with folded wings perched on a green stem.', title: 'WHICH IS IT?', options: ['CABBAGE WHITE', 'GREAT SOUTHERN WHITE', 'WE WOULD HAVE TO CHECK'], foot: 'Photograph 8 of 8. Both labels were written by an agent.' } },
+    card: { k: 'photo', src: '../images/screenshot-8.jpg', alt: 'A white butterfly with folded wings perched on a green stem.', title: 'WHICH IS IT?', options: ['CABBAGE WHITE', 'GREAT SOUTHERN WHITE', 'REFUSE TO GUESS'], foot: 'Photograph 8 of 8. Both labels were written by an agent.' } },
   { id: 'd3', sc: 'read', who: S, say: 'So we looked. The tips of the antennae are blue. A Florida guide calls that the signature of the Great Southern White.', pad: 1.4,
     card: { k: 'photo', src: '../images/screenshot-8.jpg', zoom: [0.6125, 0.33, 3], alt: 'The same photograph, close up. The tips of both antennae are turquoise.', title: 'LOOK AT THE TIPS', text: Q.tips.text, cite: Q.tips.cite },
     note: 'VERIFY with somebody who knows butterflies before you say this. The agent that built this game noticed the blue tips and looked them up on 23 December 2026. The Alabama Butterfly Atlas sheet also lists turquoise antennal clubs as a reliable marker, and mentions a yellow spot at the base of the hindwing, which the photograph shows too.' },

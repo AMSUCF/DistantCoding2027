@@ -314,7 +314,7 @@ const frameOf = (b, dt) => { const k = clamp((A.t - b.t0) / b.dur), sc = SC[b.sc
 /* What it costs, counted in the corner. Invented numbers for an invented bill: it only ever goes up. */
 const billAt = (t) => { const a = T0('p1'), b = T0('a1'), c = T0('r1'), d = T0('j2'); return t < a ? 0 : t < b ? (t - a) * 0.02 : t < c ? (b - a) * 0.02 + (t - b) * 0.11 : (b - a) * 0.02 + (c - b) * 0.11 + (Math.min(t, d) - c) * 0.9; };
 
-A.start = (from = 0) => { A.on = true; A.held = false; A.done = false; A.rate = 1; if (from === 0) { counted.clear(); Object.assign(SSM.game, { votes: {}, approved: 0, read: 0, refused: 0, defaulted: 0, bill: 0, scrutiny: 0, heard: [], done: {} }); } A.began = SSM.wall; if (SSM.mode !== 'auto') SSM.setMode('auto'); hud.mode('auto'); hud.letterbox(1); A.seek(from); };
+A.start = (from = 0) => { A.on = true; A.held = false; A.done = false; A.rate = 1; if (from === 0) { counted.clear(); Object.assign(SSM.game, { votes: {}, approved: 0, read: 0, refused: 0, defaulted: 0, bill: 0, scrutiny: 0, heard: [], done: {} }); } A.began = SSM.wall; if (hero().lights) hero().lights(null); if (SSM.mode !== 'auto') SSM.setMode('auto'); hud.mode('auto'); hud.letterbox(1); A.seek(from); };
 A.hold = (v) => { A.held = v == null ? !A.held : v; hud.toast(A.held ? 'HOLD. The clock is waiting.' : 'GO', { kind: 'hold' }); SSM.emit('hold', A.held); };
 A.go = (d) => { const i = clamp(A.i + d, 0, beats.length - 1); if (d < 0 && A.t - beats[A.i].t0 > 2.5) return A.seek(beats[A.i].t0 + 0.01); if (d > 0 && i === A.i) return finish(); d === 1 && beats[i].s === scene ? (A.t = beats[i].t0 + 0.01) : A.seek(beats[i].t0 + 0.01); };
 A.chapter = (i) => A.seek(scenes[clamp(i, 0, scenes.length - 1)].t0 + 0.01);
