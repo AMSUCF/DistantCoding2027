@@ -241,3 +241,4 @@ body.quiet-mouse, body.quiet-mouse * { cursor: none !important; }
 
 /* ---------- for anyone who has asked their computer for less movement ---------- */
 @media (prefers-reduced-motion: reduce) { #hud *, #hud *::before, #hud *::after { animation: none !important; transition: none !important; } }
+.asksound { position: absolute; left: 2.6rem; top: 8.4rem; padding: .7rem 1.4rem; border-radius: 1rem; background: var(--ink); color: var(--cream); font: 600 2.2rem/1.1 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif; letter-spacing: .04em; opacity: 0; transition: opacity .4s; pointer-events: none; } .asksound.on { opacity: 1; }

@@ -277,7 +277,7 @@ BE.e1 = { in() { fx('applause', { vol: 0.5 }); anim('salter', 'talk'); }, cam: (
 BE.e2 = { in() { SSM.ROOM_QUESTIONS.forEach(r => SSM.hear(r.who, r.q)); anim('murray', 'talk'); }, cam: (k) => ({ p: mix3(out20(9, 5.5, 18), out20(7, 6.5, 19), k), l: out20(0, 4, -3), f: 44, h: 0.01 }) };
 BE.e3 = { in() { hud.card(null); anim('murray', 'talk'); }, cam: close('murray', 0.6, 2.2) };
 BE.e4 = { in() { anim('victorianist', 'talk'); face('victorianist', 'skeptic'); SSM.hear('THE VICTORIANIST', SSM.TALK.victorianist.q); }, cam: close('victorianist', -0.6, 1.9) };
-BE.e5 = { in() { anim('salter', 'talk'); }, cam: cuts([[0, close('salter', -0.5, 2.2)], [0.26, move([344.2, 2.75, 311.2], [346.4, 2.75, 310.6], [345, 0.9, 296], [345, 0.9, 296], 40)], [0.52, move([stage().x + 4, 5, stage().z - 3], [stage().x, 120, stage().z], [stage().x, 1, stage().z - 18], [240, 0, -60], 50, 58)]]) };
+BE.e5 = { in() { anim('salter', 'talk'); }, cam: cuts([[0, close('salter', -0.5, 2.2)], [0.26, move([344.6, 2.95, 313.4], [345.4, 2.95, 312.8], [345, 1.7, 300], [345, 1.7, 300], 46)], [0.52, move([stage().x + 4, 5, stage().z - 3], [stage().x, 120, stage().z], [stage().x, 1, stage().z - 18], [240, 0, -60], 50, 58)]]) };
 
 /* What plays under each chapter. */
 const MUSIC = { open: 'citrus', type: 'citrus', click: 'swamp', paste: 'synergy', launch: 'public', approve: 'citrus', orchestrate: 'synergy', forecast: 'public', judge: 'storm', read: 'public', room: 'citrus' };

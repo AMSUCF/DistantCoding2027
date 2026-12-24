@@ -211,7 +211,7 @@ const cardText = (b) => { const c = b.card, out = [];
   if (c.k === 'quote') q(c); else if (c.k === 'pair') { q(c.a); q(c.b); }
   else if (c.k === 'note') out.push({ text: c.title + '. ' + strip(c.body) + ' ' + strip(c.foot) });
   else if (c.k === 'vote') out.push({ text: c.title + ' ' + strip(c.sub) + ' ' + c.options.map((o, i) => (i + 1) + ' ' + o).join(', ') });
-  else if (c.k === 'photo') out.push({ text: 'A photograph: ' + c.title + ' ' + c.options.map((o, i) => (i + 1) + ' ' + o).join(', '), cite: c.foot });
+  else if (c.k === 'photo') out.push({ text: 'A photograph: ' + c.title + ' ' + (c.options || []).map((o, i) => (i + 1) + ' ' + o).join(', ') + (c.text ? ' \u201c' + strip(c.text) + '\u201d' : ''), cite: c.cite || c.foot });
   else if (c.k === 'file') out.push({ text: c.name + ', the first ' + c.lines.length + ' lines.', cite: c.foot });
   else if (c.k === 'list') out.push({ text: c.title + ': ' + c.items.map(i => i[0]).join(', '), cite: c.foot });
   else if (c.k === 'forecast') { out.push({ text: c.title }); c.rows.forEach(r => out.push({ text: r[0] + ': ' + r[1], cite: r[2] })); }

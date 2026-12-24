@@ -1,18 +1,20 @@
 /* cast.js: who is in the game, and what they look like.
 
-   The two leads are stand-ins for the presenters. THEIR LOOKS ARE GUESSES:
-   nothing in the repository describes either presenter. Change them here, or in
-   the game's WARDROBE screen, which prints the lines to paste back.
+   The two leads are stand-ins for the presenters. SALTER follows the avatar
+   Anastasia already uses in other projects: short blond quiff with darker
+   streaks, round glasses, loud purple button-up, jeans, white sneakers. The
+   print is our own drawing. MURRAY'S LOOK IS STILL A GUESS. Change either here,
+   or in the game's WARDROBE screen, which prints the lines to paste back.
    Everyone else is a fictional composite named by role. Nobody here is a
    portrait of a real colleague or student.
 
-   hair.style: short, crop, bob, long, bun, curly, locs, afro, braid, buzz, bald, wavy, ponytail, undercut
-   top.type:   blazer, cardigan, tee, hoodie, polo, shirt, dress, vest, windbreaker, hawaiian
+   hair.style: short, crop, bob, long, bun, curly, locs, afro, braid, buzz, bald, wavy, ponytail, undercut, quiff
+   top.type:   blazer, cardigan, tee, hoodie, polo, shirt, dress, vest, windbreaker, hawaiian, printed
    legs.type:  pants, jeans, skirt, shorts        extras: lanyard, tote, backpack, scarf, earrings, watch, headphones */
 'use strict';
 SSM.CAST = {
   salter: { name: 'ANASTASIA SALTER', short: 'SALTER', color: '#4cc9c4', lead: true, tagline: 'Digital humanist. Assigns games as homework.',
-    skin: '#f0c9ae', hair: { style: 'wavy', color: '#6b4a8a' }, top: { type: 'blazer', color: '#138f96', shirt: '#17172a' }, legs: { type: 'jeans', color: '#2a3350' }, shoes: '#e23d3d', glasses: '#17172a', height: 1.7, build: 1, extras: ['lanyard', 'earrings'] },
+    skin: '#f0c9ae', hair: { style: 'quiff', color: '#e3bb70', streak: '#a87f45' }, top: { type: 'printed', color: '#7d3fb8', trim: '#ffd23f' }, legs: { type: 'jeans', color: '#355b8c' }, shoes: '#ffffff', glasses: '#7a5532', height: 1.7, build: 1, extras: ['watch'] },
   murray: { name: 'JOHN MURRAY', short: 'MURRAY', color: '#ffb24d', lead: true, tagline: 'Has read the source code. Was graded on Java, on paper.',
     skin: '#e9bd9b', hair: { style: 'short', color: '#4a3524' }, beard: '#4a3524', top: { type: 'blazer', color: '#8a3a3a', shirt: '#f6e3c5' }, legs: { type: 'pants', color: '#4b4d55' }, shoes: '#5a3b26', glasses: null, height: 1.8, build: 1.05, extras: ['lanyard', 'watch'] },
   victorianist: { name: 'THE VICTORIANIST', short: 'THE VICTORIANIST', color: '#d7b8ff', role: 'back seat. Carries the REFUSE stamp.',

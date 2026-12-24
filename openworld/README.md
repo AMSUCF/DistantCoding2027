@@ -83,7 +83,9 @@ graphics card. If it is slow, choose LOW under Quality on the title screen.
 
 - **Every word** is in `js/story.js`. All spoken lines are drafts for you to
   rewrite. The timing adjusts itself; it warns above 150 words a minute.
-- **Your looks are guesses.** Change them on the WARDROBE screen, which gives
+- **John's look is a guess.** Anastasia's follows the avatar in earlier projects
+  (short blond quiff, round glasses, loud purple button-up), and the shirt's print
+  is our own drawing. Change them on the WARDROBE screen, which gives
   you the lines to paste into `js/cast.js`.
 - After any change: `node tools/check-openworld.js`, and with
   `--pictures <folder>` for a picture of every beat.
