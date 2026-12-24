@@ -2,79 +2,45 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Shell Game: Distant Coding II</title>
-<meta name="claude:search" content="Shell Game is a fifteen-minute conference talk built as a playable game about how coding changed once AI agents arrived. Use the arrow keys or the on-screen buttons to move through seven nested pixel-art games: a text adventure, a point-and-click lab, a 1990s desktop, a 16-bit battle, an overworld map, a network and a conference room. Retro pixel art with captions, audience votes and a synthesized soundtrack. Also called Distant Coding II.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="A fifteen-minute talk that is also a game: seven eras of coding, each a different genre, each running on a screen inside the next.">
-<link rel="stylesheet" href="css/game.css">
+<title>Sunshine State Machine: Distant Coding II, the open world</title>
+<meta name="claude:search" content="Sunshine State Machine is a 3D open-world comedy game that is also a conference talk about distant coding, AI agents and anxiety over the future of programming. Drive, walk and talk your way across an invented Central Florida as a hurricane named ELIZA approaches, or set it to autopilot and it plays itself for ten minutes. Bright, modern stylized 3D with theme parks, swamps, sinkholes and rocket launches. Also called Distant Coding II, the open world.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="css/world.css">
+<link rel="stylesheet" href="css/phone.css">
 </head>
-<body data-shell="attract">
-<main id="stage" aria-label="Shell Game: Distant Coding II">
-  <header id="top">
-    <span id="title">SHELL GAME</span>
-    <ul id="verbs" aria-label="What the human does in each era"></ul>
-    <span id="mute" aria-live="polite"></span>
-    <span id="shell-name">INSERT PROMPT</span>
-  </header>
-
-  <aside id="gauge" aria-label="Distance from the code">
-    <h2>DISTANCE</h2>
-    <ul id="gauge-track"></ul>
-    <p>FROM THE CODE</p>
-  </aside>
-
-  <canvas id="screen" width="1067" height="600" role="img" aria-label="The game screen. Everything said aloud appears as a caption below it."></canvas>
-
-  <aside id="side" aria-label="The room's score">
-    <h2>TIME</h2>
-    <div id="time">15:00</div>
-    <dl id="counters">
-      <dt>TYPED</dt><dd id="n-typed">0</dd>
-      <dt>CLICKED</dt><dd id="n-clicked">0</dd>
-      <dt>PASTED</dt><dd id="n-pasted">0</dd>
-      <dt>APPROVED</dt><dd id="n-approved">0</dd>
-      <dt>READ FIRST</dt><dd id="n-read">0</dd>
-      <dt>REFUSED</dt><dd id="n-refused">0</dd>
-    </dl>
-    <div id="quest" class="hidden">
-      <h2>QUEST</h2>
-      <canvas id="ghost" width="24" height="18" aria-hidden="true"></canvas>
-      <div id="quest-mode" class="replay">REPLAY</div>
-      <div id="quest-n">0 COMMITS</div>
-    </div>
-  </aside>
-
-  <div id="stamp" class="hidden" role="status"></div>
-  <section id="card" class="hidden" aria-live="polite"></section>
-
-  <div id="broadcast" class="hidden" role="alert">
-    <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <p class="b1">WE INTERRUPT THIS TALK</p>
-    <p class="b2">A NEW MODEL HAS JUST LAUNCHED</p>
-    <p class="b3">It did, in the middle of our course: DHSI, day two, over lunch.</p>
-    <div class="ticker"><span>EVERYTHING YOU HEARD ABOUT THE LAST ONE IS NOW OUT OF DATE &nbsp;·&nbsp; SO IS THE SYLLABUS &nbsp;·&nbsp; SO IS THIS SLIDE &nbsp;·&nbsp; PLEASE STAND BY &nbsp;·&nbsp; EVERYTHING YOU HEARD ABOUT THE LAST ONE IS NOW OUT OF DATE &nbsp;·&nbsp; SO IS THE SYLLABUS &nbsp;·&nbsp; SO IS THIS SLIDE &nbsp;·&nbsp; PLEASE STAND BY &nbsp;·&nbsp;</span></div>
-  </div>
-  <div id="toast" class="hidden" role="status"></div>
-  <div id="debug"></div>
-
-  <footer id="cap" class="empty">
-    <span id="cap-who"></span>
-    <p id="cap-say" aria-live="polite"></p>
-    <nav aria-label="Move through the talk">
-      <button id="prev" type="button" aria-label="Back one beat">&#9664;</button>
-      <button id="next" type="button" aria-label="Forward one beat">&#9654;</button>
-    </nav>
-  </footer>
-  <div id="blackout" aria-hidden="true"></div>
-</main>
-<noscript><p style="color:#fff;padding:2em;font-family:sans-serif">Shell Game is a playable talk and needs JavaScript. The full script of the talk is in js/script.js and the concept is in README.md.</p></noscript>
-
-<script src="js/meta.js"></script>
-<script src="js/pix.js"></script>
+<body>
+<canvas id="view" aria-label="The game world"></canvas>
+<div id="hud"></div>
+<noscript>This game needs JavaScript and a computer or phone that can draw 3D in the browser.</noscript>
+<script src="vendor/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/pace.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/cast.js"></script>
+<script src="js/story.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/ground.js"></script>
+<script src="js/flora.js"></script>
+<script src="js/town.js"></script>
+<script src="js/places-a.js"></script>
+<script src="js/places-b.js"></script>
+<script src="js/people.js"></script>
+<script src="js/vehicles.js"></script>
 <script src="js/audio.js"></script>
-<script src="js/shells-a.js"></script>
-<script src="js/shells-b.js"></script>
-<script src="js/script.js"></script>
-<script src="js/game.js"></script>
+<script src="js/sets-a.js"></script>
+<script src="js/sets-b.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/play.js"></script>
+<script src="js/missions-a.js"></script>
+<script src="js/missions-b.js"></script>
+<script src="js/missions-c.js"></script>
+<script src="js/auto.js"></script>
+<script src="js/touch.js"></script>
+<script src="js/presenter.js"></script>
+<script src="js/main.js"></script>
+<script>
+/* An old browser cannot read these files at all, and would only show an empty page. */
+if (!window.THREE || !window.SSM || !SSM.boot || !SSM.touch || !SSM.play) document.getElementById('hud').innerHTML = '<p style="position:fixed;left:8%;right:8%;top:30%;color:#fff4dc;font:22px/1.4 sans-serif">This game needs a newer browser. On a phone or tablet, please update it, or try another one. On an iPhone or iPad that means iOS 16.4 or later.</p>';
+</script>
 </body>
 </html>

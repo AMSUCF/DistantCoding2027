@@ -14,7 +14,7 @@
    3. If the bottom of the ladder is still too much, it draws every second picture,
       evenly, and says so. It goes back to every picture, at a cut, once that fits.
    SSM.pace.make() is only arithmetic, with no screen in it, so that
-   tools/check-openworld.js can try it on make-believe machines. */
+   tools/check.js can try it on make-believe machines. */
 'use strict';
 (() => {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

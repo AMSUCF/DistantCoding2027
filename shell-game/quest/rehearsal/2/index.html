@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dracula’s Paperwork: a finding aid</title>
+<style>
+  :root {
+    --paper: #f6f1e4;
+    --ink: #1a1626;
+    --accent: #8a3a3a;
+    --muted: #564f60;
+    --rule: #d6ccb4;
+    --wash: #ede6d3;
+    --serif: Georgia, "Iowan Old Style", serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1rem/1.5 var(--serif);
+    font-variant-numeric: lining-nums;
+    overflow-wrap: break-word;
+  }
+  .wrap { max-width: 62rem; margin: 0 auto; padding: 0 1rem; }
+  .mono { font-family: var(--mono); font-size: .9em; }
+  .sr-only, .aid td .lbl {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  a { color: var(--accent); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- first screen ---------- */
+  .hero { padding: .7rem 0 .6rem; border-bottom: 3px double var(--accent); }
+  h1 {
+    margin: 0; font-size: 1.25rem; line-height: 1.25; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  h1 span {
+    letter-spacing: 0; text-transform: none; font-weight: normal; font-style: italic;
+    color: var(--ink); font-size: 1.0625rem; white-space: nowrap;
+  }
+  .stamp { margin: .15rem 0 0; font-size: 1rem; line-height: 1.3; }
+  .stamp b { font-weight: normal; border-bottom: 1px solid var(--accent); }
+  .headline { display: flex; align-items: center; gap: clamp(.75rem, 3vw, 1.5rem); margin: .35rem 0 .3rem; }
+  .headline .num {
+    font-size: clamp(5rem, 17vw, 8.5rem); line-height: .95; font-weight: bold;
+    color: var(--accent); letter-spacing: -.02em;
+  }
+  .headline .words { font-size: clamp(1.5rem, 4.7vw, 2.5rem); line-height: 1.15; }
+  .split {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.1rem;
+  }
+  .split li {
+    display: flex; align-items: center; gap: .5rem;
+    border-top: 1px solid var(--rule); padding: .2rem 0;
+  }
+  .split .k {
+    font-size: 2.25rem; line-height: 1.1; font-weight: bold; white-space: nowrap;
+    flex: none; min-width: 1.75em; text-align: right;
+  }
+  .split .l { font-size: 1.125rem; line-height: 1.15; }
+  .source { margin: .35rem 0 0; font-size: 1rem; line-height: 1.3; color: var(--muted); }
+  .jumps { margin: .25rem 0 0; font-size: 1rem; line-height: 1.4; color: var(--muted); }
+  .jumps a { margin-left: .7rem; white-space: nowrap; }
+
+  /* ---------- sections ---------- */
+  section { padding: 1.4rem 0 .4rem; }
+  h2:focus { outline: none; }
+  h2 {
+    margin: 0 0 .5rem; font-size: 1.4rem; line-height: 1.2; color: var(--accent);
+    font-weight: normal; border-bottom: 1px solid var(--rule); padding-bottom: .25rem;
+  }
+  p { margin: 0 0 .8rem; max-width: 46rem; }
+  ul.limits { margin: 0 0 .8rem; padding-left: 1.2rem; max-width: 46rem; }
+  ul.limits li { margin-bottom: .4rem; }
+  .small { font-size: 1rem; color: var(--muted); }
+
+  /* ---------- chart: words per hand ---------- */
+  .chart { display: block; width: 100%; border-collapse: collapse; margin: .4rem 0 .6rem; }
+  .chart caption { display: block; text-align: left; color: var(--muted); padding-bottom: .3rem; }
+  .chart thead, .chart tbody { display: block; }
+  .chart tr {
+    display: grid; align-items: center; column-gap: .75rem;
+    grid-template-columns: minmax(0, 15.5rem) minmax(0, 1fr) 4.2rem 2.2rem;
+    border-top: 1px solid var(--rule); padding: .16rem 0;
+  }
+  .chart tbody tr:hover { background: var(--wash); }
+  .chart th, .chart td { padding: 0; text-align: left; font-weight: normal; }
+  .chart thead th { font-size: .875rem; color: var(--muted); font-style: italic; }
+  .chart .num, .chart thead th:nth-child(n+3) { text-align: right; }
+  .chart td.num { font-family: var(--mono); font-size: .9rem; }
+  .chart .bar { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+  /* Bar length = (room in the cell, less space kept for the label) x --v,
+     where --v is this hand's words divided by the largest hand's words. */
+  .chart .b {
+    display: block; height: 14px; min-width: 2px; flex: 0 0 auto;
+    width: calc((100% - 4.4rem) * var(--v, 0));
+    background: var(--accent); border-radius: 0 4px 4px 0;
+  }
+  .chart .pct { font-family: var(--mono); font-size: .85rem; color: var(--muted); white-space: nowrap; }
+  .pick {
+    font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0;
+    text-align: left; cursor: pointer; text-decoration: underline;
+    text-decoration-color: var(--rule); text-underline-offset: .18em;
+  }
+  .pick:hover { text-decoration-color: var(--accent); }
+
+  /* ---------- finding aid: controls ---------- */
+  .controls {
+    display: grid; gap: .5rem .75rem; align-items: end;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.35fr) auto;
+    margin: .6rem 0 .4rem;
+  }
+  .controls label { display: block; font-size: .875rem; font-style: italic; color: var(--muted); }
+  .controls input[type=search], .controls select, .controls button {
+    width: 100%; font: 1rem var(--serif); color: var(--ink);
+    background: #fffdf6; border: 1px solid var(--muted); border-radius: 3px;
+    padding: .3rem .4rem; min-height: 2.25rem;
+  }
+  .controls button { background: var(--wash); cursor: pointer; width: auto; padding: .3rem .8rem; }
+  .controls input::placeholder { color: #6b6475; opacity: 1; }
+  .underbar { display: flex; flex-wrap: wrap; gap: .3rem 1.25rem; align-items: baseline; margin: 0 0 .5rem; }
+  .underbar p { margin: 0; }
+  #status { font-weight: bold; }
+  .toggle { font-size: 1rem; color: var(--muted); }
+  .toggle input { width: 1.05rem; height: 1.05rem; vertical-align: -.12rem; accent-color: var(--accent); }
+
+  /* ---------- finding aid: the list ---------- */
+  .aid { display: block; width: 100%; border-collapse: collapse; border-top: 2px solid var(--ink); }
+  .aid thead, .aid tbody { display: block; }
+  .aid tr {
+    display: grid; column-gap: .65rem; align-items: start;
+    grid-template-columns: 2.3rem 3.3rem 7.2rem minmax(0, 1.3fr) minmax(0, 1fr) 3.3rem;
+    grid-template-areas:
+      "n ch ty au dt w"
+      ". .  op op op op";
+    border-bottom: 1px solid var(--rule); padding: .32rem 0 .38rem;
+  }
+  .aid th, .aid td { padding: 0; text-align: left; font-weight: normal; min-width: 0; }
+  .aid .n  { grid-area: n; }
+  .aid .ch { grid-area: ch; }
+  .aid .ty { grid-area: ty; }
+  .aid .au { grid-area: au; }
+  .aid .dt { grid-area: dt; }
+  .aid .w  { grid-area: w; text-align: right; }
+  .aid .op { grid-area: op; }
+  .aid td.n, .aid td.ch, .aid td.dt, .aid td.w { font-family: var(--mono); font-size: .875rem; line-height: 1.7; }
+  .aid td.n { color: var(--muted); }
+  .aid td.au .to { display: block; color: var(--muted); }
+  .aid td.dt .borrowed, .aid td.dt .none { color: var(--muted); }
+  .aid .open { display: block; font-style: italic; color: #35303f; }
+  .aid .meta { display: block; font-family: var(--mono); font-size: .8125rem; line-height: 1.45; color: var(--muted); }
+  .aid .meta.flag { color: var(--accent); }
+  .aid .meta.src { display: none; }
+  .aid.show-src .meta.src { display: block; }
+  .aid thead { position: sticky; top: 0; z-index: 1; }
+  .aid thead tr { border-bottom: 1px solid var(--ink); background: var(--wash); padding: .25rem 0; }
+  .aid thead th { font-size: .875rem; }
+  .aid thead th.op { font-style: italic; color: var(--muted); }
+  .aid thead button {
+    font: inherit; color: var(--ink); background: none; border: 0; padding: .1rem 0; margin: 0;
+    cursor: pointer; text-align: inherit; width: 100%; font-weight: bold;
+  }
+  .aid thead button { text-decoration: underline dotted var(--muted); text-underline-offset: .2em; }
+  .aid thead th[aria-sort=ascending] button::after { content: " \25B4"; color: var(--accent); }
+  .aid thead th[aria-sort=descending] button::after { content: " \25BE"; color: var(--accent); }
+  .empty { padding: 1rem 0; font-style: italic; }
+  footer { padding: 1.2rem 0 2rem; color: var(--muted); border-top: 3px double var(--accent); margin-top: 1.5rem; }
+
+  /* ---------- narrow screens ---------- */
+  @media (max-width: 600px) {
+    h1 span { white-space: normal; display: block; }
+    .headline { align-items: flex-start; flex-direction: column; gap: .1rem; }
+    .split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .split .k { font-size: 1.75rem; }
+    .split .l { font-size: 1rem; }
+    .chart thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .chart tr { grid-template-columns: minmax(0, 1fr) 4.2rem 2.2rem; }
+    .chart tr > :first-child { grid-column: 1 / -1; }
+    .controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .controls .wide { grid-column: 1 / -1; }
+    .aid thead { display: none; }
+    .aid tr {
+      grid-template-columns: 2.1rem minmax(0, 1fr) auto;
+      grid-template-areas:
+        "n ty w"
+        "n au au"
+        "n dt ch"
+        "n op op";
+    }
+    .aid td.ch { text-align: right; }
+    .aid td .lbl {
+      position: static; width: auto; height: auto; margin: 0; overflow: visible;
+      clip: auto; white-space: normal; color: var(--muted);
+    }
+  }
+  @media print {
+    .controls, .toggle { display: none; }
+    .aid thead { position: static; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Dracula’s Paperwork <span>a finding aid for a novel made of documents</span></h1>
+    <p class="stamp"><b>Built by an AI agent in rehearsal, 22 December 2026. Not yet checked by a human.</b></p>
+    <p class="headline">
+      <span class="num"><!--[documents]-->216<!--[/documents]--></span>
+      <span class="words"><strong>documents</strong> in one novel,<br>written by <strong><!--[hands]-->17<!--[/hands]--> hands</strong>.</span>
+    </p>
+    <ul class="split" aria-label="The documents by type"><!--[tiles]-->
+      <li><span class="k">163</span> <span class="l">diary and journal entries</span></li>
+      <li><span class="k">20</span> <span class="l">letters</span></li>
+      <li><span class="k">10</span> <span class="l">ship’s log entries</span></li>
+      <li><span class="k">9</span> <span class="l">telegrams</span></li>
+      <li><span class="k">6</span> <span class="l">newspaper cuttings</span></li>
+      <li><span class="k">8</span> <span class="l">memoranda, notes and a report</span></li>
+    <!--[/tiles]--></ul>
+    <p class="source">Source: Project Gutenberg ebook #345, Bram Stoker, <cite>Dracula</cite> (1897). Counts are by rule, from the book’s own headings.</p>
+    <nav class="jumps" aria-label="On this page">Below:
+      <a href="#h-chart">who writes how much</a>
+      <a href="#h-how">how this was made</a>
+      <a href="#h-limits">what may be wrong</a>
+      <a href="#h-aid">the full list</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section aria-labelledby="h-chart">
+    <h2 id="h-chart" tabindex="-1">Who writes how much</h2>
+    <p>Three hands, Dr. Seward, Jonathan Harker and Mina Harker, account for
+      <!--[words_three]-->140,464<!--[/words_three]--> of the
+      <!--[words_docs]-->160,419<!--[/words_docs]--> words in these documents
+      (<!--[share_three]-->88<!--[/share_three]--> per cent). The
+      <!--[hands]-->17<!--[/hands]--> hands are 13 named people and firms, three newspapers and one ship’s
+      captain whom the text does not name. No heading names Count Dracula as the writer of anything: his
+      letter and his card appear only as quotations inside Jonathan Harker’s journal.</p>
+    <table class="chart" role="table">
+      <caption>Words per hand, longest first. Each bar is that hand’s words, drawn to the same scale;
+        the figure beside it is the share of all words. Select a name to see that hand’s documents.</caption>
+      <thead role="rowgroup">
+        <tr role="row"><th role="columnheader" scope="col">Hand</th><th role="columnheader" scope="col">Share of all words</th><th role="columnheader" scope="col">Words</th><th role="columnheader" scope="col"><abbr title="Documents">Docs</abbr></th></tr>
+      </thead>
+      <tbody role="rowgroup"><!--[chart]-->
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Dr. John Seward" title="Show this hand’s documents in the list below">Dr. John Seward</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:1.0000"></span><span class="pct">39%</span></td><td role="cell" class="num">63,234</td><td role="cell" class="num">69</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Jonathan Harker" title="Show this hand’s documents in the list below">Jonathan Harker</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.6957"></span><span class="pct">27%</span></td><td role="cell" class="num">43,989</td><td role="cell" class="num">51</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Mina Harker (née Murray)" title="Show this hand’s documents in the list below">Mina Harker (née Murray)</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.5257"></span><span class="pct">21%</span></td><td role="cell" class="num">33,241</td><td role="cell" class="num">51</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Abraham Van Helsing" title="Show this hand’s documents in the list below">Abraham Van Helsing</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0859"></span><span class="pct">3.4%</span></td><td role="cell" class="num">5,432</td><td role="cell" class="num">9</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Lucy Westenra" title="Show this hand’s documents in the list below">Lucy Westenra</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0781"></span><span class="pct">3.1%</span></td><td role="cell" class="num">4,941</td><td role="cell" class="num">9</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="“The Dailygraph” (correspondent, unnamed)" title="Show this hand’s documents in the list below">“The Dailygraph” (correspondent, unnamed)</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0467"></span><span class="pct">1.8%</span></td><td role="cell" class="num">2,953</td><td role="cell" class="num">3</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="“The Pall Mall Gazette” (reporter, unnamed)" title="Show this hand’s documents in the list below">“The Pall Mall Gazette” (reporter, unnamed)</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0323"></span><span class="pct">1.3%</span></td><td role="cell" class="num">2,041</td><td role="cell" class="num">1</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Captain of the “Demeter” (unnamed)" title="Show this hand’s documents in the list below">Captain of the “Demeter” (unnamed)</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0281"></span><span class="pct">1.1%</span></td><td role="cell" class="num">1,774</td><td role="cell" class="num">10</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Patrick Hennessey" title="Show this hand’s documents in the list below">Patrick Hennessey</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0154"></span><span class="pct">0.6%</span></td><td role="cell" class="num">974</td><td role="cell" class="num">1</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="“The Westminster Gazette” (unsigned)" title="Show this hand’s documents in the list below">“The Westminster Gazette” (unsigned)</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0079"></span><span class="pct">0.3%</span></td><td role="cell" class="num">497</td><td role="cell" class="num">2</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Sister Agatha" title="Show this hand’s documents in the list below">Sister Agatha</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0064"></span><span class="pct">0.3%</span></td><td role="cell" class="num">402</td><td role="cell" class="num">1</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Arthur Holmwood (Lord Godalming)" title="Show this hand’s documents in the list below">Arthur Holmwood (Lord Godalming)</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0046"></span><span class="pct">0.2%</span></td><td role="cell" class="num">292</td><td role="cell" class="num">3</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Samuel F. Billington &amp; Son" title="Show this hand’s documents in the list below">Samuel F. Billington &amp; Son</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0043"></span><span class="pct">0.2%</span></td><td role="cell" class="num">270</td><td role="cell" class="num">1</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Quincey P. Morris" title="Show this hand’s documents in the list below">Quincey P. Morris</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0031"></span><span class="pct">0.1%</span></td><td role="cell" class="num">197</td><td role="cell" class="num">1</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Mitchell, Sons and Candy" title="Show this hand’s documents in the list below">Mitchell, Sons and Candy</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0018"></span><span class="pct">0.07%</span></td><td role="cell" class="num">112</td><td role="cell" class="num">1</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Carter, Paterson &amp; Co." title="Show this hand’s documents in the list below">Carter, Paterson &amp; Co.</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0009"></span><span class="pct">0.03%</span></td><td role="cell" class="num">54</td><td role="cell" class="num">1</td></tr>
+      <tr role="row"><th role="rowheader" scope="row"><button type="button" class="pick" data-author="Rufus Smith, Lloyd’s" title="Show this hand’s documents in the list below">Rufus Smith, Lloyd’s</button></th><td role="cell" class="bar"><span class="b" aria-hidden="true" style="--v:0.0003"></span><span class="pct">0.01%</span></td><td role="cell" class="num">16</td><td role="cell" class="num">2</td></tr>
+      <!--[/chart]--></tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="h-how">
+    <h2 id="h-how" tabindex="-1">How this was made</h2>
+    <p>A script read the plain text of Project Gutenberg ebook #345. It cut away Gutenberg’s header and
+      licence, the title page, table of contents and prefatory note before Chapter I, and the
+      advertisements after “The End”. It then looked for the headings the book prints above its papers:
+      a line in capitals (“DR. SEWARD’S DIARY”, “LOG OF THE DEMETER”) or a whole paragraph in italics
+      (“Letter, Lucy Westenra to Mina Murray”, “Telegram, …”, “Memorandum left by …”, a newspaper’s name
+      and date). It found <!--[heading_runs]-->108<!--[/heading_runs]-->, and
+      <!--[continued_headings]-->9<!--[/continued_headings]--> more that say “continued”. Under a heading,
+      each paragraph that opens with an italic date or time and a dash (“3 May. Bistritz.—”, “Later.—”)
+      starts a new document. So a document is one dated or timed entry, or one whole letter, telegram or
+      cutting. A run of entries under one heading is not one document. An entry that crosses a chapter
+      break under a “continued” heading counts once.</p>
+    <p>Type, author and recipient are copied from the heading by rule; none was decided by reading the
+      prose. The one hand-made part is a table that merges the names the headings give one person
+      (“Mina Murray”, “Mrs. Harker”, “Wilhelmina Harker”). Words are counted by splitting at spaces, and
+      headings are left out. The <!--[documents]-->216<!--[/documents]--> documents hold
+      <!--[words_docs]-->160,419<!--[/words_docs]--> of the <!--[words_kept]-->161,079<!--[/words_kept]--> words
+      between “Chapter I” and “The End”; the other <!--[words_headings]-->660<!--[/words_headings]--> are
+      headings and the bracketed notes under them.</p>
+  </section>
+
+  <section aria-labelledby="h-limits">
+    <h2 id="h-limits" tabindex="-1">What is probably wrong or debatable</h2>
+    <ul class="limits">
+      <li><strong>Documents inside documents are not listed.</strong> The Count’s letter (chapter I) and
+        card (chapter II), four telegrams quoted in diary and journal entries (chapters XII, XIII, XVII, XXIII) and
+        Sam Bloxam’s scrap of paper (chapter XX) count as part of the entries that quote them. A search
+        found these seven; there are probably more.</li>
+      <li><strong>“Later” counts as a document.</strong> <!--[time_only]-->34<!--[/time_only]--> of the
+        <!--[documents]-->216<!--[/documents]--> open with a time only (“Later”, “Midnight”, “Same day,
+        noon”). Merge each with the entry before it and the total is
+        <!--[without_time_only]-->182<!--[/without_time_only]-->.</li>
+      <li><strong>The ship’s log is a quotation</strong> inside a newspaper report, taken down from the
+        dictation of a consul’s clerk. It is listed under the captain; the reporter’s words around it
+        are one document.</li>
+      <li><strong>Four hands have no name in the text:</strong> the captain and the three newspaper
+        writers. The labels in brackets were added here.</li>
+      <li><strong>Recipients come from headings only</strong>
+        (<!--[with_recipient]-->31<!--[/with_recipient]--> documents). Van Helsing’s phonograph message
+        begins “This to Jonathan Harker”, but its heading names no recipient, so none is listed.</li>
+      <li><strong>Type is the heading’s own word.</strong> Hennessey’s “Report” is a letter in form. The
+        two “Notes” are unlike: one was left by Van Helsing for Seward, the other closes the book.
+        Seward’s first diary heading carries the note “Kept in phonograph”, but only one heading says
+        “Phonograph Diary”.</li>
+      <li><strong>Dates.</strong> <!--[undated]-->4<!--[/undated]--> documents give no day and month and
+        sort last. The novel prints no year. A date in square brackets is borrowed from the entry
+        before, for sorting only.</li>
+      <li><strong>Three exceptions are written by hand</strong> in the script: a telegram printed with no
+        heading, the end of the ship’s log, and the closing Note, whose author comes from its
+        signature.</li>
+      <li><strong>One edition.</strong> This is Gutenberg’s transcription of a Grosset &amp; Dunlap
+        reprint. Other editions may print the headings differently.</li>
+      <li><strong>The novel doubts its own papers.</strong> Its closing Note says “there is hardly one
+        authentic document; nothing but a mass of typewriting”. A list made from headings takes the
+        headings at their word.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-aid">
+    <h2 id="h-aid" tabindex="-1">The finding aid</h2>
+    <p>Every document, in the order the book prints it. Sort by any column, filter by type or hand, or
+      search the headings, dates and opening words. The longest is number
+      <!--[longest_n]-->157<!--[/longest_n]--> (<!--[longest_words]-->6,201<!--[/longest_words]--> words); the
+      shortest is number <!--[shortest_n]-->89<!--[/shortest_n]-->
+      (<!--[shortest_words]-->6<!--[/shortest_words]--> words).</p>
+
+    <form class="controls" id="controls" onsubmit="return false">
+      <div class="wide"><label for="q">Search</label><input type="search" id="q" autocomplete="off" placeholder="e.g. Renfield"></div>
+      <div><label for="f-type">Type</label><select id="f-type"><option value="">All types</option></select></div>
+      <div><label for="f-author">Hand</label><select id="f-author"><option value="">All hands</option></select></div>
+      <div><label for="f-sort">Sort by</label><select id="f-sort">
+        <option value="n:1">Order in the book</option>
+        <option value="date:1">Date, earliest first</option>
+        <option value="date:-1">Date, latest first</option>
+        <option value="w:-1">Words, longest first</option>
+        <option value="w:1">Words, shortest first</option>
+        <option value="au:1">Author, A to Z</option>
+        <option value="type:1">Type, A to Z</option>
+      </select></div>
+      <div><button type="button" id="reset">Reset</button></div>
+    </form>
+    <div class="underbar">
+      <p id="status" role="status" aria-live="polite"></p>
+      <p class="toggle"><label><input type="checkbox" id="show-src"> Show each heading as printed and its line number in the source file</label></p>
+    </div>
+
+    <table class="aid" id="aid" role="table" aria-describedby="status">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" scope="col" class="n" data-key="n"><button type="button">No.</button></th>
+          <th role="columnheader" scope="col" class="ch" data-key="n"><button type="button" title="Chapter. Sorting by chapter is the order in the book.">Ch.</button></th>
+          <th role="columnheader" scope="col" class="ty" data-key="type"><button type="button">Type</button></th>
+          <th role="columnheader" scope="col" class="au" data-key="au"><button type="button">Author, and recipient if any</button></th>
+          <th role="columnheader" scope="col" class="dt" data-key="date"><button type="button">Date as given</button></th>
+          <th role="columnheader" scope="col" class="w" data-key="w"><button type="button">Words</button></th>
+          <th role="columnheader" scope="col" class="op">Opening words, and any note</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup" id="rows"></tbody>
+    </table>
+    <noscript><p class="empty">The list of documents needs JavaScript to be shown. The numbers above do not.</p></noscript>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Source text: Project Gutenberg ebook #345, <cite>Dracula</cite> by Bram Stoker, plain-text file as
+      updated 24 September 2025 (<span class="mono">www.gutenberg.org/ebooks/345</span>). Lines
+      <!--[first_line]-->116<!--[/first_line]--> to <!--[last_line]-->15,435<!--[/last_line]--> of that file
+      were used. The parsing script, <span class="mono">build.py</span>, sits beside this page and can
+      be run again on the same file.</p>
+    <p>Built by an AI agent in rehearsal, 22 December 2026. Not yet checked by a human.</p>
+  </div>
+</footer>
+
+<script type="application/json" id="data">
+[{"n":1,"ch":"I","cn":1,"type":"Journal","au":"Jonathan Harker","to":null,"date":"3 May. Bistritz","sd":[5,3],"sb":false,"w":1290,"open":"Left Munich at 8:35 P. M., on 1st May, arriving at Vienna …","head":"JONATHAN HARKER’S JOURNAL","note":"Kept in shorthand","flags":[],"line":123},{"n":2,"ch":"I","cn":1,"type":"Journal","au":"Jonathan Harker","to":null,"date":"4 May","sd":[5,4],"sb":false,"w":638,"open":"I found that my landlord had got a letter from the Count, …","head":"JONATHAN HARKER’S JOURNAL","note":null,"flags":[],"line":242},{"n":3,"ch":"I","cn":1,"type":"Journal","au":"Jonathan Harker","to":null,"date":"5 May. The Castle","sd":[5,5],"sb":false,"w":3789,"open":"The grey of the morning has passed, and the sun is high …","head":"JONATHAN HARKER’S JOURNAL","note":null,"flags":[],"line":299},{"n":4,"ch":"II","cn":2,"type":"Journal","au":"Jonathan Harker","to":null,"date":"5 May","sd":[5,5],"sb":false,"w":1918,"open":"I must have been asleep, for certainly if I had been fully …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":627},{"n":5,"ch":"II","cn":2,"type":"Journal","au":"Jonathan Harker","to":null,"date":"7 May","sd":[5,7],"sb":false,"w":2808,"open":"It is again early morning, but I have rested and enjoyed the …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":809},{"n":6,"ch":"II","cn":2,"type":"Journal","au":"Jonathan Harker","to":null,"date":"8 May","sd":[5,8],"sb":false,"w":1379,"open":"I began to fear as I wrote in this book that I …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":["Runs on from chapter II into chapter III"],"line":1057},{"n":7,"ch":"III","cn":3,"type":"Journal","au":"Jonathan Harker","to":null,"date":"Midnight","sd":[5,8],"sb":true,"w":804,"open":"I have had a long talk with the Count. I asked him …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":1176},{"n":8,"ch":"III","cn":3,"type":"Journal","au":"Jonathan Harker","to":null,"date":"12 May","sd":[5,12],"sb":false,"w":1443,"open":"Let me begin with facts—bare, meagre facts, verified by books and figures, …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":1245},{"n":9,"ch":"III","cn":3,"type":"Journal","au":"Jonathan Harker","to":null,"date":"Later","sd":[5,12],"sb":true,"w":579,"open":"I endorse the last words written, but this time there is no …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":1375},{"n":10,"ch":"III","cn":3,"type":"Journal","au":"Jonathan Harker","to":null,"date":"15 May","sd":[5,15],"sb":false,"w":704,"open":"Once more have I seen the Count go out in his lizard …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":1425},{"n":11,"ch":"III","cn":3,"type":"Journal","au":"Jonathan Harker","to":null,"date":"Later: the Morning of 16 May","sd":[5,16],"sb":false,"w":1806,"open":"God preserve my sanity, for to this I am reduced. Safety and …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":["Runs on from chapter III into chapter IV"],"line":1481},{"n":12,"ch":"IV","cn":4,"type":"Journal","au":"Jonathan Harker","to":null,"date":"18 May","sd":[5,18],"sb":false,"w":85,"open":"I have been down to look at that room again in daylight, …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":1647},{"n":13,"ch":"IV","cn":4,"type":"Journal","au":"Jonathan Harker","to":null,"date":"19 May","sd":[5,19],"sb":false,"w":297,"open":"I am surely in the toils. Last night the Count asked me …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":1656},{"n":14,"ch":"IV","cn":4,"type":"Journal","au":"Jonathan Harker","to":null,"date":"28 May","sd":[5,28],"sb":false,"w":640,"open":"There is a chance of escape, or at any rate of being …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":1685},{"n":15,"ch":"IV","cn":4,"type":"Journal","au":"Jonathan Harker","to":null,"date":"31 May","sd":[5,31],"sb":false,"w":144,"open":"This morning when I woke I thought I would provide myself with …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":1754},{"n":16,"ch":"IV","cn":4,"type":"Journal","au":"Jonathan Harker","to":null,"date":"17 June","sd":[6,17],"sb":false,"w":275,"open":"This morning, as I was sitting on the edge of my bed …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":1771},{"n":17,"ch":"IV","cn":4,"type":"Journal","au":"Jonathan Harker","to":null,"date":"24 June, before morning","sd":[6,24],"sb":false,"w":888,"open":"Last night the Count left me early, and locked himself into his …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":1797},{"n":18,"ch":"IV","cn":4,"type":"Journal","au":"Jonathan Harker","to":null,"date":"25 June, morning","sd":[6,25],"sb":false,"w":318,"open":"No man knows till he has suffered from the night how sweet …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":1885},{"n":19,"ch":"IV","cn":4,"type":"Journal","au":"Jonathan Harker","to":null,"date":"Same day, later","sd":[6,25],"sb":true,"w":819,"open":"I have made the effort, and God, helping me, have come safely …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":1915},{"n":20,"ch":"IV","cn":4,"type":"Journal","au":"Jonathan Harker","to":null,"date":"29 June","sd":[6,29],"sb":false,"w":894,"open":"To-day is the date of my last letter, and the Count has …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":1982},{"n":21,"ch":"IV","cn":4,"type":"Journal","au":"Jonathan Harker","to":null,"date":"30 June, morning","sd":[6,30],"sb":false,"w":1267,"open":"These may be the last words I ever write in this diary. …","head":"JONATHAN HARKER’S JOURNAL—continued","note":null,"flags":[],"line":2078},{"n":22,"ch":"V","cn":5,"type":"Letter","au":"Mina Harker (née Murray)","to":"Lucy Westenra","date":"9 May","sd":[5,9],"sb":false,"w":375,"open":"My dearest Lucy,— Forgive my long delay in writing, but I have …","head":"Letter from Miss Mina Murray to Miss Lucy Westenra.","note":null,"flags":[],"line":2198},{"n":23,"ch":"V","cn":5,"type":"Letter","au":"Lucy Westenra","to":"Mina Harker (née Murray)","date":"Wednesday","sd":null,"sb":false,"w":574,"open":"My dearest Mina,— I must say you tax me very unfairly with …","head":"Letter, Lucy Westenra to Mina Murray.","note":null,"flags":[],"line":2240},{"n":24,"ch":"V","cn":5,"type":"Letter","au":"Lucy Westenra","to":"Mina Harker (née Murray)","date":"24 May","sd":[5,24],"sb":false,"w":2036,"open":"My dearest Mina,— Thanks, and thanks, and thanks again for your sweet …","head":"Letter, Lucy Westenra to Mina Murray.","note":null,"flags":[],"line":2294},{"n":25,"ch":"V","cn":5,"type":"Diary","au":"Dr. John Seward","to":null,"date":"25 May","sd":[5,25],"sb":false,"w":326,"open":"Ebb tide in appetite to-day. Cannot eat, cannot rest, so diary instead. …","head":"Dr. Seward’s Diary.","note":"Kept in phonograph","flags":[],"line":2466},{"n":26,"ch":"V","cn":5,"type":"Letter","au":"Quincey P. Morris","to":"Arthur Holmwood (Lord Godalming)","date":"25 May","sd":[5,25],"sb":false,"w":197,"open":"My dear Art,— We’ve told yarns by the camp-fire in the prairies; …","head":"Letter, Quincey P. Morris to Hon. Arthur Holmwood.","note":null,"flags":[],"line":2500},{"n":27,"ch":"V","cn":5,"type":"Telegram","au":"Arthur Holmwood (Lord Godalming)","to":"Quincey P. Morris","date":"26 May","sd":[5,26],"sb":false,"w":18,"open":"Count me in every time. I bear messages which will make both …","head":"Telegram from Arthur Holmwood to Quincey P. Morris.","note":null,"flags":[],"line":2526},{"n":28,"ch":"VI","cn":6,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"24 July. Whitby","sd":[7,24],"sb":false,"w":964,"open":"Lucy met me at the station, looking sweeter and lovelier than ever, …","head":"MINA MURRAY’S JOURNAL","note":null,"flags":[],"line":2541},{"n":29,"ch":"VI","cn":6,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"1 August","sd":[8,1],"sb":false,"w":1725,"open":"I came up here an hour ago with Lucy, and we had …","head":"MINA MURRAY’S JOURNAL","note":null,"flags":[],"line":2623},{"n":30,"ch":"VI","cn":6,"type":"Diary","au":"Dr. John Seward","to":null,"date":"5 June","sd":[6,5],"sb":false,"w":163,"open":"The case of Renfield grows more interesting the more I get to …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":2782},{"n":31,"ch":"VI","cn":6,"type":"Diary","au":"Dr. John Seward","to":null,"date":"18 June","sd":[6,18],"sb":false,"w":53,"open":"He has turned his mind now to spiders, and has got several …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":2798},{"n":32,"ch":"VI","cn":6,"type":"Diary","au":"Dr. John Seward","to":null,"date":"1 July","sd":[7,1],"sb":false,"w":224,"open":"His spiders are now becoming as great a nuisance as his flies, …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":2806},{"n":33,"ch":"VI","cn":6,"type":"Diary","au":"Dr. John Seward","to":null,"date":"8 July","sd":[7,8],"sb":false,"w":127,"open":"There is a method in his madness, and the rudimentary idea in …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":2826},{"n":34,"ch":"VI","cn":6,"type":"Diary","au":"Dr. John Seward","to":null,"date":"19 July","sd":[7,19],"sb":false,"w":275,"open":"We are progressing. My friend has now a whole colony of sparrows, …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":2839},{"n":35,"ch":"VI","cn":6,"type":"Diary","au":"Dr. John Seward","to":null,"date":"10 p. m.","sd":[7,19],"sb":true,"w":84,"open":"I have visited him again and found him sitting in a corner …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":2865},{"n":36,"ch":"VI","cn":6,"type":"Diary","au":"Dr. John Seward","to":null,"date":"20 July","sd":[7,20],"sb":false,"w":113,"open":"Visited Renfield very early, before the attendant went his rounds. Found him …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":2874},{"n":37,"ch":"VI","cn":6,"type":"Diary","au":"Dr. John Seward","to":null,"date":"11 a. m.","sd":[7,20],"sb":true,"w":47,"open":"The attendant has just been to me to say that Renfield has …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":2886},{"n":38,"ch":"VI","cn":6,"type":"Diary","au":"Dr. John Seward","to":null,"date":"11 p. m.","sd":[7,20],"sb":true,"w":413,"open":"I gave Renfield a strong opiate to-night, enough to make even him …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":2893},{"n":39,"ch":"VI","cn":6,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"26 July","sd":[7,26],"sb":false,"w":390,"open":"I am anxious, and it soothes me to express myself here; it …","head":"Mina Murray’s Journal.","note":null,"flags":[],"line":2932},{"n":40,"ch":"VI","cn":6,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"27 July","sd":[7,27],"sb":false,"w":153,"open":"No news from Jonathan. I am getting quite uneasy about him, though …","head":"Mina Murray’s Journal.","note":null,"flags":[],"line":2964},{"n":41,"ch":"VI","cn":6,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"3 August","sd":[8,3],"sb":false,"w":116,"open":"Another week gone, and no news from Jonathan, not even to Mr. …","head":"Mina Murray’s Journal.","note":null,"flags":[],"line":2979},{"n":42,"ch":"VI","cn":6,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"6 August","sd":[8,6],"sb":false,"w":839,"open":"Another three days, and no news. This suspense is getting dreadful. If …","head":"Mina Murray’s Journal.","note":null,"flags":[],"line":2989},{"n":43,"ch":"VII","cn":7,"type":"Newspaper cutting","au":"“The Dailygraph” (correspondent, unnamed)","to":null,"date":"8 August","sd":[8,8],"sb":false,"w":2265,"open":"From a Correspondent. Whitby. One of the greatest and suddenest storms on …","head":"CUTTING FROM “THE DAILYGRAPH,” 8 AUGUST","note":"Pasted in Mina Murray’s Journal","flags":[],"line":3068},{"n":44,"ch":"VII","cn":7,"type":"Newspaper cutting","au":"“The Dailygraph” (correspondent, unnamed)","to":null,"date":"9 August","sd":[8,9],"sb":false,"w":343,"open":"The sequel to the strange arrival of the derelict in the storm …","head":"CUTTING FROM “THE DAILYGRAPH,” 8 AUGUST","note":null,"flags":[],"line":3267},{"n":45,"ch":"VII","cn":7,"type":"Newspaper cutting","au":"“The Dailygraph” (correspondent, unnamed)","to":null,"date":"Later","sd":[8,9],"sb":true,"w":345,"open":"By the kindness of the Board of Trade inspector, I have been …","head":"CUTTING FROM “THE DAILYGRAPH,” 8 AUGUST","note":null,"flags":["Quotes the log of the “Demeter”, which is listed separately, and resumes after it"],"line":3297},{"n":46,"ch":"VII","cn":7,"type":"Ship’s log","au":"Captain of the “Demeter” (unnamed)","to":null,"date":"Written 18 July","sd":[7,18],"sb":false,"w":487,"open":"On 6 July we finished taking in cargo, silver sand and boxes …","head":"LOG OF THE “DEMETER.”","note":null,"flags":[],"line":3316},{"n":47,"ch":"VII","cn":7,"type":"Ship’s log","au":"Captain of the “Demeter” (unnamed)","to":null,"date":"22 July","sd":[7,22],"sb":false,"w":48,"open":"Rough weather last three days, and all hands busy with sails—no time …","head":"LOG OF THE “DEMETER.”","note":null,"flags":[],"line":3388},{"n":48,"ch":"VII","cn":7,"type":"Ship’s log","au":"Captain of the “Demeter” (unnamed)","to":null,"date":"24 July","sd":[7,24],"sb":false,"w":85,"open":"There seems some doom over this ship. Already a hand short, and …","head":"LOG OF THE “DEMETER.”","note":null,"flags":[],"line":3395},{"n":49,"ch":"VII","cn":7,"type":"Ship’s log","au":"Captain of the “Demeter” (unnamed)","to":null,"date":"28 July","sd":[7,28],"sb":false,"w":69,"open":"Four days in hell, knocking about in a sort of maelstrom, and …","head":"LOG OF THE “DEMETER.”","note":null,"flags":[],"line":3405},{"n":50,"ch":"VII","cn":7,"type":"Ship’s log","au":"Captain of the “Demeter” (unnamed)","to":null,"date":"29 July","sd":[7,29],"sb":false,"w":64,"open":"Another tragedy. Had single watch to-night, as crew too tired to double. …","head":"LOG OF THE “DEMETER.”","note":null,"flags":[],"line":3414},{"n":51,"ch":"VII","cn":7,"type":"Ship’s log","au":"Captain of the “Demeter” (unnamed)","to":null,"date":"30 July","sd":[7,30],"sb":false,"w":43,"open":"Last night. Rejoiced we are nearing England. Weather fine, all sails set. …","head":"LOG OF THE “DEMETER.”","note":null,"flags":[],"line":3422},{"n":52,"ch":"VII","cn":7,"type":"Ship’s log","au":"Captain of the “Demeter” (unnamed)","to":null,"date":"1 August","sd":[8,1],"sb":false,"w":95,"open":"Two days of fog, and not a sail sighted. Had hoped when …","head":"LOG OF THE “DEMETER.”","note":null,"flags":[],"line":3429},{"n":53,"ch":"VII","cn":7,"type":"Ship’s log","au":"Captain of the “Demeter” (unnamed)","to":null,"date":"2 August, midnight","sd":[8,2],"sb":false,"w":108,"open":"Woke up from few minutes’ sleep by hearing a cry, seemingly outside …","head":"LOG OF THE “DEMETER.”","note":null,"flags":[],"line":3440},{"n":54,"ch":"VII","cn":7,"type":"Ship’s log","au":"Captain of the “Demeter” (unnamed)","to":null,"date":"3 August","sd":[8,3],"sb":false,"w":549,"open":"At midnight I went to relieve the man at the wheel, and …","head":"LOG OF THE “DEMETER.”","note":null,"flags":[],"line":3451},{"n":55,"ch":"VII","cn":7,"type":"Ship’s log","au":"Captain of the “Demeter” (unnamed)","to":null,"date":"4 August","sd":[8,4],"sb":false,"w":226,"open":"Still fog, which the sunrise cannot pierce. I know there is sunrise …","head":"LOG OF THE “DEMETER.”","note":null,"flags":[],"line":3495},{"n":56,"ch":"VII","cn":7,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"8 August","sd":[8,8],"sb":false,"w":240,"open":"Lucy was very restless all night, and I, too, could not sleep. …","head":"Mina Murray’s Journal.","note":null,"flags":[],"line":3532},{"n":57,"ch":"VII","cn":7,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"10 August","sd":[8,10],"sb":false,"w":618,"open":"The funeral of the poor sea-captain to-day was most touching. Every boat …","head":"Mina Murray’s Journal.","note":null,"flags":[],"line":3555},{"n":58,"ch":"VIII","cn":8,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"Same day, 11 o’clock p. m.","sd":[8,10],"sb":true,"w":410,"open":"Oh, but I am tired! If it were not that I had …","head":"MINA MURRAY’S JOURNAL","note":null,"flags":[],"line":3610},{"n":59,"ch":"VIII","cn":8,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"11 August, 3 a. m.","sd":[8,11],"sb":false,"w":1487,"open":"Diary again. No sleep now, so I may as well write. I …","head":"MINA MURRAY’S JOURNAL","note":null,"flags":[],"line":3643},{"n":60,"ch":"VIII","cn":8,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"Same day, noon","sd":[8,11],"sb":true,"w":146,"open":"All goes well. Lucy slept till I woke her and seemed not …","head":"MINA MURRAY’S JOURNAL","note":null,"flags":[],"line":3757},{"n":61,"ch":"VIII","cn":8,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"Same day, night","sd":[8,11],"sb":true,"w":140,"open":"We passed a happy day. The air was clear, and the sun …","head":"MINA MURRAY’S JOURNAL","note":null,"flags":[],"line":3771},{"n":62,"ch":"VIII","cn":8,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"12 August","sd":[8,12],"sb":false,"w":136,"open":"My expectations were wrong, for twice during the night I was wakened …","head":"MINA MURRAY’S JOURNAL","note":null,"flags":[],"line":3785},{"n":63,"ch":"VIII","cn":8,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"13 August","sd":[8,13],"sb":false,"w":136,"open":"Another quiet day, and to bed with the key on my wrist …","head":"MINA MURRAY’S JOURNAL","note":null,"flags":[],"line":3799},{"n":64,"ch":"VIII","cn":8,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"14 August","sd":[8,14],"sb":false,"w":628,"open":"On the East Cliff, reading and writing all day. Lucy seems to …","head":"MINA MURRAY’S JOURNAL","note":null,"flags":[],"line":3813},{"n":65,"ch":"VIII","cn":8,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"15 August","sd":[8,15],"sb":false,"w":163,"open":"Rose later than usual. Lucy was languid and tired, and slept on …","head":"MINA MURRAY’S JOURNAL","note":null,"flags":[],"line":3867},{"n":66,"ch":"VIII","cn":8,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"17 August","sd":[8,17],"sb":false,"w":275,"open":"No diary for two whole days. I have not had the heart …","head":"MINA MURRAY’S JOURNAL","note":null,"flags":[],"line":3882},{"n":67,"ch":"VIII","cn":8,"type":"Letter","au":"Samuel F. Billington & Son","to":"Carter, Paterson & Co.","date":"17 August","sd":[8,17],"sb":false,"w":270,"open":"Dear Sirs,— Herewith please receive invoice of goods sent by Great Northern …","head":"Letter, Samuel F. Billington & Son, Solicitors, Whitby, to Messrs. Carter, Paterson & Co., London.","note":null,"flags":[],"line":3907},{"n":68,"ch":"VIII","cn":8,"type":"Letter","au":"Carter, Paterson & Co.","to":"Samuel F. Billington & Son","date":"21 August","sd":[8,21],"sb":false,"w":54,"open":"Dear Sirs,— We beg to acknowledge £10 received and to return cheque …","head":"Letter, Messrs. Carter, Paterson & Co., London, to Messrs. Billington & Son, Whitby.","note":null,"flags":[],"line":3946},{"n":69,"ch":"VIII","cn":8,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"18 August","sd":[8,18],"sb":false,"w":542,"open":"I am happy to-day, and write sitting on the seat in the …","head":"Mina Murray’s Journal.","note":null,"flags":[],"line":3964},{"n":70,"ch":"VIII","cn":8,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"19 August","sd":[8,19],"sb":false,"w":200,"open":"Joy, joy, joy! although not all joy. At last, news of Jonathan. …","head":"Mina Murray’s Journal.","note":null,"flags":[],"line":4011},{"n":71,"ch":"VIII","cn":8,"type":"Letter","au":"Sister Agatha","to":"Mina Harker (née Murray)","date":"12 August","sd":[8,12],"sb":false,"w":402,"open":"Dear Madam,— I write by desire of Mr. Jonathan Harker, who is …","head":"Letter, Sister Agatha, Hospital of St. Joseph and Ste. Mary, Buda-Pesth, to Miss Wilhelmina Murray.","note":null,"flags":[],"line":4030},{"n":72,"ch":"VIII","cn":8,"type":"Diary","au":"Dr. John Seward","to":null,"date":"19 August","sd":[8,19],"sb":false,"w":542,"open":"Strange and sudden change in Renfield last night. About eight o’clock he …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":4076},{"n":73,"ch":"VIII","cn":8,"type":"Diary","au":"Dr. John Seward","to":null,"date":"Later","sd":[8,19],"sb":true,"w":718,"open":"Glad I made the resolution; gladder that I kept to it. I …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":4133},{"n":74,"ch":"IX","cn":9,"type":"Letter","au":"Mina Harker (née Murray)","to":"Lucy Westenra","date":"Buda-Pesth, 24 August","sd":[8,24],"sb":false,"w":1376,"open":"My dearest Lucy,— I know you will be anxious to hear all …","head":"Letter, Mina Harker to Lucy Westenra.","note":null,"flags":[],"line":4202},{"n":75,"ch":"IX","cn":9,"type":"Letter","au":"Lucy Westenra","to":"Mina Harker (née Murray)","date":"Whitby, 30 August","sd":[8,30],"sb":false,"w":214,"open":"My dearest Mina,— Oceans of love and millions of kisses, and may …","head":"Letter, Lucy Westenra to Mina Harker.","note":null,"flags":[],"line":4322},{"n":76,"ch":"IX","cn":9,"type":"Diary","au":"Dr. John Seward","to":null,"date":"20 August","sd":[8,20],"sb":false,"w":436,"open":"The case of Renfield grows even more interesting. He has now so …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":4348},{"n":77,"ch":"IX","cn":9,"type":"Diary","au":"Dr. John Seward","to":null,"date":"23 August","sd":[8,23],"sb":false,"w":117,"open":"“The unexpected always happens.” How well Disraeli knew life. Our bird when …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":4392},{"n":78,"ch":"IX","cn":9,"type":"Diary","au":"Dr. John Seward","to":null,"date":"Later","sd":[8,23],"sb":true,"w":215,"open":"Another night adventure. Renfield artfully waited until the attendant was entering the …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":4404},{"n":79,"ch":"IX","cn":9,"type":"Diary","au":"Lucy Westenra","to":null,"date":"Hillingham, 24 August","sd":[8,24],"sb":false,"w":133,"open":"I must imitate Mina, and keep writing things down. Then we can …","head":"Lucy Westenra’s Diary","note":null,"flags":[],"line":4427},{"n":80,"ch":"IX","cn":9,"type":"Diary","au":"Lucy Westenra","to":null,"date":"25 August","sd":[8,25],"sb":false,"w":150,"open":"Another bad night. Mother did not seem to take to my proposal. …","head":"Lucy Westenra’s Diary","note":null,"flags":[],"line":4440},{"n":81,"ch":"IX","cn":9,"type":"Letter","au":"Arthur Holmwood (Lord Godalming)","to":"Dr. John Seward","date":"Albemarle Hotel, 31 August","sd":[8,31],"sb":false,"w":249,"open":"My dear Jack,— I want you to do me a favour. Lucy …","head":"Letter, Arthur Holmwood to Dr. Seward.","note":null,"flags":[],"line":4455},{"n":82,"ch":"IX","cn":9,"type":"Telegram","au":"Arthur Holmwood (Lord Godalming)","to":"Dr. John Seward","date":"1 September","sd":[9,1],"sb":false,"w":25,"open":"Am summoned to see my father, who is worse. Am writing. Write …","head":"Telegram, Arthur Holmwood to Seward.","note":null,"flags":[],"line":4482},{"n":83,"ch":"IX","cn":9,"type":"Letter","au":"Dr. John Seward","to":"Arthur Holmwood (Lord Godalming)","date":"2 September","sd":[9,2],"sb":false,"w":876,"open":"My dear old fellow,— With regard to Miss Westenra’s health I hasten …","head":"Letter from Dr. Seward to Arthur Holmwood.","note":null,"flags":[],"line":4490},{"n":84,"ch":"IX","cn":9,"type":"Letter","au":"Abraham Van Helsing","to":"Dr. John Seward","date":"2 September","sd":[9,2],"sb":false,"w":207,"open":"My good Friend,— When I have received your letter I am already …","head":"Letter, Abraham Van Helsing, M. D., D. Ph., D. Lit., etc., etc., to Dr. Seward.","note":null,"flags":[],"line":4572},{"n":85,"ch":"IX","cn":9,"type":"Letter","au":"Dr. John Seward","to":"Arthur Holmwood (Lord Godalming)","date":"3 September","sd":[9,3],"sb":false,"w":922,"open":"My dear Art,— Van Helsing has come and gone. He came on …","head":"Letter, Dr. Seward to Hon. Arthur Holmwood.","note":null,"flags":[],"line":4596},{"n":86,"ch":"IX","cn":9,"type":"Diary","au":"Dr. John Seward","to":null,"date":"4 September","sd":[9,4],"sb":false,"w":203,"open":"Zoöphagous patient still keeps up our interest in him. He had only …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":4673},{"n":87,"ch":"IX","cn":9,"type":"Diary","au":"Dr. John Seward","to":null,"date":"Later","sd":[9,4],"sb":true,"w":331,"open":"Another change in my patient. At five o’clock I looked in on …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":4692},{"n":88,"ch":"IX","cn":9,"type":"Diary","au":"Dr. John Seward","to":null,"date":"Midnight","sd":[9,4],"sb":true,"w":361,"open":"Another change in him. I had been to see Miss Westenra, whom …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":4722},{"n":89,"ch":"IX","cn":9,"type":"Telegram","au":"Dr. John Seward","to":"Abraham Van Helsing","date":"4 September","sd":[9,4],"sb":false,"w":6,"open":"Patient still better to-day.","head":"Telegram, Seward, London, to Van Helsing, Amsterdam.","note":null,"flags":[],"line":4754},{"n":90,"ch":"IX","cn":9,"type":"Telegram","au":"Dr. John Seward","to":"Abraham Van Helsing","date":"5 September","sd":[9,5],"sb":false,"w":14,"open":"Patient greatly improved. Good appetite; sleeps naturally; good spirits; colour coming back.","head":"Telegram, Seward, London, to Van Helsing, Amsterdam.","note":null,"flags":[],"line":4759},{"n":91,"ch":"IX","cn":9,"type":"Telegram","au":"Dr. John Seward","to":"Abraham Van Helsing","date":"6 September","sd":[9,6],"sb":false,"w":25,"open":"Terrible change for the worse. Come at once; do not lose an …","head":"Telegram, Seward, London, to Van Helsing, Amsterdam.","note":null,"flags":[],"line":4765},{"n":92,"ch":"X","cn":10,"type":"Letter","au":"Dr. John Seward","to":"Arthur Holmwood (Lord Godalming)","date":"6 September","sd":[9,6],"sb":false,"w":167,"open":"My dear Art,— My news to-day is not so good. Lucy this …","head":"Letter, Dr. Seward to Hon. Arthur Holmwood.","note":null,"flags":[],"line":4776},{"n":93,"ch":"X","cn":10,"type":"Diary","au":"Dr. John Seward","to":null,"date":"7 September","sd":[9,7],"sb":false,"w":2651,"open":"The first thing Van Helsing said to me when we met at …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":4801},{"n":94,"ch":"X","cn":10,"type":"Diary","au":"Dr. John Seward","to":null,"date":"8 September","sd":[9,8],"sb":false,"w":563,"open":"I sat up all night with Lucy. The opiate worked itself off …","head":"Dr. Seward’s Diary—continued.","note":null,"flags":[],"line":5054},{"n":95,"ch":"X","cn":10,"type":"Diary","au":"Dr. John Seward","to":null,"date":"9 September","sd":[9,9],"sb":false,"w":257,"open":"I was pretty tired and worn out when I got to Hillingham. …","head":"Dr. Seward’s Diary—continued.","note":null,"flags":[],"line":5113},{"n":96,"ch":"X","cn":10,"type":"Diary","au":"Lucy Westenra","to":null,"date":"9 September","sd":[9,9],"sb":false,"w":165,"open":"I feel so happy to-night. I have been so miserably weak, that …","head":"Lucy Westenra’s Diary.","note":null,"flags":[],"line":5137},{"n":97,"ch":"X","cn":10,"type":"Diary","au":"Dr. John Seward","to":null,"date":"10 September","sd":[9,10],"sb":false,"w":1278,"open":"I was conscious of the Professor’s hand on my head, and started …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":5154},{"n":98,"ch":"X","cn":10,"type":"Diary","au":"Dr. John Seward","to":null,"date":"11 September","sd":[9,11],"sb":false,"w":858,"open":"This afternoon I went over to Hillingham. Found Van Helsing in excellent …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":5278},{"n":99,"ch":"XI","cn":11,"type":"Diary","au":"Lucy Westenra","to":null,"date":"12 September","sd":[9,12],"sb":false,"w":181,"open":"How good they all are to me. I quite love that dear …","head":"Lucy Westenra’s Diary.","note":null,"flags":[],"line":5373},{"n":100,"ch":"XI","cn":11,"type":"Diary","au":"Dr. John Seward","to":null,"date":"13 September","sd":[9,13],"sb":false,"w":929,"open":"Called at the Berkeley and found Van Helsing, as usual, up to …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":5392},{"n":101,"ch":"XI","cn":11,"type":"Diary","au":"Lucy Westenra","to":null,"date":"17 September","sd":[9,17],"sb":false,"w":305,"open":"Four days and nights of peace. I am getting so strong again …","head":"Lucy Westenra’s Diary.","note":null,"flags":[],"line":5486},{"n":102,"ch":"XI","cn":11,"type":"Newspaper cutting","au":"“The Pall Mall Gazette” (reporter, unnamed)","to":null,"date":"18 September","sd":[9,18],"sb":false,"w":2041,"open":"THE ESCAPED WOLF. PERILOUS ADVENTURE OF OUR INTERVIEWER. Interview with the Keeper …","head":"“The Pall Mall Gazette,” 18 September.","note":null,"flags":[],"line":5513},{"n":103,"ch":"XI","cn":11,"type":"Diary","au":"Dr. John Seward","to":null,"date":"17 September","sd":[9,17],"sb":false,"w":333,"open":"I was engaged after dinner in my study posting up my books, …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":5727},{"n":104,"ch":"XI","cn":11,"type":"Telegram","au":"Abraham Van Helsing","to":"Dr. John Seward","date":"17 September","sd":[9,17],"sb":false,"w":40,"open":"Do not fail to be at Hillingham to-night. If not watching all …","head":"Telegram, Van Helsing, Antwerp, to Seward, Carfax.","note":"Sent to Carfax, Sussex, as no county given; delivered late by twenty-two hours","flags":[],"line":5762},{"n":105,"ch":"XI","cn":11,"type":"Diary","au":"Dr. John Seward","to":null,"date":"18 September","sd":[9,18],"sb":false,"w":88,"open":"Just off for train to London. The arrival of Van Helsing’s telegram …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":5770},{"n":106,"ch":"XI","cn":11,"type":"Memorandum","au":"Lucy Westenra","to":null,"date":"17 September. Night","sd":[9,17],"sb":false,"w":1183,"open":"I write this and leave it to be seen, so that no …","head":"Memorandum left by Lucy Westenra.","note":null,"flags":[],"line":5781},{"n":107,"ch":"XII","cn":12,"type":"Diary","au":"Dr. John Seward","to":null,"date":"18 September","sd":[9,18],"sb":false,"w":3297,"open":"I drove at once to Hillingham and arrived early. Keeping my cab …","head":"DR. SEWARD’S DIARY","note":null,"flags":[],"line":5886},{"n":108,"ch":"XII","cn":12,"type":"Diary","au":"Dr. John Seward","to":null,"date":"19 September","sd":[9,19],"sb":false,"w":387,"open":"All last night she slept fitfully, being always afraid to sleep, and …","head":"DR. SEWARD’S DIARY","note":null,"flags":[],"line":6198},{"n":109,"ch":"XII","cn":12,"type":"Letter","au":"Mina Harker (née Murray)","to":"Lucy Westenra","date":"17 September","sd":[9,17],"sb":false,"w":533,"open":"My dearest Lucy,— It seems an age since I heard from you, …","head":"Letter, Mina Harker to Lucy Westenra.","note":"Unopened by her","flags":[],"line":6238},{"n":110,"ch":"XII","cn":12,"type":"Report","au":"Patrick Hennessey","to":"Dr. John Seward","date":"20 September","sd":[9,20],"sb":false,"w":974,"open":"My dear Sir,— In accordance with your wishes, I enclose report of …","head":"Report from Patrick Hennessey, M. D., M. R. C. S. L. K. Q. C. P. I., etc., etc., to John Seward, M. D.","note":null,"flags":[],"line":6294},{"n":111,"ch":"XII","cn":12,"type":"Letter","au":"Mina Harker (née Murray)","to":"Lucy Westenra","date":"18 September","sd":[9,18],"sb":false,"w":362,"open":"My dearest Lucy,— Such a sad blow has befallen us. Mr. Hawkins …","head":"Letter, Mina Harker to Lucy Westenra.","note":"Unopened by her","flags":[],"line":6385},{"n":112,"ch":"XII","cn":12,"type":"Diary","au":"Dr. John Seward","to":null,"date":"20 September","sd":[9,20],"sb":false,"w":5263,"open":"Only resolution and habit can let me make an entry to-night. I …","head":"Dr. Seward’s Diary.","note":null,"flags":["Runs on from chapter XII into chapter XIII"],"line":6422},{"n":113,"ch":"XIII","cn":13,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"22 September","sd":[9,22],"sb":false,"w":960,"open":"In the train to Exeter. Jonathan sleeping. It seems only yesterday that …","head":"Mina Harker’s Journal.","note":null,"flags":[],"line":6963},{"n":114,"ch":"XIII","cn":13,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"Later","sd":[9,22],"sb":true,"w":112,"open":"A sad home-coming in every way—the house empty of the dear soul …","head":"Mina Harker’s Journal.","note":null,"flags":[],"line":7047},{"n":115,"ch":"XIII","cn":13,"type":"Diary","au":"Dr. John Seward","to":null,"date":"22 September","sd":[9,22],"sb":false,"w":1472,"open":"It is all over. Arthur has gone back to Ring, and has …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":7063},{"n":116,"ch":"XIII","cn":13,"type":"Newspaper cutting","au":"“The Westminster Gazette” (unsigned)","to":null,"date":"25 September","sd":[9,25],"sb":false,"w":404,"open":"A HAMPSTEAD MYSTERY. The neighbourhood of Hampstead is just at present exercised …","head":"“The Westminster Gazette,” 25 September.","note":null,"flags":[],"line":7193},{"n":117,"ch":"XIII","cn":13,"type":"Newspaper cutting","au":"“The Westminster Gazette” (unsigned)","to":null,"date":"25 September","sd":[9,25],"sb":false,"w":93,"open":"Extra Special. THE HAMPSTEAD HORROR. ANOTHER CHILD INJURED. The “Bloofer Lady.” We …","head":"“The Westminster Gazette,” 25 September.","note":null,"flags":[],"line":7235},{"n":118,"ch":"XIV","cn":14,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"23 September","sd":[9,23],"sb":false,"w":126,"open":"Jonathan is better after a bad night. I am so glad that …","head":"MINA HARKER’S JOURNAL","note":null,"flags":[],"line":7259},{"n":119,"ch":"XIV","cn":14,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"24 September","sd":[9,24],"sb":false,"w":286,"open":"I hadn’t the heart to write last night; that terrible record of …","head":"MINA HARKER’S JOURNAL","note":null,"flags":[],"line":7270},{"n":120,"ch":"XIV","cn":14,"type":"Letter","au":"Abraham Van Helsing","to":"Mina Harker (née Murray)","date":"24 September","sd":[9,24],"sb":false,"w":224,"open":"(Confidence) Dear Madam,— I pray you to pardon my writing, in that …","head":"Letter, Van Helsing to Mrs. Harker.","note":null,"flags":[],"line":7295},{"n":121,"ch":"XIV","cn":14,"type":"Telegram","au":"Mina Harker (née Murray)","to":"Abraham Van Helsing","date":"25 September","sd":[9,25],"sb":false,"w":22,"open":"Come to-day by quarter-past ten train if you can catch it. Can …","head":"Telegram, Mrs. Harker to Van Helsing.","note":null,"flags":[],"line":7322},{"n":122,"ch":"XIV","cn":14,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"25 September","sd":[9,25],"sb":false,"w":366,"open":"I cannot help feeling terribly excited as the time draws near for …","head":"MINA HARKER’S JOURNAL.","note":null,"flags":[],"line":7329},{"n":123,"ch":"XIV","cn":14,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"Later","sd":[9,25],"sb":true,"w":2409,"open":"He has come and gone. Oh, what a strange meeting, and how …","head":"MINA HARKER’S JOURNAL.","note":null,"flags":[],"line":7360},{"n":124,"ch":"XIV","cn":14,"type":"Letter","au":"Abraham Van Helsing","to":"Mina Harker (née Murray)","date":"25 September, 6 o’clock","sd":[9,25],"sb":false,"w":169,"open":"Dear Madam Mina,— I have read your husband’s so wonderful diary. You …","head":"Letter (by hand), Van Helsing to Mrs. Harker.","note":"Sent by hand","flags":[],"line":7587},{"n":125,"ch":"XIV","cn":14,"type":"Letter","au":"Mina Harker (née Murray)","to":"Abraham Van Helsing","date":"25 September, 6:30 p. m.","sd":[9,25],"sb":false,"w":167,"open":"My dear Dr. Van Helsing,— A thousand thanks for your kind letter, …","head":"Letter, Mrs. Harker to Van Helsing.","note":null,"flags":[],"line":7610},{"n":126,"ch":"XIV","cn":14,"type":"Journal","au":"Jonathan Harker","to":null,"date":"26 September","sd":[9,26],"sb":false,"w":870,"open":"I thought never to write in this diary again, but the time …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":7635},{"n":127,"ch":"XIV","cn":14,"type":"Diary","au":"Dr. John Seward","to":null,"date":"26 September","sd":[9,26],"sb":false,"w":4193,"open":"Truly there is no such thing as finality. Not a week since …","head":"Dr. Seward’s Diary.","note":null,"flags":["Runs on from chapter XIV into chapter XV"],"line":7724},{"n":128,"ch":"XV","cn":15,"type":"Diary","au":"Dr. John Seward","to":null,"date":"27 September","sd":[9,27],"sb":false,"w":1437,"open":"It was two o’clock before we found a suitable opportunity for our …","head":"DR. SEWARD’S DIARY—continued.","note":null,"flags":[],"line":8142},{"n":129,"ch":"XV","cn":15,"type":"Note","au":"Abraham Van Helsing","to":"Dr. John Seward","date":"27 September","sd":[9,27],"sb":false,"w":371,"open":"Friend John,— I write this in case anything should happen. I go …","head":"Note left by Van Helsing in his portmanteau, Berkeley Hotel directed to John Seward, M. D.","note":"Not delivered","flags":[],"line":8274},{"n":130,"ch":"XV","cn":15,"type":"Diary","au":"Dr. John Seward","to":null,"date":"28 September","sd":[9,28],"sb":false,"w":3945,"open":"It is wonderful what a good night’s sleep will do for one. …","head":"Dr. Seward’s Diary.","note":null,"flags":["Runs on from chapter XV into chapter XVI"],"line":8314},{"n":131,"ch":"XVI","cn":16,"type":"Diary","au":"Dr. John Seward","to":null,"date":"29 September, night","sd":[9,29],"sb":false,"w":2806,"open":"A little before twelve o’clock we three—Arthur, Quincey Morris, and myself—called for …","head":"DR. SEWARD’S DIARY—continued","note":null,"flags":["Runs on from chapter XVI into chapter XVII"],"line":8721},{"n":132,"ch":"XVII","cn":17,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"29 September","sd":[9,29],"sb":false,"w":843,"open":"After I had tidied myself, I went down to Dr. Seward’s study. …","head":"Mina Harker’s Journal.","note":null,"flags":[],"line":8995},{"n":133,"ch":"XVII","cn":17,"type":"Diary","au":"Dr. John Seward","to":null,"date":"29 September","sd":[9,29],"sb":false,"w":599,"open":"I was so absorbed in that wonderful diary of Jonathan Harker and …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":9087},{"n":134,"ch":"XVII","cn":17,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"29 September","sd":[9,29],"sb":false,"w":566,"open":"After dinner I came with Dr. Seward to his study. He brought …","head":"Mina Harker’s Journal.","note":null,"flags":[],"line":9144},{"n":135,"ch":"XVII","cn":17,"type":"Diary","au":"Dr. John Seward","to":null,"date":"30 September","sd":[9,30],"sb":false,"w":96,"open":"Mr. Harker arrived at nine o’clock. He had got his wife’s wire …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":9193},{"n":136,"ch":"XVII","cn":17,"type":"Diary","au":"Dr. John Seward","to":null,"date":"Later","sd":[9,30],"sb":true,"w":502,"open":"After lunch Harker and his wife went back to their own room, …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":9204},{"n":137,"ch":"XVII","cn":17,"type":"Journal","au":"Jonathan Harker","to":null,"date":"29 September, in train to London","sd":[9,29],"sb":false,"w":459,"open":"When I received Mr. Billington’s courteous message that he would give me …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":9252},{"n":138,"ch":"XVII","cn":17,"type":"Journal","au":"Jonathan Harker","to":null,"date":"30 September","sd":[9,30],"sb":false,"w":458,"open":"The station-master was good enough to give me a line to his …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":9292},{"n":139,"ch":"XVII","cn":17,"type":"Journal","au":"Jonathan Harker","to":null,"date":"Later","sd":[9,30],"sb":true,"w":17,"open":"Mina and I have worked all day, and we have put all …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":9337},{"n":140,"ch":"XVII","cn":17,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"30 September","sd":[9,30],"sb":false,"w":189,"open":"I am so glad that I hardly know how to contain myself. …","head":"Mina Harker’s Journal","note":null,"flags":[],"line":9343},{"n":141,"ch":"XVII","cn":17,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"Later","sd":[9,30],"sb":true,"w":1266,"open":"Lord Godalming and Mr. Morris arrived earlier than we expected. Dr. Seward …","head":"Mina Harker’s Journal","note":null,"flags":[],"line":9361},{"n":142,"ch":"XVIII","cn":18,"type":"Diary","au":"Dr. John Seward","to":null,"date":"30 September","sd":[9,30],"sb":false,"w":1876,"open":"I got home at five o’clock, and found that Godalming and Morris …","head":"DR. SEWARD’S DIARY","note":null,"flags":[],"line":9480},{"n":143,"ch":"XVIII","cn":18,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"30 September","sd":[9,30],"sb":false,"w":3050,"open":"When we met in Dr. Seward’s study two hours after dinner, which …","head":"Mina Harker’s Journal.","note":null,"flags":[],"line":9665},{"n":144,"ch":"XVIII","cn":18,"type":"Diary","au":"Dr. John Seward","to":null,"date":"1 October, 4 a. m.","sd":[10,1],"sb":false,"w":2026,"open":"Just as we were about to leave the house, an urgent message …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":9929},{"n":145,"ch":"XIX","cn":19,"type":"Journal","au":"Jonathan Harker","to":null,"date":"1 October, 5 a. m.","sd":[10,1],"sb":false,"w":2993,"open":"I went with the party to the search with an easy mind, …","head":"JONATHAN HARKER’S JOURNAL","note":null,"flags":[],"line":10121},{"n":146,"ch":"XIX","cn":19,"type":"Journal","au":"Jonathan Harker","to":null,"date":"1 October, later","sd":[10,1],"sb":false,"w":172,"open":"I suppose it was natural that we should have all overslept ourselves, …","head":"JONATHAN HARKER’S JOURNAL","note":null,"flags":[],"line":10380},{"n":147,"ch":"XIX","cn":19,"type":"Diary","au":"Dr. John Seward","to":null,"date":"1 October","sd":[10,1],"sb":false,"w":729,"open":"It was towards noon when I was awakened by the Professor walking …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":10397},{"n":148,"ch":"XIX","cn":19,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"1 October","sd":[10,1],"sb":false,"w":1456,"open":"It is strange to me to be kept in the dark as …","head":"Mina Harker’s Journal.","note":null,"flags":[],"line":10467},{"n":149,"ch":"XIX","cn":19,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"2 October 10 p. m.","sd":[10,2],"sb":false,"w":328,"open":"Last night I slept, but did not dream. I must have slept …","head":"Mina Harker’s Journal.","note":null,"flags":[],"line":10581},{"n":150,"ch":"XX","cn":20,"type":"Journal","au":"Jonathan Harker","to":null,"date":"1 October, evening","sd":[10,1],"sb":false,"w":807,"open":"I found Thomas Snelling in his house at Bethnal Green, but unhappily …","head":"JONATHAN HARKER’S JOURNAL","note":null,"flags":[],"line":10613},{"n":151,"ch":"XX","cn":20,"type":"Journal","au":"Jonathan Harker","to":null,"date":"2 October, evening","sd":[10,2],"sb":false,"w":2486,"open":"A long and trying and exciting day. By the first post I …","head":"JONATHAN HARKER’S JOURNAL","note":null,"flags":[],"line":10681},{"n":152,"ch":"XX","cn":20,"type":"Diary","au":"Dr. John Seward","to":null,"date":"1 October","sd":[10,1],"sb":false,"w":1825,"open":"I am puzzled afresh about Renfield. His moods change so rapidly that …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":10929},{"n":153,"ch":"XX","cn":20,"type":"Diary","au":"Dr. John Seward","to":null,"date":"Later","sd":[10,1],"sb":true,"w":162,"open":"I went after my round to Van Helsing and told him my …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":11130},{"n":154,"ch":"XX","cn":20,"type":"Letter","au":"Mitchell, Sons and Candy","to":"Arthur Holmwood (Lord Godalming)","date":"1 October","sd":[10,1],"sb":false,"w":112,"open":"“My Lord, “We are at all times only too happy to meet …","head":"Letter, Mitchell, Sons and Candy to Lord Godalming.","note":null,"flags":[],"line":11147},{"n":155,"ch":"XX","cn":20,"type":"Diary","au":"Dr. John Seward","to":null,"date":"2 October","sd":[10,2],"sb":false,"w":342,"open":"I placed a man in the corridor last night, and told him …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":11170},{"n":156,"ch":"XX","cn":20,"type":"Diary","au":"Dr. John Seward","to":null,"date":"Later","sd":[10,2],"sb":true,"w":164,"open":"We have met again. We seem at last to be on the …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":11206},{"n":157,"ch":"XXI","cn":21,"type":"Diary","au":"Dr. John Seward","to":null,"date":"3 October","sd":[10,3],"sb":false,"w":6201,"open":"Let me put down with exactness all that happened, as well as …","head":"DR. SEWARD’S DIARY","note":null,"flags":[],"line":11231},{"n":158,"ch":"XXII","cn":22,"type":"Journal","au":"Jonathan Harker","to":null,"date":"3 October","sd":[10,3],"sb":false,"w":4410,"open":"As I must do something or go mad, I write this diary. …","head":"JONATHAN HARKER’S JOURNAL","note":null,"flags":[],"line":11794},{"n":159,"ch":"XXII","cn":22,"type":"Journal","au":"Jonathan Harker","to":null,"date":"Piccadilly, 12:30 o’clock","sd":[10,3],"sb":true,"w":1061,"open":"Just before we reached Fenchurch Street Lord Godalming said to me:— “Quincey …","head":"JONATHAN HARKER’S JOURNAL","note":null,"flags":[],"line":12190},{"n":160,"ch":"XXIII","cn":23,"type":"Diary","au":"Dr. John Seward","to":null,"date":"3 October","sd":[10,3],"sb":false,"w":3786,"open":"The time seemed terribly long whilst we were waiting for the coming …","head":"DR. SEWARD’S DIARY","note":null,"flags":[],"line":12290},{"n":161,"ch":"XXIII","cn":23,"type":"Journal","au":"Jonathan Harker","to":null,"date":"3-4 October, close to midnight","sd":[10,4],"sb":false,"w":308,"open":"I thought yesterday would never end. There was over me a yearning …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":12628},{"n":162,"ch":"XXIII","cn":23,"type":"Journal","au":"Jonathan Harker","to":null,"date":"Later","sd":[10,4],"sb":true,"w":188,"open":"I must have fallen asleep, for I was awaked by Mina, who …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":12654},{"n":163,"ch":"XXIII","cn":23,"type":"Journal","au":"Jonathan Harker","to":null,"date":"4 October, morning","sd":[10,4],"sb":false,"w":1400,"open":"Once again during the night I was wakened by Mina. This time …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":12677},{"n":164,"ch":"XXIV","cn":24,"type":"Phonograph diary","au":"Abraham Van Helsing","to":null,"date":null,"sd":null,"sb":false,"w":405,"open":"This to Jonathan Harker. You are to stay with your dear Madam …","head":"DR. SEWARD’S PHONOGRAPH DIARY, SPOKEN BY VAN HELSING","note":"Spoken into Dr. Seward’s phonograph","flags":[],"line":12838},{"n":165,"ch":"XXIV","cn":24,"type":"Journal","au":"Jonathan Harker","to":null,"date":"4 October","sd":[10,4],"sb":false,"w":248,"open":"When I read to Mina, Van Helsing’s message in the phonograph, the …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":12873},{"n":166,"ch":"XXIV","cn":24,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"5 October, 5 p. m.","sd":[10,5],"sb":false,"w":2518,"open":"Our meeting for report. Present: Professor Van Helsing, Lord Godalming, Dr. Seward, …","head":"Mina Harker’s Journal.","note":null,"flags":[],"line":12900},{"n":167,"ch":"XXIV","cn":24,"type":"Diary","au":"Dr. John Seward","to":null,"date":"5 October","sd":[10,5],"sb":false,"w":438,"open":"We all rose early, and I think that sleep did much for …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":13104},{"n":168,"ch":"XXIV","cn":24,"type":"Diary","au":"Dr. John Seward","to":null,"date":"Later","sd":[10,5],"sb":true,"w":494,"open":"When the Professor came in, we talked over the state of things. …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":13143},{"n":169,"ch":"XXIV","cn":24,"type":"Diary","au":"Dr. John Seward","to":null,"date":"Later","sd":[10,5],"sb":true,"w":567,"open":"At the very outset of our meeting a great personal relief was …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":13189},{"n":170,"ch":"XXIV","cn":24,"type":"Journal","au":"Jonathan Harker","to":null,"date":"5 October, afternoon","sd":[10,5],"sb":false,"w":133,"open":"For some time after our meeting this morning I could not think. …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":13246},{"n":171,"ch":"XXIV","cn":24,"type":"Journal","au":"Jonathan Harker","to":null,"date":"Later","sd":[10,5],"sb":true,"w":303,"open":"How strange it all is. I sat watching Mina’s happy sleep, and …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":13259},{"n":172,"ch":"XXIV","cn":24,"type":"Journal","au":"Jonathan Harker","to":null,"date":"Later, midnight","sd":[10,5],"sb":true,"w":114,"open":"Mina has been bright and cheerful all the evening. So much so …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":13294},{"n":173,"ch":"XXIV","cn":24,"type":"Journal","au":"Jonathan Harker","to":null,"date":"6 October, morning","sd":[10,6],"sb":false,"w":934,"open":"Another surprise. Mina woke me early, about the same time as yesterday, …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":13306},{"n":174,"ch":"XXIV","cn":24,"type":"Journal","au":"Jonathan Harker","to":null,"date":"Later","sd":[10,6],"sb":true,"w":141,"open":"It is all done; my will is made, and all complete. Mina …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":13398},{"n":175,"ch":"XXV","cn":25,"type":"Diary","au":"Dr. John Seward","to":null,"date":"11 October, Evening","sd":[10,11],"sb":false,"w":1700,"open":"Jonathan Harker has asked me to note this, as he says he …","head":"DR. SEWARD’S DIARY","note":null,"flags":[],"line":13421},{"n":176,"ch":"XXV","cn":25,"type":"Journal","au":"Jonathan Harker","to":null,"date":"15 October, Varna","sd":[10,15],"sb":false,"w":588,"open":"We left Charing Cross on the morning of the 12th, got to …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":13586},{"n":177,"ch":"XXV","cn":25,"type":"Journal","au":"Jonathan Harker","to":null,"date":"16 October","sd":[10,16],"sb":false,"w":47,"open":"Mina’s report still the same: lapping waves and rushing water, darkness and …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":13637},{"n":178,"ch":"XXV","cn":25,"type":"Journal","au":"Jonathan Harker","to":null,"date":"17 October","sd":[10,17],"sb":false,"w":298,"open":"Everything is pretty well fixed now, I think, to welcome the Count …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":13644},{"n":179,"ch":"XXV","cn":25,"type":"Journal","au":"Jonathan Harker","to":null,"date":"24 October","sd":[10,24],"sb":false,"w":34,"open":"A whole week of waiting. Daily telegrams to Godalming, but only the …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":13670},{"n":180,"ch":"XXV","cn":25,"type":"Telegram","au":"Rufus Smith, Lloyd’s","to":"Arthur Holmwood (Lord Godalming)","date":"October 24th","sd":[10,24],"sb":false,"w":7,"open":"Czarina Catherine reported this morning from Dardanelles.","head":"Telegram, October 24th. Rufus Smith, Lloyd’s, London, to Lord Godalming, care of H. B. M. Vice-Consul, Varna.","note":null,"flags":[],"line":13680},{"n":181,"ch":"XXV","cn":25,"type":"Diary","au":"Dr. John Seward","to":null,"date":"25 October","sd":[10,25],"sb":false,"w":360,"open":"How I miss my phonograph! To write diary with a pen is …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":13685},{"n":182,"ch":"XXV","cn":25,"type":"Diary","au":"Dr. John Seward","to":null,"date":"25 October, Noon","sd":[10,25],"sb":false,"w":235,"open":"No news yet of the ship’s arrival. Mrs. Harker’s hypnotic report this …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":13717},{"n":183,"ch":"XXV","cn":25,"type":"Diary","au":"Dr. John Seward","to":null,"date":"Later","sd":[10,25],"sb":true,"w":56,"open":"Our opinion was justified, for when after a refreshing sleep of some …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":13739},{"n":184,"ch":"XXV","cn":25,"type":"Diary","au":"Dr. John Seward","to":null,"date":"26 October","sd":[10,26],"sb":false,"w":86,"open":"Another day and no tidings of the Czarina Catherine. She ought to …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":13747},{"n":185,"ch":"XXV","cn":25,"type":"Diary","au":"Dr. John Seward","to":null,"date":"27 October, Noon","sd":[10,27],"sb":false,"w":125,"open":"Most strange; no news yet of the ship we wait for. Mrs. …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":13757},{"n":186,"ch":"XXV","cn":25,"type":"Telegram","au":"Rufus Smith, Lloyd’s","to":"Arthur Holmwood (Lord Godalming)","date":"28 October","sd":[10,28],"sb":false,"w":9,"open":"Czarina Catherine reported entering Galatz at one o’clock to-day.","head":"Telegram. Rufus Smith, London, to Lord Godalming, care H. B. M. Vice Consul, Varna.","note":null,"flags":["Has no heading of its own; it stands under “Dr. Seward’s Diary.”"],"line":13771},{"n":187,"ch":"XXV","cn":25,"type":"Diary","au":"Dr. John Seward","to":null,"date":"28 October","sd":[10,28],"sb":false,"w":2676,"open":"When the telegram came announcing the arrival in Galatz I do not …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":13780},{"n":188,"ch":"XXVI","cn":26,"type":"Diary","au":"Dr. John Seward","to":null,"date":"29 October","sd":[10,29],"sb":false,"w":714,"open":"This is written in the train from Varna to Galatz. Last night …","head":"DR. SEWARD’S DIARY","note":null,"flags":[],"line":14023},{"n":189,"ch":"XXVI","cn":26,"type":"Diary","au":"Dr. John Seward","to":null,"date":"Later","sd":[10,29],"sb":true,"w":269,"open":"Sunset has come and gone. Fortunately it came at a time when …","head":"DR. SEWARD’S DIARY","note":null,"flags":[],"line":14091},{"n":190,"ch":"XXVI","cn":26,"type":"Diary","au":"Dr. John Seward","to":null,"date":"30 October, 7 a. m.","sd":[10,30],"sb":false,"w":324,"open":"We are near Galatz now, and I may not have time to …","head":"DR. SEWARD’S DIARY","note":null,"flags":[],"line":14117},{"n":191,"ch":"XXVI","cn":26,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"30 October","sd":[10,30],"sb":false,"w":93,"open":"Mr. Morris took me to the hotel where our rooms had been …","head":"Mina Harker’s Journal.","note":null,"flags":[],"line":14155},{"n":192,"ch":"XXVI","cn":26,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"Later","sd":[10,30],"sb":true,"w":36,"open":"Lord Godalming has returned. The Consul is away, and the Vice-Consul sick; …","head":"Mina Harker’s Journal.","note":null,"flags":[],"line":14166},{"n":193,"ch":"XXVI","cn":26,"type":"Journal","au":"Jonathan Harker","to":null,"date":"30 October","sd":[10,30],"sb":false,"w":1272,"open":"At nine o’clock Dr. Van Helsing, Dr. Seward, and I called on …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":14173},{"n":194,"ch":"XXVI","cn":26,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"30 October, evening","sd":[10,30],"sb":false,"w":1412,"open":"They were so tired and worn out and dispirited that there was …","head":"Mina Harker’s Journal.","note":null,"flags":["Interrupted by another document, then resumed under “Mina Harker’s Journal—continued.”"],"line":14285},{"n":195,"ch":"XXVI","cn":26,"type":"Memorandum","au":"Mina Harker (née Murray)","to":null,"date":null,"sd":null,"sb":false,"w":1016,"open":"Ground of inquiry.—Count Dracula’s problem is to get back to his own …","head":"Mina Harker’s Memorandum.","note":"Entered in her Journal","flags":[],"line":14322},{"n":196,"ch":"XXVI","cn":26,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"Later","sd":[10,30],"sb":true,"w":334,"open":"Oh, it did me good to see the way that these brave …","head":"Mina Harker’s Journal—continued.","note":null,"flags":[],"line":14532},{"n":197,"ch":"XXVI","cn":26,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"Later","sd":[10,30],"sb":true,"w":49,"open":"It took all my courage to say good-bye to my darling. We …","head":"Mina Harker’s Journal—continued.","note":null,"flags":[],"line":14560},{"n":198,"ch":"XXVI","cn":26,"type":"Journal","au":"Jonathan Harker","to":null,"date":"October 30. Night","sd":[10,30],"sb":false,"w":420,"open":"I am writing this in the light from the furnace door of …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":14568},{"n":199,"ch":"XXVI","cn":26,"type":"Journal","au":"Jonathan Harker","to":null,"date":"31 October","sd":[10,31],"sb":false,"w":84,"open":"Still hurrying along. The day has come, and Godalming is sleeping. I …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":14604},{"n":200,"ch":"XXVI","cn":26,"type":"Journal","au":"Jonathan Harker","to":null,"date":"1 November, evening","sd":[11,1],"sb":false,"w":235,"open":"No news all day; we have found nothing of the kind we …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":14614},{"n":201,"ch":"XXVI","cn":26,"type":"Journal","au":"Jonathan Harker","to":null,"date":"2 November, morning","sd":[11,2],"sb":false,"w":270,"open":"It is broad daylight. That good fellow would not wake me. He …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":14635},{"n":202,"ch":"XXVI","cn":26,"type":"Diary","au":"Dr. John Seward","to":null,"date":"2 November","sd":[11,2],"sb":false,"w":67,"open":"Three days on the road. No news, and no time to write …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":14659},{"n":203,"ch":"XXVI","cn":26,"type":"Diary","au":"Dr. John Seward","to":null,"date":"3 November","sd":[11,3],"sb":false,"w":48,"open":"We heard at Fundu that the launch had gone up the Bistritza. …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":14667},{"n":204,"ch":"XXVI","cn":26,"type":"Diary","au":"Dr. John Seward","to":null,"date":"4 November","sd":[11,4],"sb":false,"w":134,"open":"To-day we heard of the launch having been detained by an accident …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":14674},{"n":205,"ch":"XXVI","cn":26,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"31 October","sd":[10,31],"sb":false,"w":149,"open":"Arrived at Veresti at noon. The Professor tells me that this morning …","head":"Mina Harker’s Journal.","note":null,"flags":[],"line":14688},{"n":206,"ch":"XXVI","cn":26,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"Later","sd":[10,31],"sb":true,"w":182,"open":"Dr. Van Helsing has returned. He has got the carriage and horses; …","head":"Mina Harker’s Journal.","note":null,"flags":[],"line":14703},{"n":207,"ch":"XXVII","cn":27,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"1 November","sd":[11,1],"sb":false,"w":409,"open":"All day long we have travelled, and at a good speed. The …","head":"MINA HARKER’S JOURNAL","note":null,"flags":[],"line":14729},{"n":208,"ch":"XXVII","cn":27,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"2 November, morning","sd":[11,2],"sb":false,"w":105,"open":"I was successful, and we took turns driving all night; now the …","head":"MINA HARKER’S JOURNAL","note":null,"flags":[],"line":14762},{"n":209,"ch":"XXVII","cn":27,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"2 November, night","sd":[11,2],"sb":false,"w":279,"open":"All day long driving. The country gets wilder as we go, and …","head":"MINA HARKER’S JOURNAL","note":null,"flags":[],"line":14773},{"n":210,"ch":"XXVII","cn":27,"type":"Memorandum","au":"Abraham Van Helsing","to":null,"date":"4 November","sd":[11,4],"sb":false,"w":1116,"open":"This to my old and true friend John Seward, M.D., of Purfleet, …","head":"Memorandum by Abraham Van Helsing.","note":null,"flags":[],"line":14797},{"n":211,"ch":"XXVII","cn":27,"type":"Memorandum","au":"Abraham Van Helsing","to":null,"date":"5 November, morning","sd":[11,5],"sb":false,"w":1557,"open":"Let me be accurate in everything, for though you and I have …","head":"Memorandum by Abraham Van Helsing.","note":null,"flags":[],"line":14890},{"n":212,"ch":"XXVII","cn":27,"type":"Journal","au":"Jonathan Harker","to":null,"date":"4 November, evening","sd":[11,4],"sb":false,"w":106,"open":"The accident to the launch has been a terrible thing for us. …","head":"Jonathan Harker’s Journal.","note":null,"flags":[],"line":15027},{"n":213,"ch":"XXVII","cn":27,"type":"Diary","au":"Dr. John Seward","to":null,"date":"5 November","sd":[11,5],"sb":false,"w":118,"open":"With the dawn we saw the body of Szgany before us dashing …","head":"Dr. Seward’s Diary.","note":null,"flags":[],"line":15039},{"n":214,"ch":"XXVII","cn":27,"type":"Memorandum","au":"Abraham Van Helsing","to":null,"date":"5 November, afternoon","sd":[11,5],"sb":false,"w":1343,"open":"I am at least sane. Thank God for that mercy at all …","head":"Dr. Van Helsing’s Memorandum.","note":null,"flags":[],"line":15052},{"n":215,"ch":"XXVII","cn":27,"type":"Journal","au":"Mina Harker (née Murray)","to":null,"date":"6 November","sd":[11,6],"sb":false,"w":2559,"open":"It was late in the afternoon when the Professor and I took …","head":"Mina Harker’s Journal.","note":null,"flags":[],"line":15169},{"n":216,"ch":"XXVII","cn":27,"type":"Note","au":"Jonathan Harker","to":null,"date":null,"sd":null,"sb":false,"w":348,"open":"Seven years ago we all went through the flames; and the happiness …","head":"NOTE","note":null,"flags":["Author taken from the signature, not from a heading","Printed after the end of chapter XXVII"],"line":15403}]
+</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("data").textContent);
+  var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var state = { q: "", type: "", author: "", key: "n", dir: 1 };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var rowsEl = $("rows"), statusEl = $("status"), aid = $("aid");
+  var qEl = $("q"), typeEl = $("f-type"), authorEl = $("f-author"), sortEl = $("f-sort");
+
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  /* Each record gets one lower-case string to search in. */
+  DATA.forEach(function (d) {
+    d.hay = [d.type, d.au, d.to || "", d.date || "no date", d.head, d.open, d.note || "",
+             d.flags.join(" "), "chapter " + d.ch].join(" \n ").toLowerCase();
+    d.dk = d.sd ? d.sd[0] * 100 + d.sd[1] : null;
+    d.ak = d.au.replace(/^“?(The )?/, "");   /* "The Dailygraph" files under D */
+  });
+
+  /* Fill the two filter menus from the data, with counts. */
+  function fillSelect(sel, field) {
+    var counts = {};
+    DATA.forEach(function (d) { counts[d[field]] = (counts[d[field]] || 0) + 1; });
+    Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); })
+      .forEach(function (k) {
+        var o = el("option", null, k + " (" + counts[k] + ")");
+        o.value = k;
+        sel.appendChild(o);
+      });
+  }
+  fillSelect(typeEl, "type");
+  fillSelect(authorEl, "au");
+
+  function compare(a, b) {
+    var k = state.key, r = 0;
+    if (k === "w") r = a.w - b.w;
+    else if (k === "type") r = a.type.localeCompare(b.type);
+    else if (k === "au") r = a.ak.localeCompare(b.ak);
+    else if (k === "date") {
+      /* documents with no date always go last, whichever way the sort runs */
+      if (a.dk === null && b.dk === null) return a.n - b.n;
+      if (a.dk === null) return 1;
+      if (b.dk === null) return -1;
+      r = a.dk - b.dk;
+    }
+    return r * state.dir || a.n - b.n;
+  }
+
+  function makeRow(d) {
+    var tr = el("tr"); tr.setAttribute("role", "row");
+    function cell(cls, text) {
+      var td = el("td", cls, text); td.setAttribute("role", "cell"); tr.appendChild(td); return td;
+    }
+    /* "no.", "ch." and "words" are read out by screen readers at any width
+       and shown on narrow screens, where the column headings are removed. */
+    var n = cell("n"); n.appendChild(el("span", "sr-only", "no. ")); n.appendChild(document.createTextNode(d.n));
+    var ch = cell("ch"); ch.appendChild(el("span", "lbl", "ch. ")); ch.appendChild(document.createTextNode(d.ch));
+    cell("ty", d.type);
+    var au = cell("au", d.au);
+    if (d.to) au.appendChild(el("span", "to", "to " + d.to));
+    var dt = cell("dt");
+    if (d.date) {
+      dt.appendChild(document.createTextNode(d.date));
+      if (d.sb && d.sd) dt.appendChild(el("span", "borrowed", " [" + d.sd[1] + " " + MONTHS[d.sd[0] - 1] + "]"));
+    } else {
+      dt.appendChild(el("span", "none", "no date"));
+    }
+    var w = cell("w", fmt(d.w)); w.appendChild(el("span", "lbl", " words"));
+    var op = cell("op");
+    op.appendChild(el("span", "open", d.open));
+    if (d.note) op.appendChild(el("span", "meta", "Note under the heading: " + d.note + "."));
+    d.flags.forEach(function (f) { op.appendChild(el("span", "meta flag", f + ".")); });
+    op.appendChild(el("span", "meta src", "Heading: " + d.head + "  |  begins at line " + fmt(d.line)));
+    return tr;
+  }
+
+  function render() {
+    var q = state.q.trim().toLowerCase();
+    var terms = q ? q.split(/\s+/) : [];
+    var list = DATA.filter(function (d) {
+      if (state.type && d.type !== state.type) return false;
+      if (state.author && d.au !== state.author) return false;
+      for (var i = 0; i < terms.length; i++) if (d.hay.indexOf(terms[i]) === -1) return false;
+      return true;
+    }).sort(compare);
+
+    var frag = document.createDocumentFragment();
+    list.forEach(function (d) { frag.appendChild(makeRow(d)); });
+    rowsEl.textContent = "";
+    rowsEl.appendChild(frag);
+    if (!list.length) {
+      var tr = el("tr"); tr.setAttribute("role", "row");
+      var td = el("td", "op empty", "No document matches. Clear the search or choose Reset.");
+      td.setAttribute("role", "cell"); tr.appendChild(td); rowsEl.appendChild(tr);
+    }
+
+    var words = list.reduce(function (s, d) { return s + d.w; }, 0);
+    statusEl.textContent = "Showing " + list.length + " of " + DATA.length + " documents, " + fmt(words) + " words.";
+
+    /* keep the column headers and the sort menu in step */
+    var heads = aid.querySelectorAll("thead th[data-key]");
+    for (var i = 0; i < heads.length; i++) {
+      var th = heads[i], on = th.getAttribute("data-key") === state.key &&
+        (state.key !== "n" || th.className === "n");
+      if (on) th.setAttribute("aria-sort", state.dir === 1 ? "ascending" : "descending");
+      else th.removeAttribute("aria-sort");
+    }
+    var v = state.key + ":" + state.dir;
+    var has = false;
+    for (var j = 0; j < sortEl.options.length; j++) if (sortEl.options[j].value === v) has = true;
+    if (!has) {
+      var o = el("option", null, "Custom"); o.value = v; o.id = "custom-sort";
+      var old = $("custom-sort"); if (old) old.remove();
+      var names = { n: "Order in the book, reversed", au: "Author, Z to A", type: "Type, Z to A" };
+      o.textContent = names[state.key] || "As chosen in the column heading";
+      sortEl.appendChild(o);
+    }
+    sortEl.value = v;
+  }
+
+  qEl.addEventListener("input", function () { state.q = qEl.value; render(); });
+  typeEl.addEventListener("change", function () { state.type = typeEl.value; render(); });
+  authorEl.addEventListener("change", function () { state.author = authorEl.value; render(); });
+  sortEl.addEventListener("change", function () {
+    var p = sortEl.value.split(":"); state.key = p[0]; state.dir = Number(p[1]); render();
+  });
+  $("reset").addEventListener("click", function () {
+    state = { q: "", type: "", author: "", key: "n", dir: 1 };
+    qEl.value = ""; typeEl.value = ""; authorEl.value = ""; render();
+  });
+  $("show-src").addEventListener("change", function (e) {
+    aid.classList.toggle("show-src", e.target.checked);
+  });
+  aid.querySelector("thead").addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("button") : null;
+    if (!btn) return;
+    var key = btn.parentNode.getAttribute("data-key");
+    if (state.key === key) state.dir = -state.dir;
+    else { state.key = key; state.dir = key === "w" ? -1 : 1; }
+    render();
+  });
+  /* A name in the chart filters the list to that hand. */
+  var picks = document.querySelectorAll(".pick");
+  for (var i = 0; i < picks.length; i++) {
+    picks[i].addEventListener("click", function () {
+      state.author = this.getAttribute("data-author");
+      authorEl.value = state.author;
+      render();
+      $("h-aid").scrollIntoView();
+      $("h-aid").focus({ preventScroll: true });
+    });
+  }
+
+  /* In-page links: scroll and move focus without changing the address,
+     so they behave the same inside a frame. */
+  var jumps = document.querySelectorAll('a[href^="#"]');
+  for (var k = 0; k < jumps.length; k++) {
+    jumps[k].addEventListener("click", function (e) {
+      var target = $(this.getAttribute("href").slice(1));
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView();
+      target.focus({ preventScroll: true });
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

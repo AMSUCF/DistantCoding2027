@@ -1,0 +1,3098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who gets an epigraph: a census of the chapter epigraphs in Middlemarch</title>
+<style>
+  :root {
+    --paper: #f6f1e4;
+    --ink: #1a1626;
+    --accent: #8a3a3a;
+    --muted: #5b5468;      /* secondary text; 6.4 to 1 on the paper */
+    --rule: #d6ccb4;       /* hairlines */
+    --wash: #ede6d3;       /* quiet panels */
+    --bar: #4a4360;        /* bars for named writers */
+    --serif: Georgia, "Iowan Old Style", serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    --pad: clamp(14px, 3.4vw, 30px);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 1.0625rem;          /* 17px */
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .wrap { max-width: 58rem; margin: 0 auto; padding: 0 var(--pad); }
+  .mono { font-family: var(--mono); font-size: 0.875rem; }
+
+  /* ---------- first screen ---------- */
+  .first { border-bottom: 1px solid var(--rule); padding: 12px 0 10px; }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 .sub { letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--muted); }
+  .finding { margin: 0 0 6px; font-size: clamp(1.3rem, 4vw, 1.75rem); line-height: 1.2; }
+  .figures { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 clamp(10px, 2.5vw, 24px); }
+  .figures li { border-top: 3px solid var(--ink); padding-top: 2px; }
+  .figures li.none { border-top-color: var(--accent); }
+  .figures b { display: block; font-weight: 400; font-size: clamp(3.1rem, 12.5vw, 5.5rem); line-height: 1.08; }
+  .figures li.none b { color: var(--accent); }
+  .figures li > span { display: block; font-size: clamp(0.95rem, 2.75vw, 1.2rem); line-height: 1.25; }
+  .figures small { display: block; font-size: inherit; color: var(--muted); }
+  .lead { margin: 0 0 6px; font-size: clamp(1.15rem, 3.5vw, 1.5rem); line-height: 1.25; }
+  .lead b { color: var(--accent); }
+  .status, .source { margin: 0; font-size: 0.94rem; line-height: 1.35; color: var(--muted); }
+  .status { color: var(--ink); font-style: italic; }
+  .jump { margin: 8px 0 0; font-size: 0.94rem; }
+  .jump a { margin-right: 1.1em; white-space: nowrap; }
+
+  /* ---------- sections ---------- */
+  section { padding: 1.6rem 0 0.4rem; }
+  h2 { margin: 0 0 0.5rem; font-size: 1.35rem; line-height: 1.25; font-weight: 700; }
+  h2:focus { outline: none; }
+  h2 + .dek { margin: -0.3rem 0 0.9rem; color: var(--muted); }
+  p { margin: 0 0 0.8rem; }
+  .method p, .weak li { max-width: 46rem; }
+
+  /* ---------- chart ---------- */
+  figure { margin: 0; }
+  .bars { list-style: none; margin: 0; padding: 0; }
+  .bars li.gap { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); }
+  .bar-row {
+    display: grid; grid-template-columns: minmax(8.5rem, 32%) 1fr; align-items: center; gap: 10px;
+    width: 100%; margin: 0; padding: 5px 6px; border: 0; border-radius: 4px;
+    background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .bar-row:hover { background: var(--wash); }
+  .bar-label { line-height: 1.2; }
+  .bar-track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .bar-fill { height: 16px; flex: 0 0 auto; width: calc(var(--w) * (100% - 3.2em)); min-width: 2px; background: var(--bar); border-radius: 0 4px 4px 0; }
+  .bar-fill.none { background: var(--accent); }
+  .bar-value { font-family: var(--mono); font-size: 0.94rem; }
+  figcaption { margin-top: 0.8rem; color: var(--muted); font-size: 0.97rem; max-width: 46rem; }
+  details { margin: 0.8rem 0; }
+  summary { cursor: pointer; color: var(--accent); width: fit-content; padding: 2px 0; }
+  .table-scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.94rem; margin-top: 0.5rem; }
+  caption { text-align: left; color: var(--muted); padding-bottom: 0.4rem; }
+  th, td { text-align: left; vertical-align: top; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--rule); }
+  th { font-weight: 700; }
+  td.num, th.num { text-align: right; padding-right: 14px; }
+  td.num { font-family: var(--mono); }
+  td.chs { font-family: var(--mono); font-size: 0.875rem; }
+
+  /* ---------- controls ---------- */
+  .controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; align-items: end; margin: 0 0 0.6rem; }
+  .controls .field { min-width: 0; }
+  .controls .field.search { grid-column: 1 / -1; }
+  .controls label { display: block; font-size: 0.94rem; color: var(--muted); margin-bottom: 2px; }
+  .controls input, .controls select, .controls button {
+    width: 100%; min-height: 2.6rem; padding: 0.35rem 0.55rem;
+    font: inherit; font-size: 1rem; color: var(--ink);
+    background: #fffdf6; border: 1px solid #8d8598; border-radius: 4px;
+  }
+  .controls button { cursor: pointer; background: var(--wash); }
+  .controls button:hover { background: var(--rule); }
+  .count { margin: 0 0 0.4rem; font-family: var(--mono); font-size: 0.94rem; }
+
+  /* ---------- census list ---------- */
+  .census { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+  .entry { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: 4px 14px; padding: 12px 0 12px; border-bottom: 1px solid var(--rule); }
+  .entry[hidden] { display: none; }
+  .ch { font-family: var(--mono); line-height: 1.3; }
+  .ch .roman { display: block; font-size: 1.15rem; color: var(--accent); font-weight: 700; }
+  .ch .where { display: block; font-size: 0.875rem; color: var(--muted); white-space: nowrap; }
+  .q { font-size: 1.06rem; line-height: 1.42; }
+  .q .para + .para { margin-top: 0.55em; }
+  .q .l { display: block; padding-left: calc(1.4em + var(--ind, 0em)); text-indent: -1.4em; }
+  .q .cut { color: var(--muted); }
+  .more { margin: 4px 0 0; padding: 2px 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 0.94rem; text-decoration: underline; cursor: pointer; }
+  .meta { grid-column: 2; margin: 8px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; }
+  .meta div { min-width: 0; }
+  .meta dt { font-size: 0.875rem; color: var(--muted); }
+  .meta dd { margin: 0; overflow-wrap: anywhere; line-height: 1.35; }
+  .meta dd.mono { font-size: 0.875rem; }
+  .kind { display: block; font-family: var(--mono); font-size: 0.875rem; color: var(--muted); }
+  .kind.none { color: var(--accent); }
+  .flags { grid-column: 2; margin: 6px 0 0; padding: 0; list-style: none; font-size: 0.94rem; color: var(--muted); }
+  .flags li::before { content: "Note: "; font-style: italic; }
+  .empty { padding: 1rem 0; }
+
+  .weak ul { padding-left: 1.2rem; margin: 0 0 0.8rem; }
+  .weak li { margin-bottom: 0.35rem; }
+  footer { margin-top: 1.6rem; padding: 1rem 0 2rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.94rem; }
+
+  @media (max-width: 560px) {
+    .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bar-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .entry { grid-template-columns: minmax(0, 1fr); }
+    .ch .roman, .ch .where { display: inline; margin-right: 0.6em; }
+    .ch .where + .where::before { content: "\00b7\00a0\00a0"; }
+    .meta, .flags { grid-column: 1; }
+    .meta { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header class="first">
+  <div class="wrap">
+    <h1>Who gets an epigraph <span class="sub">· a census, chapter by chapter</span></h1>
+    <p class="finding"><cite>Middlemarch</cite>: <span data-fill="chapters">86</span> chapters, <span data-fill="with_epigraph">86</span> epigraphs.</p>
+    <ul class="figures">
+      <li><b data-fill="named">35</b><span>name a writer <small><span data-fill="names">23</span> different names</small></span></li>
+      <li><b data-fill="work_only">19</b><span>give only a title or label <small>no author named</small></span></li>
+      <li class="none"><b data-fill="unattributed">32</b><span>print no name <small>unattributed</small></span></li>
+    </ul>
+    <p class="lead">Named most often: <b data-fill="top">Shakespeare, 5 times by name</b>.</p>
+    <p class="status">Built by an AI agent in rehearsal, 22 December 2026. Not yet checked by a human.</p>
+    <p class="source">Source: <cite>Middlemarch</cite> by George Eliot, Project Gutenberg ebook #145 (plain text).</p>
+    <nav class="jump" aria-label="On this page">
+      <a href="#chart">Chart</a>
+      <a href="#method">How this was counted</a>
+      <a href="#census">All <span data-fill="chapters">86</span> chapters</a>
+      <a href="#weak">Known weak points</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="chart" aria-labelledby="chart-h">
+    <h2 id="chart-h" tabindex="-1">The most-named writers against the epigraphs with no name</h2>
+    <p class="dek">Number of chapter epigraphs, out of <span data-fill="chapters">86</span>. Select a bar to list those chapters.</p>
+    <figure>
+      <ol class="bars" id="bars"></ol>
+      <figcaption id="chart-text"></figcaption>
+    </figure>
+    <details>
+      <summary>Every name and title as a table</summary>
+      <div class="table-scroll">
+        <table id="tally">
+          <caption>What each epigraph is counted under, with the chapters.</caption>
+          <thead><tr><th scope="col">Counted under</th><th scope="col" class="num">Epigraphs</th><th scope="col">Chapters</th><th scope="col">As printed</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+    <noscript><p>The chart and the chapter list are drawn by a script in this page, from data that is also in this page. With scripts turned off, only the headline numbers above are shown.</p></noscript>
+  </section>
+
+  <section id="method" class="method" aria-labelledby="method-h">
+    <h2 id="method-h" tabindex="-1">How this was counted</h2>
+    <p>
+      A short script read one plain-text file, Project Gutenberg ebook #145, after removing the Gutenberg header and footer and the table of contents.
+      In this file each chapter heading is followed by one blank line, a block of text, and then two blank lines before the chapter proper; ordinary paragraphs are separated by one blank line. That block is counted as the epigraph.
+      An attribution is recognised only at the end of the block: a long dash that begins a line or follows closing punctuation, then a short phrase that contains either a word in CAPITALS, read as a name, or a phrase between underscores, the file’s mark for italics, read as a title or label.
+      Names are grouped by spelling alone: SIR, DR. and a possessive ending are dropped, and W. BLAKE is counted with WILLIAM BLAKE because the surname matches and the initial agrees.
+      Where only a title is printed, such as <cite>Twelfth Night</cite>, no author is supplied.
+      <strong>“Unattributed” means only that this edition prints no name under the epigraph.</strong>
+    </p>
+    <p>
+      Such epigraphs are generally understood to be Eliot’s own, but the text does not say so, and neither does this census.
+      The capitals probably stand for the small capitals of a printed page; that was not checked against one.
+      In Chapter II an English translation follows the attribution and is set off by two blank lines, as the epigraph is; it is counted as a second part of that epigraph.
+      Form and language are guesses made by rule. Two or more speaker labels mark dramatic dialogue; lines that run to the right margin mark prose; lines that stop short mark verse; a single line is left undecided. The language is the one whose commonest small words appear most often.
+    </p>
+    <p class="mono" id="checks"></p>
+  </section>
+
+  <section id="census" aria-labelledby="census-h">
+    <h2 id="census-h" tabindex="-1">The census: every chapter</h2>
+    <p class="dek">Long epigraphs are shortened; each can be opened in full. Underscores in the attribution are the file’s italics marks.</p>
+    <form class="controls" role="search" aria-label="Filter the census" id="filters">
+      <div class="field search">
+        <label for="f-q">Search the epigraphs, attributions and chapter numbers</label>
+        <input type="search" id="f-q" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="f-who">Counted under</label>
+        <select id="f-who"></select>
+      </div>
+      <div class="field">
+        <label for="f-form">Form (guess)</label>
+        <select id="f-form"></select>
+      </div>
+      <div class="field">
+        <label for="f-lang">Language (guess)</label>
+        <select id="f-lang"></select>
+      </div>
+      <div class="field">
+        <button type="reset" id="f-reset">Clear filters</button>
+      </div>
+    </form>
+    <p class="count" id="count" role="status" aria-live="polite"></p>
+    <ol class="census" id="list"></ol>
+    <p class="empty" id="empty" hidden>No chapter matches these filters.</p>
+  </section>
+
+  <section id="weak" class="weak" aria-labelledby="weak-h">
+    <h2 id="weak-h" tabindex="-1">Known weak points</h2>
+    <ul>
+      <li>Every writer’s count is a minimum. <span data-fill="work_only">19</span> epigraphs print only a title or a label, for example <cite>Measure for Measure</cite> (twice) or <cite>Italian Proverb</cite>. A reader will know who wrote some of these works. The census does not add them to any writer.</li>
+      <li>The category “title or label” mixes different things: titles of works, descriptions such as <cite>Old Romance</cite>, and what reads like a person’s name, <cite>Justice Shallow</cite>. The rule sees only italics.</li>
+      <li><cite>Canterbury Tales</cite> in Chapter L is counted under its title, although the same title is printed with the name CHAUCER in Chapter LXV.</li>
+      <li>BOOK OF TOBIT is printed in capitals like an author’s name. One rule written for this case moves it to the titles.</li>
+      <li>Names are only spellings. DANIEL, BURTON or FULLER could each be more than one person; the two DANIEL epigraphs are counted together because the word is the same. BEAUMONT AND FLETCHER is counted as one name.</li>
+      <li>The second-part rule fires once, in Chapter II. Whether the English translation there is part of the epigraph is a judgement about layout.</li>
+      <li>The form is undecided for the <span data-fill="single">7</span> one-line epigraphs. Dramatic dialogue is not divided into verse and prose. The language rule reports Chaucer’s English simply as English.</li>
+      <li>All of this describes one transcription. Its spelling, line breaks and attributions were not compared with a printed edition.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Source text: <cite>Middlemarch</cite> by George Eliot, Project Gutenberg ebook #145, plain-text file of <span data-fill="source_lines">33,661</span> lines. Its header reads “Most recently updated: April 12, 2026”, and its title page reads “New York and Boston, H. M. Caldwell Company Publishers”. The parsing script, <span class="mono">build.py</span>, is kept beside this page, and the data it produced is inside this page’s source. Line numbers in the list refer to the file as downloaded.</p>
+  </footer>
+</main>
+
+<script type="application/json" id="census-data">
+{
+ "summary": {
+  "chapters": 86,
+  "chapters_in_contents": 86,
+  "numbering_is_1_to_n": true,
+  "with_epigraph": 86,
+  "named": 35,
+  "names": 23,
+  "work_only": 19,
+  "works": 18,
+  "unattributed": 32,
+  "top_names": [
+   "Shakespeare"
+  ],
+  "top_count": 5,
+  "by_name": [
+   {
+    "name": "Shakespeare",
+    "count": 5,
+    "chapters": [
+     "XXIV",
+     "XXXII",
+     "XLII",
+     "LVIII",
+     "LXXXII"
+    ],
+    "printed": [
+     "SHAKESPEARE"
+    ]
+   },
+   {
+    "name": "Chaucer",
+    "count": 3,
+    "chapters": [
+     "XII",
+     "XXI",
+     "LXV"
+    ],
+    "printed": [
+     "CHAUCER"
+    ]
+   },
+   {
+    "name": "William Blake",
+    "count": 2,
+    "chapters": [
+     "XXV",
+     "LXXVI"
+    ],
+    "printed": [
+     "W. BLAKE",
+     "WILLIAM BLAKE"
+    ]
+   },
+   {
+    "name": "Daniel",
+    "count": 2,
+    "chapters": [
+     "XXXVI",
+     "LXVIII"
+    ],
+    "printed": [
+     "DANIEL"
+    ]
+   },
+   {
+    "name": "Donne",
+    "count": 2,
+    "chapters": [
+     "XXXIX",
+     "LXXXIII"
+    ],
+    "printed": [
+     "DR. DONNE"
+    ]
+   },
+   {
+    "name": "Goldsmith",
+    "count": 2,
+    "chapters": [
+     "XXIX",
+     "LXIII"
+    ],
+    "printed": [
+     "GOLDSMITH"
+    ]
+   },
+   {
+    "name": "Pascal",
+    "count": 2,
+    "chapters": [
+     "XXX",
+     "LXXV"
+    ],
+    "printed": [
+     "PASCAL"
+    ]
+   },
+   {
+    "name": "Wordsworth",
+    "count": 2,
+    "chapters": [
+     "LII",
+     "LXXX"
+    ],
+    "printed": [
+     "WORDSWORTH"
+    ]
+   },
+   {
+    "name": "Beaumont and Fletcher",
+    "count": 1,
+    "chapters": [
+     "I"
+    ],
+    "printed": [
+     "BEAUMONT AND FLETCHER"
+    ]
+   },
+   {
+    "name": "Thomas Browne",
+    "count": 1,
+    "chapters": [
+     "XLV"
+    ],
+    "printed": [
+     "SIR THOMAS BROWNE"
+    ]
+   },
+   {
+    "name": "Bunyan",
+    "count": 1,
+    "chapters": [
+     "LXXIX"
+    ],
+    "printed": [
+     "BUNYAN"
+    ]
+   },
+   {
+    "name": "Burton",
+    "count": 1,
+    "chapters": [
+     "V"
+    ],
+    "printed": [
+     "BURTON’S"
+    ]
+   },
+   {
+    "name": "Cervantes",
+    "count": 1,
+    "chapters": [
+     "II"
+    ],
+    "printed": [
+     "CERVANTES"
+    ]
+   },
+   {
+    "name": "Dante",
+    "count": 1,
+    "chapters": [
+     "LIV"
+    ],
+    "printed": [
+     "DANTE"
+    ]
+   },
+   {
+    "name": "Fuller",
+    "count": 1,
+    "chapters": [
+     "X"
+    ],
+    "printed": [
+     "FULLER"
+    ]
+   },
+   {
+    "name": "Guizot",
+    "count": 1,
+    "chapters": [
+     "XXXVIII"
+    ],
+    "printed": [
+     "GUIZOT"
+    ]
+   },
+   {
+    "name": "Victor Hugo",
+    "count": 1,
+    "chapters": [
+     "LXXXVI"
+    ],
+    "printed": [
+     "VICTOR HUGO"
+    ]
+   },
+   {
+    "name": "Ben Jonson",
+    "count": 1,
+    "chapters": [
+     "XI"
+    ],
+    "printed": [
+     "BEN JONSON"
+    ]
+   },
+   {
+    "name": "Alfred de Musset",
+    "count": 1,
+    "chapters": [
+     "XXII"
+    ],
+    "printed": [
+     "ALFRED DE MUSSET"
+    ]
+   },
+   {
+    "name": "Regnard",
+    "count": 1,
+    "chapters": [
+     "XXXV"
+    ],
+    "printed": [
+     "REGNARD"
+    ]
+   },
+   {
+    "name": "Charles Sedley",
+    "count": 1,
+    "chapters": [
+     "XVI"
+    ],
+    "printed": [
+     "SIR CHARLES SEDLEY"
+    ]
+   },
+   {
+    "name": "Spenser",
+    "count": 1,
+    "chapters": [
+     "XXXVII"
+    ],
+    "printed": [
+     "SPENSER"
+    ]
+   },
+   {
+    "name": "Henry Wotton",
+    "count": 1,
+    "chapters": [
+     "LVI"
+    ],
+    "printed": [
+     "SIR HENRY WOTTON"
+    ]
+   }
+  ],
+  "by_work": [
+   {
+    "title": "Measure for Measure",
+    "count": 2,
+    "chapters": [
+     "LXVI",
+     "LXXI"
+    ]
+   },
+   {
+    "title": "2 Henry VI",
+    "count": 1,
+    "chapters": [
+     "XXXIII"
+    ]
+   },
+   {
+    "title": "Book of Tobit",
+    "count": 1,
+    "chapters": [
+     "LXXIV"
+    ]
+   },
+   {
+    "title": "Canterbury Tales",
+    "count": 1,
+    "chapters": [
+     "L"
+    ]
+   },
+   {
+    "title": "Ecclesiasticus",
+    "count": 1,
+    "chapters": [
+     "LXIX"
+    ]
+   },
+   {
+    "title": "Faust",
+    "count": 1,
+    "chapters": [
+     "LXXXI"
+    ]
+   },
+   {
+    "title": "Henry V",
+    "count": 1,
+    "chapters": [
+     "LXXVII"
+    ]
+   },
+   {
+    "title": "Italian Proverb",
+    "count": 1,
+    "chapters": [
+     "VII"
+    ]
+   },
+   {
+    "title": "Justice Shallow",
+    "count": 1,
+    "chapters": [
+     "LX"
+    ]
+   },
+   {
+    "title": "Old Romance",
+    "count": 1,
+    "chapters": [
+     "LXII"
+    ]
+   },
+   {
+    "title": "Paradise Lost",
+    "count": 1,
+    "chapters": [
+     "III"
+    ]
+   },
+   {
+    "title": "Pilgrim’s Progress",
+    "count": 1,
+    "chapters": [
+     "LXXXV"
+    ]
+   },
+   {
+    "title": "Purgatorio",
+    "count": 1,
+    "chapters": [
+     "XIX"
+    ]
+   },
+   {
+    "title": "Rasselas",
+    "count": 1,
+    "chapters": [
+     "LXI"
+    ]
+   },
+   {
+    "title": "Spanish Proverb",
+    "count": 1,
+    "chapters": [
+     "XLVI"
+    ]
+   },
+   {
+    "title": "The Not-Browne Mayde",
+    "count": 1,
+    "chapters": [
+     "LXXXIV"
+    ]
+   },
+   {
+    "title": "Troilus and Cressida",
+    "count": 1,
+    "chapters": [
+     "XXVI"
+    ]
+   },
+   {
+    "title": "Twelfth Night",
+    "count": 1,
+    "chapters": [
+     "XLI"
+    ]
+   }
+  ],
+  "forms": {
+   "verse": 58,
+   "prose": 14,
+   "dramatic dialogue": 7,
+   "single line": 7
+  },
+  "languages": {
+   "English": 76,
+   "French": 6,
+   "Italian": 3,
+   "Spanish": 2,
+   "German": 1
+  },
+  "two_language_chapters": [
+   "II",
+   "XLVI"
+  ],
+  "second_part_chapters": [
+   "II"
+  ],
+  "controls": [
+   {
+    "heading": "PRELUDE",
+    "line": 152,
+    "epigraph_found": false
+   },
+   {
+    "heading": "FINALE",
+    "line": 33037,
+    "epigraph_found": false
+   }
+  ],
+  "source_lines": 33661
+ },
+ "chapters": [
+  {
+   "n": 1,
+   "roman": "I",
+   "book": "I",
+   "book_title": "MISS BROOKE",
+   "line": 212,
+   "attr_raw": "—_The Maid’s Tragedy:_ BEAUMONT AND FLETCHER.",
+   "attr_kind": "name",
+   "printed_name": "BEAUMONT AND FLETCHER",
+   "titles": [
+    "The Maid’s Tragedy"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    214,
+    216
+   ],
+   "text": "Since I can do no good because a woman,\nReach constantly at something that is near it.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Beaumont and Fletcher"
+  },
+  {
+   "n": 2,
+   "roman": "II",
+   "book": "I",
+   "book_title": "MISS BROOKE",
+   "line": 566,
+   "attr_raw": "—CERVANTES.",
+   "attr_kind": "name",
+   "printed_name": "CERVANTES",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    568,
+    580
+   ],
+   "text": "“‘Dime; no ves aquel caballero que hacia nosotros viene sobre un\ncaballo rucio rodado que trae puesto en la cabeza un yelmo de oro?’ ‘Lo\nque veo y columbro,’ respondio Sancho, ‘no es sino un hombre sobre un\nas no pardo como el mio, que trae sobre la cabeza una cosa que\nrelumbra.’ ‘Pues ese es el yelmo de Mambrino,’ dijo Don\nQuijote.”\n\n“‘Seest thou not yon cavalier who cometh toward us on a dapple-gray\nsteed, and weareth a golden helmet?’ ‘What I see,’ answered Sancho, ‘is\nnothing but a man on a gray ass like my own, who carries something\nshiny on his head.’ ‘Just so,’ answered Don Quixote: ‘and that\nresplendent object is the helmet of Mambrino.’”",
+   "form": "prose",
+   "langs": [
+    "Spanish",
+    "English"
+   ],
+   "parts": 2,
+   "flags": [
+    "second part: a further block, set off by blank lines after the attribution, is counted as part of this epigraph",
+    "two languages: Spanish and English"
+   ],
+   "group": "Cervantes"
+  },
+  {
+   "n": 3,
+   "roman": "III",
+   "book": "I",
+   "book_title": "MISS BROOKE",
+   "line": 904,
+   "attr_raw": "—_Paradise Lost_, B. vii.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Paradise Lost"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    906,
+    912
+   ],
+   "text": "“Say, goddess, what ensued, when Raphael,\nThe affable archangel . . .\n                    Eve\nThe story heard attentive, and was filled\nWith admiration, and deep muse, to hear\nOf things so high and strange.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Paradise Lost"
+  },
+  {
+   "n": 4,
+   "roman": "IV",
+   "book": "I",
+   "book_title": "MISS BROOKE",
+   "line": 1341,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    1343,
+    1346
+   ],
+   "text": "1_st Gent_. Our deeds are fetters that we forge ourselves.\n\n2_d Gent._ Ay, truly: but I think it is the world\nThat brings the iron.",
+   "form": "dramatic dialogue",
+   "langs": [
+    "English"
+   ],
+   "parts": 2,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 5,
+   "roman": "V",
+   "book": "I",
+   "book_title": "MISS BROOKE",
+   "line": 1659,
+   "attr_raw": "—BURTON’S _Anatomy of Melancholy_, P. I, s. 2.",
+   "attr_kind": "name",
+   "printed_name": "BURTON’S",
+   "titles": [
+    "Anatomy of Melancholy"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    1661,
+    1668
+   ],
+   "text": "“Hard students are commonly troubled with gowts, catarrhs, rheums,\ncachexia, bradypepsia, bad eyes, stone, and collick, crudities,\noppilations, vertigo, winds, consumptions, and all such diseases as\ncome by over-much sitting: they are most part lean, dry, ill-colored …\nand all through immoderate pains and extraordinary studies. If you will\nnot believe the truth of this, look upon great Tostatus and Thomas\nAquinas’ works; and tell me whether those men took pains.”",
+   "form": "prose",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Burton"
+  },
+  {
+   "n": 6,
+   "roman": "VI",
+   "book": "I",
+   "book_title": "MISS BROOKE",
+   "line": 2037,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    2039,
+    2043
+   ],
+   "text": "My lady’s tongue is like the meadow blades,\nThat cut you stroking them with idle hand.\nNice cutting is her function: she divides\nWith spiritual edge the millet-seed,\nAnd makes intangible savings.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 7,
+   "roman": "VII",
+   "book": "I",
+   "book_title": "MISS BROOKE",
+   "line": 2506,
+   "attr_raw": "—_Italian Proverb_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Italian Proverb"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    2508,
+    2510
+   ],
+   "text": "“Piacer e popone\nVuol la sua stagione.”",
+   "form": "verse",
+   "langs": [
+    "Italian"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Italian Proverb"
+  },
+  {
+   "n": 8,
+   "roman": "VIII",
+   "book": "I",
+   "book_title": "MISS BROOKE",
+   "line": 2675,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    2677,
+    2679
+   ],
+   "text": "“Oh, rescue her! I am her brother now,\nAnd you her father. Every gentle maid\nShould have a guardian in each gentleman.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 9,
+   "roman": "IX",
+   "book": "I",
+   "book_title": "MISS BROOKE",
+   "line": 2906,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    2908,
+    2913
+   ],
+   "text": "1_st Gent_. An ancient land in ancient oracles\n    Is called “law-thirsty”: all the struggle there\n    Was after order and a perfect rule.\n    Pray, where lie such lands now? . . .\n\n2_d Gent_. Why, where they lay of old—in human souls.",
+   "form": "dramatic dialogue",
+   "langs": [
+    "English"
+   ],
+   "parts": 2,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 10,
+   "roman": "X",
+   "book": "I",
+   "book_title": "MISS BROOKE",
+   "line": 3347,
+   "attr_raw": "—FULLER.",
+   "attr_kind": "name",
+   "printed_name": "FULLER",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    3349,
+    3350
+   ],
+   "text": "“He had catched a great cold, had he had no other clothes to wear than\nthe skin of a bear not yet killed.”",
+   "form": "prose",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Fuller"
+  },
+  {
+   "n": 11,
+   "roman": "XI",
+   "book": "I",
+   "book_title": "MISS BROOKE",
+   "line": 3806,
+   "attr_raw": "—BEN JONSON.",
+   "attr_kind": "name",
+   "printed_name": "BEN JONSON",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    3808,
+    3812
+   ],
+   "text": "But deeds and language such as men do use,\nAnd persons such as comedy would choose,\nWhen she would show an image of the times,\nAnd sport with human follies, not with crimes.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Ben Jonson"
+  },
+  {
+   "n": 12,
+   "roman": "XII",
+   "book": "I",
+   "book_title": "MISS BROOKE",
+   "line": 4232,
+   "attr_raw": "—CHAUCER.",
+   "attr_kind": "name",
+   "printed_name": "CHAUCER",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    4234,
+    4236
+   ],
+   "text": "He had more tow on his distaffe\nThan Gerveis knew.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Chaucer"
+  },
+  {
+   "n": 13,
+   "roman": "XIII",
+   "book": "II",
+   "book_title": "OLD AND YOUNG",
+   "line": 5001,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    5003,
+    5013
+   ],
+   "text": "1_st Gent_. How class your man?—as better than the most,\n    Or, seeming better, worse beneath that cloak?\n    As saint or knave, pilgrim or hypocrite?\n\n2_d Gent_. Nay, tell me how you class your wealth of books\n    The drifted relics of all time.\n    As well sort them at once by size and livery:\n    Vellum, tall copies, and the common calf\n    Will hardly cover more diversity\n    Than all your labels cunningly devised\n    To class your unread authors.",
+   "form": "dramatic dialogue",
+   "langs": [
+    "English"
+   ],
+   "parts": 2,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 14,
+   "roman": "XIV",
+   "book": "II",
+   "book_title": "OLD AND YOUNG",
+   "line": 5380,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    5382,
+    5391
+   ],
+   "text": "“Follows here the strict receipt\nFor that sauce to dainty meat,\nNamed Idleness, which many eat\nBy preference, and call it sweet:\n_First watch for morsels, like a hound\nMix well with buffets, stir them round\nWith good thick oil of flatteries, And froth with mean self-lauding\nlies.\nServe warm: the vessels you must choose\nTo keep it in are dead men’s shoes._”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 15,
+   "roman": "XV",
+   "book": "II",
+   "book_title": "OLD AND YOUNG",
+   "line": 5792,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    5794,
+    5807
+   ],
+   "text": "“Black eyes you have left, you say,\n    Blue eyes fail to draw you;\nYet you seem more rapt to-day,\n    Than of old we saw you.\n\n“Oh, I track the fairest fair\n    Through new haunts of pleasure;\nFootprints here and echoes there\n    Guide me to my treasure:\n\n“Lo! she turns—immortal youth\n    Wrought to mortal stature,\nFresh as starlight’s aged truth—\n    Many-namèd Nature!”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 3,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 16,
+   "roman": "XVI",
+   "book": "II",
+   "book_title": "OLD AND YOUNG",
+   "line": 6301,
+   "attr_raw": "—SIR CHARLES SEDLEY.",
+   "attr_kind": "name",
+   "printed_name": "SIR CHARLES SEDLEY",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    6303,
+    6307
+   ],
+   "text": "“All that in woman is adored\n    In thy fair self I find—\nFor the whole sex can but afford\n    The handsome and the kind.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Charles Sedley"
+  },
+  {
+   "n": 17,
+   "roman": "XVII",
+   "book": "II",
+   "book_title": "OLD AND YOUNG",
+   "line": 6840,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    6842,
+    6844
+   ],
+   "text": "“The clerkly person smiled and said\nPromise was a pretty maid,\nBut being poor she died unwed.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 18,
+   "roman": "XVIII",
+   "book": "II",
+   "book_title": "OLD AND YOUNG",
+   "line": 7205,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    7207,
+    7211
+   ],
+   "text": "“Oh, sir, the loftiest hopes on earth\nDraw lots with meaner hopes: heroic breasts,\nBreathing bad air, run risk of pestilence;\nOr, lacking lime-juice when they cross the Line,\nMay languish with the scurvy.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 19,
+   "roman": "XIX",
+   "book": "II",
+   "book_title": "OLD AND YOUNG",
+   "line": 7649,
+   "attr_raw": "—_Purgatorio_, vii.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Purgatorio"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    7651,
+    7653
+   ],
+   "text": "“L’ altra vedete ch’ha fatto alla guancia\nDella sua palma, sospirando, letto.”",
+   "form": "verse",
+   "langs": [
+    "Italian"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Purgatorio"
+  },
+  {
+   "n": 20,
+   "roman": "XX",
+   "book": "II",
+   "book_title": "OLD AND YOUNG",
+   "line": 7827,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    7829,
+    7832
+   ],
+   "text": "“A child forsaken, waking suddenly,\nWhose gaze afeard on all things round doth rove,\nAnd seeth only that it cannot see\n    The meeting eyes of love.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 21,
+   "roman": "XXI",
+   "book": "II",
+   "book_title": "OLD AND YOUNG",
+   "line": 8263,
+   "attr_raw": "—CHAUCER.",
+   "attr_kind": "name",
+   "printed_name": "CHAUCER",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    8265,
+    8268
+   ],
+   "text": "“Hire facounde eke full womanly and plain,\nNo contrefeted termes had she\nTo semen wise.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Chaucer"
+  },
+  {
+   "n": 22,
+   "roman": "XXII",
+   "book": "II",
+   "book_title": "OLD AND YOUNG",
+   "line": 8591,
+   "attr_raw": "—ALFRED DE MUSSET.",
+   "attr_kind": "name",
+   "printed_name": "ALFRED DE MUSSET",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    8593,
+    8599
+   ],
+   "text": "“Nous câusames longtemps; elle était simple et bonne.\nNe sachant pas le mal, elle faisait le bien;\nDes richesses du coeur elle me fit l’aumône,\nEt tout en écoutant comme le coeur se donne,\nSans oser y penser je lui donnai le mien;\nElle emporta ma vie, et n’en sut jamais rien.”",
+   "form": "verse",
+   "langs": [
+    "French"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Alfred de Musset"
+  },
+  {
+   "n": 23,
+   "roman": "XXIII",
+   "book": "III",
+   "book_title": "WAITING FOR DEATH",
+   "line": 9197,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    9199,
+    9202
+   ],
+   "text": "“Your horses of the Sun,” he said,\n    “And first-rate whip Apollo!\nWhate’er they be, I’ll eat my head,\n    But I will beat them hollow.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 24,
+   "roman": "XXIV",
+   "book": "III",
+   "book_title": "WAITING FOR DEATH",
+   "line": 9644,
+   "attr_raw": "—SHAKESPEARE: _Sonnets_.",
+   "attr_kind": "name",
+   "printed_name": "SHAKESPEARE",
+   "titles": [
+    "Sonnets"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    9646,
+    9648
+   ],
+   "text": "“The offender’s sorrow brings but small relief\nTo him who wears the strong offence’s cross.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Shakespeare"
+  },
+  {
+   "n": 25,
+   "roman": "XXV",
+   "book": "III",
+   "book_title": "WAITING FOR DEATH",
+   "line": 10121,
+   "attr_raw": "—W. BLAKE: _Songs of Experience_.",
+   "attr_kind": "name",
+   "printed_name": "W. BLAKE",
+   "titles": [
+    "Songs of Experience"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    10123,
+    10132
+   ],
+   "text": "“Love seeketh not itself to please,\n    Nor for itself hath any care\nBut for another gives its ease\n    And builds a heaven in hell’s despair.\n. . . . . . .\nLove seeketh only self to please,\n    To bind another to its delight,\nJoys in another’s loss of ease,\n    And builds a hell in heaven’s despite.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [
+    "a line of dots marks an omission"
+   ],
+   "group": "William Blake"
+  },
+  {
+   "n": 26,
+   "roman": "XXVI",
+   "book": "III",
+   "book_title": "WAITING FOR DEATH",
+   "line": 10411,
+   "attr_raw": "—_Troilus and Cressida_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Troilus and Cressida"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    10413,
+    10415
+   ],
+   "text": "He beats me and I rail at him: O worthy satisfaction! would it were\notherwise—that I could beat him while he railed at me.",
+   "form": "prose",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Troilus and Cressida"
+  },
+  {
+   "n": 27,
+   "roman": "XXVII",
+   "book": "III",
+   "book_title": "WAITING FOR DEATH",
+   "line": 10604,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    10606,
+    10607
+   ],
+   "text": "Let the high Muse chant loves Olympian:\nWe are but mortals, and must sing of man.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 28,
+   "roman": "XXVIII",
+   "book": "III",
+   "book_title": "WAITING FOR DEATH",
+   "line": 10950,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    10952,
+    10960
+   ],
+   "text": "1_st Gent_. All times are good to seek your wedded home\n    Bringing a mutual delight.\n\n2_d Gent_. Why, true.\n    The calendar hath not an evil day\n    For souls made one by love, and even death\n    Were sweetness, if it came like rolling waves\n    While they two clasped each other, and foresaw\n    No life apart.",
+   "form": "dramatic dialogue",
+   "langs": [
+    "English"
+   ],
+   "parts": 2,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 29,
+   "roman": "XXIX",
+   "book": "III",
+   "book_title": "WAITING FOR DEATH",
+   "line": 11165,
+   "attr_raw": "—GOLDSMITH.",
+   "attr_kind": "name",
+   "printed_name": "GOLDSMITH",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    11167,
+    11168
+   ],
+   "text": "I found that no genius in another could please me. My unfortunate\nparadoxes had entirely dried up that source of comfort.",
+   "form": "prose",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Goldsmith"
+  },
+  {
+   "n": 30,
+   "roman": "XXX",
+   "book": "III",
+   "book_title": "WAITING FOR DEATH",
+   "line": 11475,
+   "attr_raw": "—PASCAL.",
+   "attr_kind": "name",
+   "printed_name": "PASCAL",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    11477,
+    11477
+   ],
+   "text": "Qui veut délasser hors de propos, lasse.",
+   "form": "single line",
+   "langs": [
+    "French"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Pascal"
+  },
+  {
+   "n": 31,
+   "roman": "XXXI",
+   "book": "III",
+   "book_title": "WAITING FOR DEATH",
+   "line": 11746,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    11748,
+    11754
+   ],
+   "text": "How will you know the pitch of that great bell\nToo large for you to stir? Let but a flute\nPlay ’neath the fine-mixed metal: listen close\nTill the right note flows forth, a silvery rill:\nThen shall the huge bell tremble—then the mass\nWith myriad waves concurrent shall respond\nIn low soft unison.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 32,
+   "roman": "XXXII",
+   "book": "III",
+   "book_title": "WAITING FOR DEATH",
+   "line": 12162,
+   "attr_raw": "—SHAKESPEARE: _Tempest_.",
+   "attr_kind": "name",
+   "printed_name": "SHAKESPEARE",
+   "titles": [
+    "Tempest"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    12164,
+    12165
+   ],
+   "text": "They’ll take suggestion as a cat laps milk.",
+   "form": "single line",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Shakespeare"
+  },
+  {
+   "n": 33,
+   "roman": "XXXIII",
+   "book": "III",
+   "book_title": "WAITING FOR DEATH",
+   "line": 12621,
+   "attr_raw": "—2 _Henry VI_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Henry VI"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    12623,
+    12625
+   ],
+   "text": "“Close up his eyes and draw the curtain close;\nAnd let us all to meditation.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "2 Henry VI"
+  },
+  {
+   "n": 34,
+   "roman": "XXXIV",
+   "book": "IV",
+   "book_title": "THREE LOVE PROBLEMS",
+   "line": 12860,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    12862,
+    12870
+   ],
+   "text": "“1_st Gent_. Such men as this are feathers, chips, and straws,\n    Carry no weight, no force.\n\n2_d Gent_. But levity\n    Is causal too, and makes the sum of weight.\n    For power finds its place in lack of power;\n    Advance is cession, and the driven ship\n    May run aground because the helmsman’s thought\n    Lacked force to balance opposites.”",
+   "form": "dramatic dialogue",
+   "langs": [
+    "English"
+   ],
+   "parts": 2,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 35,
+   "roman": "XXXV",
+   "book": "IV",
+   "book_title": "THREE LOVE PROBLEMS",
+   "line": 13181,
+   "attr_raw": "—REGNARD: _Le Légataire Universel_.",
+   "attr_kind": "name",
+   "printed_name": "REGNARD",
+   "titles": [
+    "Le Légataire Universel"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    13183,
+    13190
+   ],
+   "text": "“Non, je ne comprends pas de plus charmant plaisir\nQue de voir d’héritiers une troupe affligée\nLe maintien interdit, et la mine allongée,\nLire un long testament où pales, étonnés\nOn leur laisse un bonsoir avec un pied de nez.\nPour voir au naturel leur tristesse profonde\nJe reviendrais, je crois, exprès de l’autre monde.”",
+   "form": "verse",
+   "langs": [
+    "French"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Regnard"
+  },
+  {
+   "n": 36,
+   "roman": "XXXVI",
+   "book": "IV",
+   "book_title": "THREE LOVE PROBLEMS",
+   "line": 13619,
+   "attr_raw": "—DANIEL: _Tragedy of Philotas_.",
+   "attr_kind": "name",
+   "printed_name": "DANIEL",
+   "titles": [
+    "Tragedy of Philotas"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    13621,
+    13633
+   ],
+   "text": "’T is strange to see the humors of these men,\nThese great aspiring spirits, that should be wise:\n. . . . . . . .\nFor being the nature of great spirits to love\nTo be where they may be most eminent;\nThey, rating of themselves so farre above\nUs in conceit, with whom they do frequent,\nImagine how we wonder and esteeme\nAll that they do or say; which makes them strive\nTo make our admiration more extreme,\nWhich they suppose they cannot, ’less they give\nNotice of their extreme and highest thoughts.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [
+    "a line of dots marks an omission"
+   ],
+   "group": "Daniel"
+  },
+  {
+   "n": 37,
+   "roman": "XXXVII",
+   "book": "IV",
+   "book_title": "THREE LOVE PROBLEMS",
+   "line": 14254,
+   "attr_raw": "—SPENSER.",
+   "attr_kind": "name",
+   "printed_name": "SPENSER",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    14256,
+    14270
+   ],
+   "text": "Thrice happy she that is so well assured\nUnto herself and settled so in heart\nThat neither will for better be allured\nNe fears to worse with any chance to start,\nBut like a steddy ship doth strongly part\nThe raging waves and keeps her course aright;\nNe aught for tempest doth from it depart,\nNe aught for fairer weather’s false delight.\nSuch self-assurance need not fear the spight\nOf grudging foes; ne favour seek of friends;\nBut in the stay of her own stedfast might\nNeither to one herself nor other bends.\n    Most happy she that most assured doth rest,\n    But he most happy who such one loves best.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Spenser"
+  },
+  {
+   "n": 38,
+   "roman": "XXXVIII",
+   "book": "IV",
+   "book_title": "THREE LOVE PROBLEMS",
+   "line": 15110,
+   "attr_raw": "—GUIZOT.",
+   "attr_kind": "name",
+   "printed_name": "GUIZOT",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    15112,
+    15113
+   ],
+   "text": "“C’est beaucoup que le jugement des hommes sur les actions humaines;\ntôt ou tard il devient efficace.”",
+   "form": "prose",
+   "langs": [
+    "French"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Guizot"
+  },
+  {
+   "n": 39,
+   "roman": "XXXIX",
+   "book": "IV",
+   "book_title": "THREE LOVE PROBLEMS",
+   "line": 15472,
+   "attr_raw": "—DR. DONNE.",
+   "attr_kind": "name",
+   "printed_name": "DR. DONNE",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    15474,
+    15488
+   ],
+   "text": "“If, as I have, you also doe,\n    Vertue attired in woman see,\nAnd dare love that, and say so too,\n    And forget the He and She;\n\nAnd if this love, though placed so,\n    From prophane men you hide,\nWhich will no faith on this bestow,\n    Or, if they doe, deride:\n\nThen you have done a braver thing\n    Than all the Worthies did,\nAnd a braver thence will spring,\n    Which is, to keep that hid.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 3,
+   "flags": [],
+   "group": "Donne"
+  },
+  {
+   "n": 40,
+   "roman": "XL",
+   "book": "IV",
+   "book_title": "THREE LOVE PROBLEMS",
+   "line": 15945,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    15947,
+    15954
+   ],
+   "text": "Wise in his daily work was he:\n    To fruits of diligence,\nAnd not to faiths or polity,\n    He plied his utmost sense.\nThese perfect in their little parts,\n    Whose work is all their prize—\nWithout them how could laws, or arts,\n    Or towered cities rise?",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 41,
+   "roman": "XLI",
+   "book": "IV",
+   "book_title": "THREE LOVE PROBLEMS",
+   "line": 16511,
+   "attr_raw": "—_Twelfth Night_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Twelfth Night"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    16513,
+    16515
+   ],
+   "text": "By swaggering could I never thrive,\nFor the rain it raineth every day.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Twelfth Night"
+  },
+  {
+   "n": 42,
+   "roman": "XLII",
+   "book": "IV",
+   "book_title": "THREE LOVE PROBLEMS",
+   "line": 16711,
+   "attr_raw": "—SHAKESPEARE: _Henry VIII_.",
+   "attr_kind": "name",
+   "printed_name": "SHAKESPEARE",
+   "titles": [
+    "Henry VIII"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    16713,
+    16715
+   ],
+   "text": "How much, methinks, I could despise this man\nWere I not bound in charity against it!",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Shakespeare"
+  },
+  {
+   "n": 43,
+   "roman": "XLIII",
+   "book": "V",
+   "book_title": "THE DEAD HAND",
+   "line": 17167,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    17169,
+    17177
+   ],
+   "text": "“This figure hath high price: ’t was wrought with love\nAges ago in finest ivory;\nNought modish in it, pure and noble lines\nOf generous womanhood that fits all time\nThat too is costly ware; majolica\nOf deft design, to please a lordly eye:\nThe smile, you see, is perfect—wonderful\nAs mere Faience! a table ornament\nTo suit the richest mounting.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 44,
+   "roman": "XLIV",
+   "book": "V",
+   "book_title": "THE DEAD HAND",
+   "line": 17460,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    17462,
+    17463
+   ],
+   "text": "I would not creep along the coast but steer\nOut in mid-sea, by guidance of the stars.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 45,
+   "roman": "XLV",
+   "book": "V",
+   "book_title": "THE DEAD HAND",
+   "line": 17589,
+   "attr_raw": "—SIR THOMAS BROWNE: _Pseudodoxia Epidemica_.",
+   "attr_kind": "name",
+   "printed_name": "SIR THOMAS BROWNE",
+   "titles": [
+    "Pseudodoxia Epidemica"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    17591,
+    17598
+   ],
+   "text": "It is the humor of many heads to extol the days of their forefathers,\nand declaim against the wickedness of times present. Which\nnotwithstanding they cannot handsomely do, without the borrowed help\nand satire of times past; condemning the vices of their own times, by\nthe expressions of vices in times which they commend, which cannot but\nargue the community of vice in both. Horace, therefore, Juvenal, and\nPersius, were no prophets, although their lines did seem to indigitate\nand point at our times.",
+   "form": "prose",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Thomas Browne"
+  },
+  {
+   "n": 46,
+   "roman": "XLVI",
+   "book": "V",
+   "book_title": "THE DEAD HAND",
+   "line": 18286,
+   "attr_raw": "—_Spanish Proverb_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Spanish Proverb"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    18288,
+    18292
+   ],
+   "text": "Pues no podemos haber aquello que queremos, queramos aquello que\npodremos.\n\nSince we cannot get what we like, let us like what we can get.",
+   "form": "prose",
+   "langs": [
+    "Spanish",
+    "English"
+   ],
+   "parts": 2,
+   "flags": [
+    "two languages: Spanish and English"
+   ],
+   "group": "Spanish Proverb"
+  },
+  {
+   "n": 47,
+   "roman": "XLVII",
+   "book": "V",
+   "book_title": "THE DEAD HAND",
+   "line": 18669,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    18671,
+    18678
+   ],
+   "text": "Was never true love loved in vain,\nFor truest love is highest gain.\nNo art can make it: it must spring\nWhere elements are fostering.\nSo in heaven’s spot and hour\nSprings the little native flower,\nDownward root and upward eye,\nShapen by the earth and sky.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 48,
+   "roman": "XLVIII",
+   "book": "V",
+   "book_title": "THE DEAD HAND",
+   "line": 18894,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    18896,
+    18901
+   ],
+   "text": "Surely the golden hours are turning gray\nAnd dance no more, and vainly strive to run:\nI see their white locks streaming in the wind—\nEach face is haggard as it looks at me,\nSlow turning in the constant clasping round\nStorm-driven.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 49,
+   "roman": "XLIX",
+   "book": "V",
+   "book_title": "THE DEAD HAND",
+   "line": 19272,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    19274,
+    19277
+   ],
+   "text": "“A task too strong for wizard spells\nThis squire had brought about;\n’T is easy dropping stones in wells,\nBut who shall get them out?”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 50,
+   "roman": "L",
+   "book": "V",
+   "book_title": "THE DEAD HAND",
+   "line": 19446,
+   "attr_raw": "—_Canterbury Tales_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Canterbury Tales"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    19448,
+    19453
+   ],
+   "text": "“This Loller here wol precilen us somewhat.”\n“Nay by my father’s soule! that schal he nat,”\nSayde the Schipman, ‘here schal he not preche,\nWe schal no gospel glosen here ne teche.\nWe leven all in the gret God,’ quod he.\nHe wolden sowen some diffcultee.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [
+    "the same title is printed with the name CHAUCER at Chapter LXV; this entry is still counted under the title"
+   ],
+   "group": "Canterbury Tales"
+  },
+  {
+   "n": 51,
+   "roman": "LI",
+   "book": "V",
+   "book_title": "THE DEAD HAND",
+   "line": 19850,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    19852,
+    19861
+   ],
+   "text": "Party is Nature too, and you shall see\nBy force of Logic how they both agree:\nThe Many in the One, the One in Many;\nAll is not Some, nor Some the same as Any:\nGenus holds species, both are great or small;\nOne genus highest, one not high at all;\nEach species has its differentia too,\nThis is not That, and He was never You,\nThough this and that are AYES, and you and he\nAre like as one to one, or three to three.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 52,
+   "roman": "LII",
+   "book": "V",
+   "book_title": "THE DEAD HAND",
+   "line": 20331,
+   "attr_raw": "—WORDSWORTH.",
+   "attr_kind": "name",
+   "printed_name": "WORDSWORTH",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    20333,
+    20335
+   ],
+   "text": "“His heart\nThe lowliest duties on itself did lay.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Wordsworth"
+  },
+  {
+   "n": 53,
+   "roman": "LIII",
+   "book": "V",
+   "book_title": "THE DEAD HAND",
+   "line": 20750,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    20752,
+    20755
+   ],
+   "text": "It is but a shallow haste which concludeth insincerity from what\noutsiders call inconsistency—putting a dead mechanism of “ifs” and\n“therefores” for the living myriad of hidden suckers whereby the belief\nand the conduct are wrought into mutual sustainment.",
+   "form": "prose",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 54,
+   "roman": "LIV",
+   "book": "VI",
+   "book_title": "THE WIDOW AND THE WIFE",
+   "line": 21260,
+   "attr_raw": "—DANTE: _La Vita Nuova_.",
+   "attr_kind": "name",
+   "printed_name": "DANTE",
+   "titles": [
+    "La Vita Nuova"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    21262,
+    21278
+   ],
+   "text": "“Negli occhi porta la mia donna Amore;\nPer che si fa gentil ciò ch’ella mira:\nOv’ella passa, ogni uom ver lei si gira,\nE cui saluta fa tremar lo core.\n\nSicchè, bassando il viso, tutto smore,\nE d’ogni suo difetto allor sospira:\nFuggon dinanzi a lei Superbia ed Ira:\nAiutatemi, donne, a farle onore.\n\nOgni dolcezza, ogni pensiero umile\nNasce nel core a chi parlar la sente;\nOnd’è beato chi prima la vide.\nQuel ch’ella par quand’ un poco sorride,\nNon si può dicer, nè tener a mente,\nSi è nuovo miracolo gentile.”",
+   "form": "verse",
+   "langs": [
+    "Italian"
+   ],
+   "parts": 3,
+   "flags": [],
+   "group": "Dante"
+  },
+  {
+   "n": 55,
+   "roman": "LV",
+   "book": "VI",
+   "book_title": "THE WIDOW AND THE WIFE",
+   "line": 21743,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    21745,
+    21749
+   ],
+   "text": "Hath she her faults? I would you had them too.\nThey are the fruity must of soundest wine;\nOr say, they are regenerating fire\nSuch as hath turned the dense black element\nInto a crystal pathway for the sun.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 56,
+   "roman": "LVI",
+   "book": "VI",
+   "book_title": "THE WIDOW AND THE WIFE",
+   "line": 21929,
+   "attr_raw": "—SIR HENRY WOTTON.",
+   "attr_kind": "name",
+   "printed_name": "SIR HENRY WOTTON",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    21931,
+    21940
+   ],
+   "text": "“How happy is he born and taught\nThat serveth not another’s will;\nWhose armor is his honest thought,\nAnd simple truth his only skill!\n. . . . . . .\nThis man is freed from servile bands\nOf hope to rise or fear to fall;\nLord of himself though not of lands;\nAnd having nothing yet hath all.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [
+    "a line of dots marks an omission"
+   ],
+   "group": "Henry Wotton"
+  },
+  {
+   "n": 57,
+   "roman": "LVII",
+   "book": "VI",
+   "book_title": "THE WIDOW AND THE WIFE",
+   "line": 22728,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    22730,
+    22743
+   ],
+   "text": "They numbered scarce eight summers when a name\n    Rose on their souls and stirred such motions there\nAs thrill the buds and shape their hidden frame\n    At penetration of the quickening air:\nHis name who told of loyal Evan Dhu,\n    Of quaint Bradwardine, and Vich Ian Vor,\nMaking the little world their childhood knew\n    Large with a land of mountain lake and scaur,\nAnd larger yet with wonder, love, belief\n    Toward Walter Scott who living far away\nSent them this wealth of joy and noble grief.\n    The book and they must part, but day by day,\n        In lines that thwart like portly spiders ran\n        They wrote the tale, from Tully Veolan.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 58,
+   "roman": "LVIII",
+   "book": "VI",
+   "book_title": "THE WIDOW AND THE WIFE",
+   "line": 23142,
+   "attr_raw": "—SHAKESPEARE: _Sonnets_.",
+   "attr_kind": "name",
+   "printed_name": "SHAKESPEARE",
+   "titles": [
+    "Sonnets"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    23144,
+    23152
+   ],
+   "text": "“For there can live no hatred in thine eye,\nTherefore in that I cannot know thy change:\nIn many’s looks the false heart’s history\nIs writ in moods and frowns and wrinkles strange:\nBut Heaven in thy creation did decree\nThat in thy face sweet love should ever dwell:\nWhate’er thy thoughts or thy heart’s workings be\nThy looks should nothing thence but sweetness tell.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Shakespeare"
+  },
+  {
+   "n": 59,
+   "roman": "LIX",
+   "book": "VI",
+   "book_title": "THE WIDOW AND THE WIFE",
+   "line": 23892,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    23894,
+    23899
+   ],
+   "text": "“They said of old the Soul had human shape,\nBut smaller, subtler than the fleshly self,\nSo wandered forth for airing when it pleased.\nAnd see! beside her cherub-face there floats\nA pale-lipped form aerial whispering\nIts promptings in that little shell her ear.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 60,
+   "roman": "LX",
+   "book": "VI",
+   "book_title": "THE WIDOW AND THE WIFE",
+   "line": 24021,
+   "attr_raw": "—_Justice Shallow_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Justice Shallow"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    24023,
+    24024
+   ],
+   "text": "Good phrases are surely, and ever were, very commendable.",
+   "form": "single line",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Justice Shallow"
+  },
+  {
+   "n": 61,
+   "roman": "LXI",
+   "book": "VI",
+   "book_title": "THE WIDOW AND THE WIFE",
+   "line": 24430,
+   "attr_raw": "—_Rasselas_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Rasselas"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    24432,
+    24433
+   ],
+   "text": "“Inconsistencies,” answered Imlac, “cannot both be right, but imputed\nto man they may both be true.”",
+   "form": "prose",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Rasselas"
+  },
+  {
+   "n": 62,
+   "roman": "LXII",
+   "book": "VI",
+   "book_title": "THE WIDOW AND THE WIFE",
+   "line": 24983,
+   "attr_raw": "—_Old Romance_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Old Romance"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    24985,
+    24987
+   ],
+   "text": "He was a squyer of lowe degre,\nThat loved the king’s daughter of Hungrie.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Old Romance"
+  },
+  {
+   "n": 63,
+   "roman": "LXIII",
+   "book": "VII",
+   "book_title": "TWO TEMPTATIONS",
+   "line": 25446,
+   "attr_raw": "—GOLDSMITH.",
+   "attr_kind": "name",
+   "printed_name": "GOLDSMITH",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    25448,
+    25448
+   ],
+   "text": "These little things are great to little man.",
+   "form": "single line",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Goldsmith"
+  },
+  {
+   "n": 64,
+   "roman": "LXIV",
+   "book": "VII",
+   "book_title": "TWO TEMPTATIONS",
+   "line": 25769,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    25771,
+    25779
+   ],
+   "text": "1_st Gent_. Where lies the power, there let the blame lie too.\n\n2_d Gent_. Nay, power is relative; you cannot fright\n    The coming pest with border fortresses,\n    Or catch your carp with subtle argument.\n    All force is twain in one: cause is not cause\n    Unless effect be there; and action’s self\n    Must needs contain a passive. So command\n    Exists but with obedience.",
+   "form": "dramatic dialogue",
+   "langs": [
+    "English"
+   ],
+   "parts": 2,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 65,
+   "roman": "LXV",
+   "book": "VII",
+   "book_title": "TWO TEMPTATIONS",
+   "line": 26438,
+   "attr_raw": "—CHAUCER: _Canterbury Tales_.",
+   "attr_kind": "name",
+   "printed_name": "CHAUCER",
+   "titles": [
+    "Canterbury Tales"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    26440,
+    26443
+   ],
+   "text": "One of us two must bowen douteless,\nAnd, sith a man is more reasonable\nThan woman is, ye [men] moste be suffrable.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Chaucer"
+  },
+  {
+   "n": 66,
+   "roman": "LXVI",
+   "book": "VII",
+   "book_title": "TWO TEMPTATIONS",
+   "line": 26645,
+   "attr_raw": "—_Measure for Measure_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Measure for Measure"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    26647,
+    26649
+   ],
+   "text": "’Tis one thing to be tempted, Escalus,\nAnother thing to fall.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Measure for Measure"
+  },
+  {
+   "n": 67,
+   "roman": "LXVII",
+   "book": "VII",
+   "book_title": "TWO TEMPTATIONS",
+   "line": 27012,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    27014,
+    27019
+   ],
+   "text": "Now is there civil war within the soul:\nResolve is thrust from off the sacred throne\nBy clamorous Needs, and Pride the grand-vizier\nMakes humble compact, plays the supple part\nOf envoy and deft-tongued apologist\nFor hungry rebels.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 68,
+   "roman": "LXVIII",
+   "book": "VII",
+   "book_title": "TWO TEMPTATIONS",
+   "line": 27316,
+   "attr_raw": "—DANIEL: _Musophilus_.",
+   "attr_kind": "name",
+   "printed_name": "DANIEL",
+   "titles": [
+    "Musophilus"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    27318,
+    27330
+   ],
+   "text": "What suit of grace hath Virtue to put on\nIf Vice shall wear as good, and do as well?\nIf Wrong, if Craft, if Indiscretion\nAct as fair parts with ends as laudable?\nWhich all this mighty volume of events\nThe world, the universal map of deeds,\nStrongly controls, and proves from all descents,\nThat the directest course still best succeeds.\nFor should not grave and learn’d Experience\nThat looks with the eyes of all the world beside,\nAnd with all ages holds intelligence,\nGo safer than Deceit without a guide!",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Daniel"
+  },
+  {
+   "n": 69,
+   "roman": "LXIX",
+   "book": "VII",
+   "book_title": "TWO TEMPTATIONS",
+   "line": 27616,
+   "attr_raw": "—_Ecclesiasticus_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Ecclesiasticus"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    27618,
+    27619
+   ],
+   "text": "“If thou hast heard a word, let it die with thee.”",
+   "form": "single line",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Ecclesiasticus"
+  },
+  {
+   "n": 70,
+   "roman": "LXX",
+   "book": "VII",
+   "book_title": "TWO TEMPTATIONS",
+   "line": 28026,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    28028,
+    28029
+   ],
+   "text": "“Our deeds still travel with us from afar,\nAnd what we have been makes us what we are.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 71,
+   "roman": "LXXI",
+   "book": "VII",
+   "book_title": "TWO TEMPTATIONS",
+   "line": 28536,
+   "attr_raw": "—_Measure for Measure_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Measure for Measure"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    28538,
+    28542
+   ],
+   "text": "_Clown_. . . . ’Twas in the Bunch of Grapes, where, indeed,\nyou have a delight to sit, have you not?\n_Froth_. I have so: because it is an open room, and good for winter.\n_Clo_. Why, very well then: I hope here be truths.",
+   "form": "dramatic dialogue",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Measure for Measure"
+  },
+  {
+   "n": 72,
+   "roman": "LXXII",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 29188,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    29190,
+    29192
+   ],
+   "text": "Full souls are double mirrors, making still\nAn endless vista of fair things before,\nRepeating things behind.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 73,
+   "roman": "LXXIII",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 29344,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    29346,
+    29347
+   ],
+   "text": "Pity the laden one; this wandering woe\nMay visit you and me.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 74,
+   "roman": "LXXIV",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 29502,
+   "attr_raw": "—BOOK OF TOBIT: _Marriage Prayer_.",
+   "attr_kind": "work",
+   "printed_name": "BOOK OF TOBIT",
+   "titles": [
+    "Marriage Prayer"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    29504,
+    29505
+   ],
+   "text": "“Mercifully grant that we may grow aged together.”",
+   "form": "single line",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Book of Tobit"
+  },
+  {
+   "n": 75,
+   "roman": "LXXV",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 29933,
+   "attr_raw": "—PASCAL.",
+   "attr_kind": "name",
+   "printed_name": "PASCAL",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    29935,
+    29936
+   ],
+   "text": "“Le sentiment de la fausseté des plaisirs présents, et l’ignorance de\nla vanité des plaisirs absents causent l’inconstance.”",
+   "form": "prose",
+   "langs": [
+    "French"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Pascal"
+  },
+  {
+   "n": 76,
+   "roman": "LXXVI",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 30231,
+   "attr_raw": "—WILLIAM BLAKE: _Songs of Innocence_.",
+   "attr_kind": "name",
+   "printed_name": "WILLIAM BLAKE",
+   "titles": [
+    "Songs of Innocence"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    30233,
+    30242
+   ],
+   "text": "To mercy, pity, peace, and love\n    All pray in their distress,\nAnd to these virtues of delight,\n    Return their thankfulness.\n. . . . . .\nFor Mercy has a human heart,\n    Pity a human face;\nAnd Love, the human form divine;\n    And Peace, the human dress.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [
+    "a line of dots marks an omission"
+   ],
+   "group": "William Blake"
+  },
+  {
+   "n": 77,
+   "roman": "LXXVII",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 30625,
+   "attr_raw": "—_Henry V_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Henry V"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    30627,
+    30630
+   ],
+   "text": "“And thus thy fall hath left a kind of blot,\nTo mark the full-fraught man and best indued\nWith some suspicion.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Henry V"
+  },
+  {
+   "n": 78,
+   "roman": "LXXVIII",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 30899,
+   "attr_raw": "",
+   "attr_kind": "none",
+   "printed_name": "",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    30901,
+    30902
+   ],
+   "text": "“Would it were yesterday and I i’ the grave,\nWith her sweet faith above for monument.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Unattributed"
+  },
+  {
+   "n": 79,
+   "roman": "LXXIX",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 31069,
+   "attr_raw": "—BUNYAN.",
+   "attr_kind": "name",
+   "printed_name": "BUNYAN",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    31071,
+    31074
+   ],
+   "text": "“Now, I saw in my dream, that just as they had ended their talk, they\ndrew nigh to a very miry slough, that was in the midst of the plain;\nand they, being heedless, did both fall suddenly into the bog. The name\nof the slough was Despond.”",
+   "form": "prose",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Bunyan"
+  },
+  {
+   "n": 80,
+   "roman": "LXXX",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 31164,
+   "attr_raw": "—WORDSWORTH: _Ode to Duty_.",
+   "attr_kind": "name",
+   "printed_name": "WORDSWORTH",
+   "titles": [
+    "Ode to Duty"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    31166,
+    31174
+   ],
+   "text": "Stern lawgiver! yet thou dost wear\nThe Godhead’s most benignant grace;\nNor know we anything so fair\nAs is the smile upon thy face;\nFlowers laugh before thee on their beds,\nAnd fragrance in thy footing treads;\nThou dost preserve the Stars from wrong;\nAnd the most ancient Heavens, through thee, are fresh and strong.",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Wordsworth"
+  },
+  {
+   "n": 81,
+   "roman": "LXXXI",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 31419,
+   "attr_raw": "—_Faust:_ 2r Theil.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Faust"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    31421,
+    31426
+   ],
+   "text": "Du Erde warst auch diese Nacht beständig,\nUnd athmest neu erquickt zu meinen Füssen,\nBeginnest schon mit Lust mich zu umgeben,\nDu regst und rührst ein kräftiges Beschliessen\n_Zum höchsten Dasein immerfort zu streben_.",
+   "form": "verse",
+   "langs": [
+    "German"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Faust"
+  },
+  {
+   "n": 82,
+   "roman": "LXXXII",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 31822,
+   "attr_raw": "—SHAKESPEARE: _Sonnets_.",
+   "attr_kind": "name",
+   "printed_name": "SHAKESPEARE",
+   "titles": [
+    "Sonnets"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    31824,
+    31825
+   ],
+   "text": "“My grief lies onward and my joy behind.”",
+   "form": "single line",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Shakespeare"
+  },
+  {
+   "n": 83,
+   "roman": "LXXXIII",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 31970,
+   "attr_raw": "—DR. DONNE.",
+   "attr_kind": "name",
+   "printed_name": "DR. DONNE",
+   "titles": [],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    31972,
+    31976
+   ],
+   "text": "“And now good-morrow to our waking souls\nWhich watch not one another out of fear;\nFor love all love of other sights controls,\nAnd makes one little room, an everywhere.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Donne"
+  },
+  {
+   "n": 84,
+   "roman": "LXXXIV",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 32282,
+   "attr_raw": "—_The Not-Browne Mayde_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "The Not-Browne Mayde"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    32284,
+    32288
+   ],
+   "text": "“Though it be songe of old and yonge,\n    That I sholde be to blame,\nTheyrs be the charge, that spoke so large\n    In hurtynge of my name.”",
+   "form": "verse",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "The Not-Browne Mayde"
+  },
+  {
+   "n": 85,
+   "roman": "LXXXV",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 32698,
+   "attr_raw": "—_Pilgrim’s Progress_.",
+   "attr_kind": "work",
+   "printed_name": "",
+   "titles": [
+    "Pilgrim’s Progress"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    32700,
+    32716
+   ],
+   "text": "“Then went the jury out whose names were Mr. Blindman, Mr. No-good, Mr.\nMalice, Mr. Love-lust, Mr. Live-loose, Mr. Heady, Mr. High-mind, Mr.\nEnmity, Mr. Liar, Mr. Cruelty, Mr. Hate-light, Mr. Implacable, who\nevery one gave in his private verdict against him among themselves, and\nafterwards unanimously concluded to bring him in guilty before the\njudge. And first among themselves, Mr. Blindman, the foreman, said, I\nsee clearly that this man is a heretic. Then said Mr. No-good, Away\nwith such a fellow from the earth! Ay, said Mr. Malice, for I hate the\nvery look of him. Then said Mr. Love-lust, I could never endure him.\nNor I, said Mr. Live-loose; for he would be always condemning my way.\nHang him, hang him, said Mr. Heady. A sorry scrub, said Mr. High-mind.\nMy heart riseth against him, said Mr. Enmity. He is a rogue, said Mr.\nLiar. Hanging is too good for him, said Mr. Cruelty. Let us despatch\nhim out of the way said Mr. Hate-light. Then said Mr. Implacable, Might\nI have all the world given me, I could not be reconciled to him;\ntherefore let us forthwith bring him in guilty of death.”",
+   "form": "prose",
+   "langs": [
+    "English"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Pilgrim’s Progress"
+  },
+  {
+   "n": 86,
+   "roman": "LXXXVI",
+   "book": "VIII",
+   "book_title": "SUNSET AND SUNRISE",
+   "line": 32829,
+   "attr_raw": "—VICTOR HUGO: _L’homme qui rit_.",
+   "attr_kind": "name",
+   "printed_name": "VICTOR HUGO",
+   "titles": [
+    "L’homme qui rit"
+   ],
+   "has_epigraph": true,
+   "epigraph_lines": [
+    32831,
+    32836
+   ],
+   "text": "“Le cœur se sature d’amour comme d’un sel divin qui le conserve; de là\nl’incorruptible adhérence de ceux qui se sont aimés dès l’aube de la\nvie, et la fraîcheur des vielles amours prolongées. Il existe un\nembaumement d’amour. C’est de Daphnis et Chloé que sont faits Philémon\net Baucis. Cette vieillesse-là, ressemblance du soir avec\nl’aurore.”",
+   "form": "prose",
+   "langs": [
+    "French"
+   ],
+   "parts": 1,
+   "flags": [],
+   "group": "Victor Hugo"
+  }
+ ]
+}
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  var data = JSON.parse(document.getElementById("census-data").textContent);
+  var S = data.summary, chapters = data.chapters;
+  if (!S || !chapters) { return; }
+
+  /* ---- small helpers: everything is built with DOM methods, never with markup strings ---- */
+  function el(tag, attrs, kids) {
+    var node = document.createElement(tag), k;
+    for (k in (attrs || {})) {
+      if (k === "text") { node.textContent = attrs[k]; }
+      else if (attrs[k] !== null && attrs[k] !== undefined) { node.setAttribute(k, attrs[k]); }
+    }
+    (kids || []).forEach(function (kid) { if (kid) { node.appendChild(kid); } });
+    return node;
+  }
+  function txt(s) { return document.createTextNode(s); }
+  function $(id) { return document.getElementById(id); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function fold(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+
+  // Move this page, and only this page, to a section. scrollIntoView and plain "#" links
+  // can also move the page that frames this one, so the position is set directly.
+  function jumpTo(id) {
+    var target = $(id), heading = target.querySelector("h2");
+    window.scrollTo(0, Math.max(0, target.getBoundingClientRect().top + window.pageYOffset));
+    if (heading) { heading.focus({ preventScroll: true }); }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".jump a"), function (link) {
+    link.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      jumpTo(link.getAttribute("href").slice(1));
+    });
+  });
+
+  var LANG_CODE = { English: "en", French: "fr", Italian: "it", Spanish: "es", German: "de" };
+  var KIND_LABEL = { name: "named writer", work: "title or label only", none: "no name printed" };
+
+  /* ---- headline numbers: the page ships with them typed in; they are overwritten from the data ---- */
+  var fills = {
+    chapters: String(S.chapters),
+    with_epigraph: String(S.with_epigraph),
+    named: String(S.named),
+    names: String(S.names),
+    work_only: String(S.work_only),
+    unattributed: String(S.unattributed),
+    top: S.top_names.join(" and ") + ", " + S.top_count + " times by name",
+    single: String(S.forms["single line"] || 0),
+    source_lines: S.source_lines.toLocaleString("en-US")
+  };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-fill]"), function (node) {
+    var key = node.getAttribute("data-fill");
+    if (fills[key] !== undefined) { node.textContent = fills[key]; }
+  });
+
+  /* ---- chart ---- */
+  var repeated = S.by_name.filter(function (g) { return g.count > 1; });
+  var once = S.by_name.filter(function (g) { return g.count === 1; });
+  var rows = [
+    { label: "No name printed", count: S.unattributed, who: "kind:none", cls: "none" },
+    { label: "A title or label only", count: S.work_only, who: "kind:work", cls: "" }
+  ].concat(repeated.map(function (g, i) {
+    return { label: g.name, count: g.count, who: "g:" + g.name, cls: "", gap: i === 0 };
+  }));
+  var max = Math.max.apply(null, rows.map(function (r) { return r.count; }));
+  rows.forEach(function (r) {
+    var button = el("button", {
+      type: "button", "class": "bar-row",
+      "aria-label": r.label + ": " + plural(r.count, "epigraph", "epigraphs") + ". List these chapters."
+    }, [
+      el("span", { "class": "bar-label", text: r.label }),
+      el("span", { "class": "bar-track" }, [
+        el("span", { "class": "bar-fill " + r.cls, style: "--w:" + (r.count / max).toFixed(4) }),
+        el("span", { "class": "bar-value", text: String(r.count) })
+      ])
+    ]);
+    button.addEventListener("click", function () {
+      $("filters").reset();
+      $("f-who").value = r.who;
+      apply();
+      jumpTo("census");
+    });
+    $("bars").appendChild(el("li", { "class": r.gap ? "gap" : null }, [button]));
+  });
+  $("chart-text").textContent =
+    "In words: of " + S.with_epigraph + " epigraphs, " + S.unattributed + " print no name, " + S.work_only +
+    " print only a title or label, and " + S.named + " name a writer. Named more than once: " +
+    repeated.map(function (g) { return g.name + " (" + g.count + ")"; }).join(", ") +
+    ". Named once each (" + once.length + "): " + once.map(function (g) { return g.name; }).join(", ") + ".";
+
+  /* ---- table view of every name and title ---- */
+  var tbody = $("tally").querySelector("tbody");
+  function tallyRow(label, count, chs, printed) {
+    tbody.appendChild(el("tr", {}, [
+      el("th", { scope: "row", text: label }),
+      el("td", { "class": "num", text: String(count) }),
+      el("td", { "class": "chs", text: chs.join(" ") }),
+      el("td", { "class": "chs", text: printed })
+    ]));
+  }
+  tallyRow("No name printed", S.unattributed,
+    chapters.filter(function (c) { return c.attr_kind === "none"; }).map(function (c) { return c.roman; }), "");
+  S.by_name.forEach(function (g) { tallyRow(g.name, g.count, g.chapters, g.printed.join("; ")); });
+  S.by_work.forEach(function (g) {
+    var printed = chapters.filter(function (c) { return c.attr_kind === "work" && c.group === g.title; })
+      .map(function (c) { return c.attr_raw; })
+      .filter(function (v, i, a) { return a.indexOf(v) === i; });
+    tallyRow(g.title + " (title or label)", g.count, g.chapters, printed.join("; "));
+  });
+
+  /* ---- the checks line under the method ---- */
+  $("checks").textContent =
+    "Checks: " + S.chapters + " chapter headings found, " + S.chapters_in_contents + " listed in the table of contents; " +
+    "numbered I to " + chapters[chapters.length - 1].roman + " without a gap: " + (S.numbering_is_1_to_n ? "yes" : "no") + "; " +
+    S.controls.map(function (c) { return c.heading + " tested as a control: " + (c.epigraph_found ? "epigraph found" : "no epigraph"); }).join("; ") + ".";
+
+  /* ---- epigraph text ---- */
+  // Underscores switch italics on and off. The state is carried from line to line,
+  // because one italic passage (Chapter XIV) runs over several lines.
+  function inline(parent, text, state) {
+    text.split("_").forEach(function (piece, i) {
+      if (i > 0) { state.italic = !state.italic; }
+      if (piece) { parent.appendChild(state.italic ? el("em", { text: piece }) : txt(piece)); }
+    });
+  }
+  function isLong(c) {
+    return c.text.split("\n").filter(function (l) { return l.trim(); }).length > 6 || c.text.length > 330;
+  }
+  function renderText(c, full) {
+    // The guessed language is passed on to screen readers when there is only one.
+    var code = c.langs.length === 1 ? LANG_CODE[c.langs[0]] : null;
+    var box = el("div", { "class": "q", lang: code || null }), state = { italic: false };
+    var paras = c.text.split(/\n\s*\n/), budget = full ? Infinity : (c.form === "prose" ? 230 : 4), cut = false;
+    paras.forEach(function (para) {
+      if (cut) { return; }
+      var p = el("div", { "class": "para" });
+      if (c.form === "prose") {
+        // Prose was wrapped by the transcriber; the line breaks carry no meaning, so the lines are rejoined.
+        var flow = para.split("\n").map(function (l) { return l.trim(); }).join(" ");
+        if (flow.length > budget) { flow = flow.slice(0, flow.lastIndexOf(" ", budget)); cut = true; }
+        budget -= flow.length;
+        inline(p, flow, state);
+      } else {
+        para.split("\n").forEach(function (line) {
+          if (cut) { return; }
+          if (budget <= 0) { cut = true; return; }
+          budget -= 1;
+          var indent = line.length - line.replace(/^ +/, "").length;
+          var span = el("span", { "class": "l", style: indent ? "--ind:" + (indent * 0.3).toFixed(1) + "em" : null });
+          inline(span, line.trim(), state);
+          p.appendChild(span);
+        });
+      }
+      if (p.childNodes.length) { box.appendChild(p); }
+    });
+    if (cut) { box.lastChild.appendChild(el("span", { "class": "cut", text: " \u2026" })); }
+    return box;
+  }
+
+  /* ---- the list ---- */
+  var list = $("list");
+  var entries = chapters.map(function (c) {
+    var lines = c.text.split("\n").filter(function (l) { return l.trim(); }).length;
+    var long = isLong(c);
+    var textCell = el("div", { "class": "body" }, [renderText(c, !long)]);
+    if (long) {
+      var showAll = c.form === "prose" ? "Show the whole epigraph" : "Show all " + lines + " lines";
+      var more = el("button", { type: "button", "class": "more", "aria-expanded": "false", text: showAll });
+      more.addEventListener("click", function () {
+        var open = more.getAttribute("aria-expanded") === "true";
+        textCell.replaceChild(renderText(c, !open), textCell.firstChild);
+        more.setAttribute("aria-expanded", String(!open));
+        more.textContent = open ? showAll : "Show less";
+      });
+      textCell.appendChild(more);
+    }
+    var counted = el("dd", {}, [
+      txt(c.attr_kind === "none" ? "Unattributed" : c.group),
+      el("span", { "class": "kind " + c.attr_kind, text: KIND_LABEL[c.attr_kind] })
+    ]);
+    var node = el("li", { "class": "entry", id: "ch-" + c.n }, [
+      el("div", { "class": "ch" }, [
+        el("span", { "class": "roman", text: c.roman }),
+        el("span", { "class": "where", text: "ch. " + c.n }),
+        el("span", { "class": "where", text: "Book " + c.book }),
+        el("span", { "class": "where", text: "line " + c.line })
+      ]),
+      textCell,
+      el("dl", { "class": "meta" }, [
+        el("div", {}, [el("dt", { text: "Attribution as printed" }),
+          el("dd", { "class": "mono", text: c.attr_raw || "none" })]),
+        el("div", {}, [el("dt", { text: "Counted under" }), counted]),
+        el("div", {}, [el("dt", { text: "Form and language (guess)" }),
+          el("dd", { "class": "mono", text: c.form + "; " + c.langs.join(" and ") })])
+      ]),
+      c.flags.length ? el("ul", { "class": "flags" }, c.flags.map(function (f) { return el("li", { text: f + "." }); })) : null
+    ]);
+    list.appendChild(node);
+    return {
+      c: c, node: node,
+      hay: fold([c.roman, "chapter " + c.n, "ch " + c.n, "book " + c.book, c.book_title, c.text.replace(/_/g, ""),
+        c.attr_raw.replace(/_/g, ""), c.group, c.printed_name, KIND_LABEL[c.attr_kind], c.form, c.langs.join(" ")].join(" \n "))
+    };
+  });
+
+  /* ---- filters ---- */
+  function option(select, value, label) { select.appendChild(el("option", { value: value, text: label })); }
+  function group(select, label, items) {
+    var g = el("optgroup", { label: label });
+    items.forEach(function (it) { g.appendChild(el("option", { value: it[0], text: it[1] })); });
+    select.appendChild(g);
+  }
+  var who = $("f-who"), form = $("f-form"), lang = $("f-lang"), q = $("f-q");
+  option(who, "all", "All chapters (" + S.chapters + ")");
+  option(who, "kind:name", "Any named writer (" + S.named + ")");
+  option(who, "kind:work", "A title or label only (" + S.work_only + ")");
+  option(who, "kind:none", "No name printed (" + S.unattributed + ")");
+  group(who, "Writers named", S.by_name.map(function (g) { return ["g:" + g.name, g.name + " (" + g.count + ")"]; }));
+  group(who, "Titles and labels", S.by_work.map(function (g) { return ["g:" + g.title, g.title + " (" + g.count + ")"]; }));
+  option(form, "all", "Any form");
+  Object.keys(S.forms).forEach(function (f) { option(form, f, f + " (" + S.forms[f] + ")"); });
+  option(lang, "all", "Any language");
+  Object.keys(S.languages).forEach(function (l) { option(lang, l, l + " (" + S.languages[l] + ")"); });
+
+  function apply() {
+    var words = fold(q.value).split(/\s+/).filter(Boolean), shown = 0;
+    entries.forEach(function (e) {
+      var c = e.c, ok = true;
+      if (who.value.indexOf("kind:") === 0) { ok = c.attr_kind === who.value.slice(5); }
+      else if (who.value.indexOf("g:") === 0) { ok = c.attr_kind !== "none" && c.group === who.value.slice(2); }
+      if (ok && form.value !== "all") { ok = c.form === form.value; }
+      if (ok && lang.value !== "all") { ok = c.langs.indexOf(lang.value) !== -1; }
+      if (ok) { ok = words.every(function (w) { return e.hay.indexOf(w) !== -1; }); }
+      e.node.hidden = !ok;
+      if (ok) { shown += 1; }
+    });
+    $("count").textContent = "Showing " + shown + " of " + S.chapters + " chapters.";
+    $("empty").hidden = shown !== 0;
+  }
+  [q, who, form, lang].forEach(function (control) {
+    control.addEventListener("input", apply);
+    control.addEventListener("change", apply);
+  });
+  $("filters").addEventListener("submit", function (ev) { ev.preventDefault(); });
+  $("filters").addEventListener("reset", function () { window.setTimeout(apply, 0); });
+  apply();
+}());
+</script>
+</body>
+</html>

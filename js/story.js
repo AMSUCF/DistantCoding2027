@@ -53,7 +53,7 @@ SSM.DEMO_DAY = [
   ['Smash the Patriarchy', 'each monster is a word'], ['Feminist Theory into Practice', 'a problem in, something built out'], ['A Local Patent Database', '12M+ patents on your own machine'], ['Archive Prep Tools', 'no audio or data leaves your Mac']
 ];
 SSM.QUESTS = [
-  { t: 'EVERY DOOR IN JANE EYRE', src: '../quest/rehearsal/1/index.html' }, { t: 'DRACULA\u2019S PAPERWORK', src: '../quest/rehearsal/2/index.html' }, { t: 'WHO GETS AN EPIGRAPH', src: '../quest/rehearsal/3/index.html' }
+  { t: 'EVERY DOOR IN JANE EYRE', src: 'quest/rehearsal/1/index.html' }, { t: 'DRACULA\u2019S PAPERWORK', src: 'quest/rehearsal/2/index.html' }, { t: 'WHO GETS AN EPIGRAPH', src: 'quest/rehearsal/3/index.html' }
 ];
 
 /* What the instructions card shows: the top of the repository's own file (tools/build-meta.js keeps js/meta.js in step). */
@@ -158,9 +158,9 @@ SSM.SCRIPT = [
   /* ---------- READ ---------- */
   { id: 'd1', sc: 'read', who: S, say: 'Morning. The power is out, and there is a butterfly on the wiper.', pad: 1.6 },
   { id: 'd2', sc: 'read', who: M, say: 'One run of our demo called it a Cabbage White. Another run, same file, called it a Great Southern White.', pad: 2.4, vote: 'butterfly',
-    card: { k: 'photo', src: '../images/screenshot-8.jpg', alt: 'A white butterfly with folded wings perched on a green stem.', title: 'WHICH IS IT?', options: ['CABBAGE WHITE', 'GREAT SOUTHERN WHITE', 'REFUSE TO GUESS'], foot: 'Photograph 8 of 8. Both labels were written by an agent.' } },
+    card: { k: 'photo', src: 'images/screenshot-8.jpg', alt: 'A white butterfly with folded wings perched on a green stem.', title: 'WHICH IS IT?', options: ['CABBAGE WHITE', 'GREAT SOUTHERN WHITE', 'REFUSE TO GUESS'], foot: 'Photograph 8 of 8. Both labels were written by an agent.' } },
   { id: 'd3', sc: 'read', who: S, say: 'The agent that built this game noticed the blue tips. A Florida guide calls that the signature of the Great Southern White.', pad: 1.4,
-    card: { k: 'photo', src: '../images/screenshot-8.jpg', zoom: [0.6125, 0.33, 3], alt: 'The same photograph, close up. The tips of both antennae are turquoise.', title: 'LOOK AT THE TIPS', text: Q.tips.text, cite: Q.tips.cite },
+    card: { k: 'photo', src: 'images/screenshot-8.jpg', zoom: [0.6125, 0.33, 3], alt: 'The same photograph, close up. The tips of both antennae are turquoise.', title: 'LOOK AT THE TIPS', text: Q.tips.text, cite: Q.tips.cite },
     note: 'VERIFY with somebody who knows butterflies before you say this. If the two of you check a field guide yourselves before January, you can truthfully say \u201cso we looked.\u201d The agent that built this game noticed the blue tips and looked them up on 23 December 2026. The Alabama Butterfly Atlas sheet also lists turquoise antennal clubs as a marker.' },
   { id: 'd5', sc: 'read', who: M, say: 'That label was right. It says the antennae are clearly visible. It never says they are blue. Right answer, no work shown.', pad: 1, card: Q.label, note: 'The other run said Cabbage White and did not mention antennae. Both alt texts are in your own demo repositories.' },
   { id: 'd6', sc: 'read', who: 'grad', say: 'My script kept crashing on chapter nine. That\u2019s how I learned chapter nine was the interesting one.', pad: 1.2 },

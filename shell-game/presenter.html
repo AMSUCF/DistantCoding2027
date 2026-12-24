@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shell Game: presenter notes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg: #14111c; --ink: #f4f1ea; --dim: #9a93ad; --line: #2e2940; --salter: #4fd1c5; --murray: #f6ad55; --warn: #ff7a9a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 18px 22px; display: grid; gap: 16px; }
+  header { display: flex; align-items: baseline; gap: 18px; border-bottom: 1px solid var(--line); padding-bottom: 12px; flex-wrap: wrap; }
+  #clock { font: 600 44px/1 ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  #pace { font-weight: 600; }
+  #pace.behind { color: var(--warn); } #pace.ahead { color: var(--salter); }
+  #where { margin-left: auto; color: var(--dim); text-align: right; }
+  .tag { display: inline-block; font: 600 13px/1 ui-monospace, Menlo, monospace; padding: 5px 8px; border-radius: 3px; color: #111; background: var(--dim); margin-bottom: 8px; }
+  .tag[data-who="SALTER"] { background: var(--salter); } .tag[data-who="MURRAY"] { background: var(--murray); }
+  .tag:empty { display: none; }
+  #say { font-size: 30px; line-height: 1.3; margin: 0; text-wrap: pretty; }
+  #note { background: #221d30; border-left: 4px solid var(--murray); padding: 10px 14px; margin: 0; color: #e8dfc8; }
+  #note:empty { display: none; }
+  #flags { color: var(--warn); font-weight: 600; margin: 0; }
+  #flags:empty { display: none; }
+  section.next { color: var(--dim); border-top: 1px solid var(--line); padding-top: 12px; }
+  section.next p { margin: 0; font-size: 20px; }
+  nav { display: flex; gap: 10px; align-items: center; }
+  button { font: inherit; padding: 10px 22px; background: #2a2440; color: var(--ink); border: 1px solid #4a4268; border-radius: 4px; cursor: pointer; }
+  button:hover, button:focus-visible { background: #3a3260; outline: 2px solid var(--salter); }
+  #status { color: var(--dim); font-size: 15px; margin-left: auto; }
+  kbd { font: 13px ui-monospace, Menlo, monospace; border: 1px solid #4a4268; border-radius: 3px; padding: 1px 5px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div id="clock">15:00</div>
+    <div id="pace"></div>
+    <div id="where">Waiting for the game window&hellip;</div>
+  </header>
+  <section aria-live="polite">
+    <span class="tag" id="who"></span>
+    <p id="say">Open the game in another window of this browser, then press any key there.</p>
+  </section>
+  <p id="flags"></p>
+  <p id="note"></p>
+  <section class="next">
+    <span class="tag" id="next-who"></span>
+    <p id="next-say"></p>
+  </section>
+  <nav>
+    <button id="prev" type="button">&larr; Back</button>
+    <button id="next" type="button">Advance &rarr;</button>
+    <span id="status">Arrow keys work here too. Votes and the hand count are typed in the game window.</span>
+  </nav>
+</main>
+<script>
+'use strict';
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, last = null, chan;
+  function fmt(s) { var n = s < 0, a = Math.abs(Math.floor(s)); return (n ? '+' : '') + String(Math.floor(a / 60)).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0'); }
+  function clock() {
+    if (!last) return;
+    var el = last.start ? (Date.now() - last.start) / 1000 : 0, pace = $('pace');
+    $('clock').textContent = fmt(900 - el);
+    if (!last.start) { pace.textContent = 'Clock starts on the first advance'; pace.className = ''; return; }
+    var d = Math.round(el - last.plan);
+    pace.textContent = Math.abs(d) < 20 ? 'On pace' : d > 0 ? fmt(d).replace('+', '') + ' behind the plan' : fmt(-d) + ' ahead of the plan';
+    pace.className = Math.abs(d) < 20 ? '' : d > 0 ? 'behind' : 'ahead';
+  }
+  function show(m) {
+    last = m;
+    $('where').textContent = m.sec + ' \u00b7 beat ' + m.i + ' of ' + m.n + ' \u00b7 quest ' + (m.live ? 'LIVE' : 'REPLAY');
+    $('who').textContent = m.who; $('who').dataset.who = m.who; $('say').textContent = m.say || '(no line)';
+    $('note').textContent = m.note;
+    $('flags').textContent = [m.cut ? 'ON THE CUT LIST: skip this beat if you are behind.' : '', m.input === 'count' ? 'The game is waiting for a number.' : m.input ? 'The game is waiting for 1, 2 or 3 (or advance to skip).' : ''].filter(Boolean).join('  ');
+    $('next-who').textContent = m.nextWho ? 'NEXT: ' + m.nextWho : m.nextSay ? 'NEXT' : ''; $('next-who').dataset.who = m.nextWho; $('next-say').textContent = m.nextSay;
+    clock();
+  }
+  try {
+    chan = new BroadcastChannel('shellgame');
+    chan.onmessage = function (e) { if (e.data && typeof e.data === 'object') show(e.data); };
+    chan.postMessage('hello');
+  } catch (e) { $('say').textContent = 'This browser cannot link the two windows. Use the notes in js/script.js instead.'; }
+  function send(m) { if (chan) chan.postMessage(m); }
+  $('next').onclick = function () { send('next'); }; $('prev').onclick = function () { send('prev'); };
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); send('next'); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); send('prev'); }
+  });
+  setInterval(clock, 500);
+})();
+</script>
+</body>
+</html>

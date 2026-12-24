@@ -10,9 +10,10 @@
 'use strict';
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const root = path.resolve(__dirname, '..');
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+/* CLAUDE.md is shared with the newer game, so it sits one folder up. */
+const at = (p) => path.join(root, p === 'CLAUDE.md' ? '..' : '', p), read = (p) => fs.readFileSync(at(p), 'utf8');
 
-const count = (list) => list.filter(p => fs.existsSync(path.join(root, p))).map(p => ({ path: p, lines: read(p).split('\n').length }));
+const count = (list) => list.filter(p => fs.existsSync(at(p))).map(p => ({ path: p, lines: read(p).split('\n').length }));
 // What LOOK lists in the last parser: nine files, so the listing fits on its screen.
 const files = count(['CLAUDE.md', 'README.md', 'index.html', 'css/game.css', 'js/script.js', 'js/shells-a.js', 'js/shells-b.js', 'js/game.js', 'js/audio.js']);
 // Everything that was written for the game, for the credits.
