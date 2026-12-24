@@ -41,7 +41,7 @@ const thrift = (b) => {
     const at = (s, a) => id[s.join(',') + ',' + a], tri = (a, e, f) => { const A = P.slice(a * 3, a * 3 + 3), E = P.slice(e * 3, e * 3 + 3), F = P.slice(f * 3, f * 3 + 3), u = E.map((q, i) => q - A[i]), v = F.map((q, i) => q - A[i]), m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], k = m[0] * (A[0] + E[0] + F[0]) + m[1] * (A[1] + E[1] + F[1] - 1.5 * h) + m[2] * (A[2] + E[2] + F[2]); if (k > 0) I.push(a, e, f); else I.push(a, f, e); }, quad = (a, e, f, g) => { tri(a, e, f); tri(e, g, f); };
     for (let a = 0; a < 3; a++) { const [i, j] = [0, 1, 2].filter(q => q !== a); for (const s of [-1, 1]) { const c = (p, q) => { const o = [0, 0, 0]; o[a] = s; o[i] = p; o[j] = q; return at(o, a); }; quad(c(-1, -1), c(1, -1), c(-1, 1), c(1, 1)); } for (const p of [-1, 1]) for (const q of [-1, 1]) { const o1 = [0, 0, 0], o2 = [0, 0, 0]; o1[a] = -1; o2[a] = 1; o1[i] = o2[i] = p; o1[j] = o2[j] = q; quad(at(o1, i), at(o2, i), at(o1, j), at(o2, j)); } }
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) { const s = [sx, sy, sz]; tri(at(s, 0), at(s, 1), at(s, 2)); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); return g; }, x, y, z, color, o); };
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setIndex(I); return g; }, x, y, z, color, Object.assign({ far: [[() => new T.BoxGeometry(w, h, d).translate(0, h / 2, 0), r * 0.42]] }, o)); };
   /* Round things get only as many sides as their size deserves. Nobody counts the sides of a fence post. */
   const big = () => { const e = b.top.elements; return Math.hypot(e[0], e[1], e[2]); }, sides = (r, lo, k, seg, def) => Math.max(3, Math.min(seg || def, Math.round(lo + k * Math.sqrt(r * big()))));
   const { cyl, cone, sphere, tube, disc } = b;
@@ -49,14 +49,14 @@ const thrift = (b) => {
   if (cone) b.cone = (x, y, z, r, h, color, o = {}) => cone.call(b, x, y, z, r, h, color, Object.assign({}, o, { seg: o.fine ? o.seg : sides(r, 3, 9, o.seg, 16) }));
   b.sphere = (x, y, z, r, color, o = {}) => sphere.call(b, x, y, z, r, color, Object.assign({}, o, { seg: o.fine ? o.seg : sides(r, 4, 9, o.seg, 16) }));
   b.tube = (pts, r, color, o = {}) => tube.call(b, pts, r, color, Object.assign({}, o, { seg: o.fine ? o.seg : sides(r, 3, 9, o.seg, 8) }));
-  b.torus = (x, y, z, r, tube, color, o = {}) => { const a = o.arc || TAU, sg = sides(r, 6, 11, o.seg, 24), k = tube / r; if (!o.fine) o = Object.assign({}, o, { fine: tube * big() < 0.1 ? 4 : 6 }); return geo.call(b, 'to' + k.toFixed(3) + a.toFixed(2) + '_' + sg, () => new T.TorusGeometry(1, k, o.fine || 6, sg, a).rotateX(HALF), x, y, z, color, Object.assign({}, o, { s: r })); };
+  b.torus = (x, y, z, r, tube, color, o = {}) => { const a = o.arc || TAU, sg = sides(r, 6, 11, o.seg, 24), k = tube / r; if (!o.fine) o = Object.assign({}, o, { fine: tube * big() < 0.1 ? 4 : 6 }); return geo.call(b, 'to' + k.toFixed(3) + a.toFixed(2) + '_' + sg, () => new T.TorusGeometry(1, k, o.fine || 6, sg, a).rotateX(HALF), x, y, z, color, Object.assign({ far: [[() => new T.TorusGeometry(1, k, 3, sg, a).rotateX(HALF), k * 0.5]].concat(sg > 8 ? [[() => new T.TorusGeometry(1, k, 3, sg >> 1, a).rotateX(HALF), Math.max(k * 0.5, 1 - Math.cos(a / (sg >> 1) / 2))]] : []) }, o, { s: r })); };
   return b;
 };
 const build = (name) => thrift(SSM.build(name)), proto = (name, make, o) => SSM.proto(name, (p) => make(thrift(p)), o);
 
 /* Put ready-made triangles into a Builder. */
-const raw = (b, mat, P, N, Q, I) => { mat = LIKE[mat] || mat;
-  const B = b.b[mat] || (b.b[mat] = { p: [], n: [], c: [], m: [], i: [] }), base = B.p.length / 3, M = b.top; _n3.getNormalMatrix(M);
+const raw = (b, mat, P, N, Q, I, far) => { mat = LIKE[mat] || mat;
+  const B = b.b[mat] || (b.b[mat] = { p: [], n: [], c: [], m: [], i: [] }), base = B.p.length / 3, M = b.top; _n3.getNormalMatrix(M); SSM.note(B, B.i.length, I.length, base, { far: far || SSM.coarse(P, N, I) }, SSM.extent(P), M.getMaxScaleOnAxis());
   for (let i = 0; i < P.length; i += 3) { _v.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(M); B.p.push(_v.x, _v.y, _v.z); _v.set(N[i], N[i + 1], N[i + 2]).applyMatrix3(_n3).normalize(); B.n.push(_v.x, _v.y, _v.z); B.c.push(Q[i], Q[i + 1], Q[i + 2]); }
   for (let i = 0; i < I.length; i++) B.i.push(base + I[i]);
   return base;
@@ -64,14 +64,20 @@ const raw = (b, mat, P, N, Q, I) => { mat = LIKE[mat] || mat;
 /* A curved skin. fn(u, v) returns a point for u and v from 0 to 1; color is a colour or a function of (u, v, point).
    skip(u, v) leaves holes for doors. wrap joins the two u edges smoothly. lum above 1 brightens
    a surface that would sit in its own shade, the way bounced light does. */
+/* Plainer versions of a curved skin: every second, fourth and eighth row of the same points, and how far each strays. */
+const rows = (n, s) => { const L = []; for (let k = 0; k < n; k += s) L.push(k); L.push(n); return L; };
+const sparse = (P, nu, nv, flip) => { const out = [], W = nu + 1; let last = nu * nv; for (const s of [2, 4, 8]) { const U = rows(nu, Math.max(1, Math.min(s, Math.floor(nu / 5)))), V = rows(nv, Math.min(s, nv)), i = []; let err = 0; if ((U.length - 1) * (V.length - 1) > last * 0.7) continue; last = (U.length - 1) * (V.length - 1);
+  for (let q = 1; q < V.length; q++) for (let p = 1; p < U.length; p++) { const u0 = U[p - 1], u1 = U[p], v0 = V[q - 1], v1 = V[q], a = v0 * W + u0, c = v0 * W + u1, d = v1 * W + u0, e = v1 * W + u1; if (flip) i.push(a, d, c, c, d, e); else i.push(a, c, d, c, e, d);
+    for (let y = v0; y <= v1; y++) for (let x = u0; x <= u1; x++) { const f = (x - u0) / (u1 - u0), g = (y - v0) / (v1 - v0), at = (y * W + x) * 3; let r = 0; for (let k = 0; k < 3; k++) { const t = lerp(lerp(P[a * 3 + k], P[c * 3 + k], f), lerp(P[d * 3 + k], P[e * 3 + k], f), g) - P[at + k]; r += t * t; } err = Math.max(err, r); } }
+  out.push({ i, err: Math.sqrt(err) }); } return out.length ? out : null; };
 const sheet = (b, mat, nu, nv, fn, color, o = {}) => {
   const P = [], Q = [], I = [], nn = (nu + 1) * (nv + 1), N = new Float32Array(nn * 3);
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = fn(u, v); P.push(p[0], p[1], p[2]); const c = typeof color === 'function' ? color(u, v, p) : color; if (c.isColor) _c.copy(c); else _c.set(c); const a = (o.ao ? lerp(o.ao, 1, smooth(p[1] / 2.6)) : 1) * (o.lum || 1); Q.push(_c.r * a, _c.g * a, _c.b * a); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { if (o.skip && o.skip((i + 0.5) / nu, (j + 0.5) / nv)) continue; const a = j * (nu + 1) + i, d = a + nu + 1; if (o.flip) I.push(a, d, a + 1, a + 1, d, d + 1); else I.push(a, a + 1, d, a + 1, d + 1, d); }
   for (let k = 0; k < I.length; k += 3) { const a = I[k] * 3, d = I[k + 1] * 3, e = I[k + 2] * 3, x1 = P[d] - P[a], y1 = P[d + 1] - P[a + 1], z1 = P[d + 2] - P[a + 2], x2 = P[e] - P[a], y2 = P[e + 1] - P[a + 1], z2 = P[e + 2] - P[a + 2], nx = y1 * z2 - z1 * y2, ny = z1 * x2 - x1 * z2, nz = x1 * y2 - y1 * x2; for (const w of [a, d, e]) { N[w] += nx; N[w + 1] += ny; N[w + 2] += nz; } }
   if (o.wrap) for (let j = 0; j <= nv; j++) { const a = j * (nu + 1) * 3, d = a + nu * 3; for (let k = 0; k < 3; k++) { const s = N[a + k] + N[d + k]; N[a + k] = N[d + k] = s; } }
-  raw(b, mat, P, N, Q, I);
-  if (o.both) { const J = []; for (let k = 0; k < I.length; k += 3) J.push(I[k], I[k + 2], I[k + 1]); let Q2 = Q; if (o.back) { Q2 = []; _c.set(o.back); for (let k = 0; k < nn; k++) Q2.push(_c.r, _c.g, _c.b); } raw(b, mat, P, N.map(v => -v), Q2, J); }
+  const far = o.skip ? null : sparse(P, nu, nv, o.flip); raw(b, mat, P, N, Q, I, far);
+  if (o.both) { const J = []; for (let k = 0; k < I.length; k += 3) J.push(I[k], I[k + 2], I[k + 1]); let Q2 = Q; if (o.back) { Q2 = []; _c.set(o.back); for (let k = 0; k < nn; k++) Q2.push(_c.r, _c.g, _c.b); } raw(b, mat, P, N.map(v => -v), Q2, J, far && far.map(q => { const i = []; for (let k = 0; k < q.i.length; k += 3) i.push(q.i[k], q.i[k + 2], q.i[k + 1]); return { i, err: q.err }; })); }
 };
 /* Spin an outline [[radius, height], ...] around the vertical axis: vases, noses of rockets, engine bells. */
 const lathe = (b, mat, pts, color, o = {}) => { const n = pts.length - 1, cr = o.smooth ? new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], p[1], 0))) : null, nv = o.smooth ? o.smooth : n, g = (v) => { if (cr) { const p = cr.getPoint(v); return [p.x, p.y]; } const k = Math.min(n - 1, Math.floor(v * n + 1e-6)), t = v * n - k; return [lerp(pts[k][0], pts[k + 1][0], t), lerp(pts[k][1], pts[k + 1][1], t)]; };
@@ -169,7 +175,7 @@ const flags = (name, list) => {
 };
 
 /* Many copies of one thing, each at any angle. mats4 is a list of matrices; tints is an optional list of colours. */
-const scatter = (name, make, mats4, tints, o = {}) => { const b = build(name); make(b); const gs = b.geometries(), out = []; for (const k in gs) { const me = new T.InstancedMesh(gs[k], SSM.mats[k], mats4.length); mats4.forEach((m, i) => { me.setMatrixAt(i, m); if (tints) me.setColorAt(i, _c.set(tints[i])); }); me.instanceMatrix.needsUpdate = true; if (tints) me.instanceColor.needsUpdate = true; me.computeBoundingSphere(); me.castShadow = o.cast !== false && !LIGHTS[k]; me.receiveShadow = !LIGHTS[k]; me.name = name + ':' + k; if (o.moves) me.frustumCulled = false; (o.parent || SSM.world).add(me); out.push(me); } if (FAR[name] && !o.parent && !o.moves) { let x = 0, z = 0; mats4.forEach(m => { x += m.elements[12]; z += m.elements[14]; }); seenFrom(out, x / mats4.length, z / mats4.length, FAR[name]); } return out; };
+const scatter = (name, make, mats4, tints, o = {}) => { const b = build(name); make(b); const gs = b.geometries(!o.moves), out = []; for (const k in gs) { const me = new T.InstancedMesh(gs[k], SSM.mats[k], mats4.length); mats4.forEach((m, i) => { me.setMatrixAt(i, m); if (tints) me.setColorAt(i, _c.set(tints[i])); }); me.instanceMatrix.needsUpdate = true; if (tints) me.instanceColor.needsUpdate = true; me.computeBoundingSphere(); me.castShadow = o.cast !== false && !LIGHTS[k]; me.receiveShadow = !LIGHTS[k]; me.name = name + ':' + k; if (o.moves) me.frustumCulled = false; else SSM.watch(me); (o.parent || SSM.world).add(me); out.push(me); } if (FAR[name] && !o.parent && !o.moves) { let x = 0, z = 0; mats4.forEach(m => { x += m.elements[12]; z += m.elements[14]; }); seenFrom(out, x / mats4.length, z / mats4.length, FAR[name]); } return out; };
 const matAt = (x, y, z, rx, ry, rz, s, sy) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), new T.Vector3(s, sy || s, s));
 
 /* A raised walkway people and cars can stand on. Built after the ground, so nobody paves it. */

@@ -3,11 +3,11 @@ const META = {
  "files": [
   {
    "path": "CLAUDE.md",
-   "lines": 91
+   "lines": 145
   },
   {
    "path": "README.md",
-   "lines": 238
+   "lines": 251
   },
   {
    "path": "index.html",
@@ -40,7 +40,7 @@ const META = {
  ],
  "total": {
   "files": 15,
-  "lines": 2577
+  "lines": 2644
  },
  "texts": {
   "CLAUDE.md": [
@@ -142,6 +142,34 @@ const META = {
   {
    "date": "2026-12-22",
    "msg": "Dracula quest: widen the sort menu and shorten the search hint"
+  },
+  {
+   "date": "2026-12-22",
+   "msg": "Refresh the generated credits"
+  },
+  {
+   "date": "2026-12-23",
+   "msg": "Open world, work in progress: map, script, director, land, town, vehicles"
+  },
+  {
+   "date": "2026-12-23",
+   "msg": "Open world: characters, display, sound and set pieces land; storm and close-up cameras fixed"
+  },
+  {
+   "date": "2026-12-23",
+   "msg": "Open world: all seven missions, the odd jobs, presenter window, sound, and a checked butterfly"
+  },
+  {
+   "date": "2026-12-24",
+   "msg": "Open world: Salter's figure follows the avatar from earlier projects; looking pays off in the butterfly mission"
+  },
+  {
+   "date": "2026-12-24",
+   "msg": "Open world: headlights only when it is dark or wet, a better starting spot, and REFUSE on the butterfly vote"
+  },
+  {
+   "date": "2026-12-24",
+   "msg": "Open world: boats no longer count as flying, the controls list how to leave a job, and the Jane Eyre card is checked against the novel"
   }
  ],
  "quests": [

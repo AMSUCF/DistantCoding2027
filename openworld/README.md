@@ -48,8 +48,10 @@ Nobody is persuaded of anything. The score is QUESTIONS HEARD.
 | Right, Page Down | Next beat. A clicker works. |
 | Left, Page Up | Back one beat |
 | Shift + arrows | Next or previous stop |
-| 1 2 3 | Answer for the room: approve, read first, refuse |
+| 1 2 3 | Answer for the room. The third answer is always a refusal. |
 | Shift + N | Presenter window: your line, the next two, notes, how far ahead or behind you are |
+| [ and ] | Sound down and up |
+| Shift + M | Sound off and on |
 | T, or W A S D | Take the wheel |
 | Esc | Pause |
 
@@ -63,7 +65,17 @@ ten minutes whatever the room does.
 **Before the day:** click once in the game window before you begin, because
 browsers keep sound off until somebody clicks. Try it on the laptop and
 projector you will use: the frame rate has only been measured without a
-graphics card. If it is slow, choose LOW under Quality on the title screen.
+graphics card. If it falls behind, the picture gets simpler by itself, a
+little at a time. You can also choose LOW on the title screen.
+
+Visit every place once before the room fills up: start AUTOPILOT, press
+Shift + Right through the stops and give each one a few seconds, then press
+Esc, choose TITLE SCREEN and leave the page open. A first visit can stutter;
+a second one should not.
+
+You can start AUTOPILOT and hold on the title with Space while you are being
+introduced. If the page is reloaded in the middle, the title screen offers to
+go on from where you were, with the room's answers kept, for fifteen minutes.
 
 ## Playing it
 
@@ -79,14 +91,19 @@ graphics card. If it is slow, choose LOW under Quality on the title screen.
 | M / J | Map / questions heard |
 | P / Esc | Back to autopilot / pause |
 
+Going to the autopilot does not lose your game. Take the wheel again and what
+you had done and heard is still there.
+
 ## Making it yours
 
 - **Every word** is in `js/story.js`. All spoken lines are drafts for you to
   rewrite. The timing adjusts itself; it warns above 150 words a minute.
-- **John's look is a guess.** Anastasia's follows the avatar in earlier projects
-  (short blond quiff, round glasses, loud purple button-up), and the shirt's print
-  is our own drawing. Change them on the WARDROBE screen, which gives
-  you the lines to paste into `js/cast.js`.
+- **The two of you.** Anastasia's look follows the avatar in earlier projects
+  (short blond quiff, round glasses, loud purple button-up). John's follows a
+  photograph (tousled brown hair, thin glasses, a white shirt with a winter
+  print). The photograph shows neither jeans, shoes nor height, so those are
+  guesses. Both shirt prints are our own drawings. Change anything on the
+  WARDROBE screen, which gives you the lines to paste into `js/cast.js`.
 - After any change: `node tools/check-openworld.js`, and with
   `--pictures <folder>` for a picture of every beat.
 
@@ -95,13 +112,18 @@ graphics card. If it is slow, choose LOW under Quality on the title screen.
 - **The butterfly.** The autopilot now says the photograph shows a Great
   Southern White, because the antenna tips are blue. The agent noticed that
   and looked it up; ask somebody who knows butterflies.
-- **John's line in CLICK** ("what did I do with my life all those years?") is
-  from a DHSI recap. Confirm it or change it.
+- **John's line in CLICK** ("In June, in front of a class, I said it out loud:
+  what did I do with my life all those years?") is from a DHSI recap. Confirm it
+  or change it. So is the line on John's name card: "Has read some of the code."
+- **Anastasia's line in JUDGE** ("I could have been the one who told you to
+  learn to code. I'm sorry.") is a draft of an apology. Say it only if it is true.
 - **"June ninth, Montréal"** for the model launch is from the course index.
 - **James Martin, 1982:** the wording on the forecast card needs checking
   against a library copy.
 - **Studies.** The employment and skills findings on the paired cards are
   quoted with their authors' own cautions. Check for newer versions.
+- **The 2025 forecast** comes from the head of the company whose tool wrote this
+  game. The card says so. The presenter note has the next sentence of that speech.
 - **"We have not read every line. We read the ones that make claims"** is in
   the credits. It has to be true on the day.
 - Every note marked VERIFY appears in the presenter window.

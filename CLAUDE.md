@@ -132,6 +132,9 @@ Its rules are the ones above, with these differences:
 - **Invented and real are kept apart.** The storm, the county, the bill and
   every character but the two of you are invented. The seventy years of
   forecasts, the quotations and the sentence on the cone card are real.
+- **The butterfly has an answer here.** The first game leaves it open. Since
+  then the agent noticed the blue antenna tips and looked them up. The script
+  says who noticed, and the note still says VERIFY.
 - **The genre, not a game.** An open world with driving, missions and radio.
   No name, character, logo, lettering, map or tune from an existing one.
 

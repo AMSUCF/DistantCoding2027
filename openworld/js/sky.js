@@ -409,6 +409,15 @@ const makePost = () => {
   grade = new T.ShaderPass(shader(FRAG_GRADE, { tDiffuse: { value: null }, tBright: { value: bloom.renderTargetBright.texture }, tN: { value: null }, uA: { value: new T.Vector4() }, uB: { value: new T.Vector4() }, uShaft: { value: new T.Vector4() }, uShaftC: { value: new T.Vector3() }, uTint: { value: new T.Vector3(1, 1, 1) }, uLow: { value: new T.Vector3() }, uHigh: { value: new T.Vector3(1, 1, 1) }, uT: { value: 0 }, uDrops: { value: 0 }, uAspect: { value: 1.78 } }, { toneMapped: false })); composer.addPass(grade);
 };
 SSM.on('resize', () => { if (composer) { composer.setPixelRatio(SSM.renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); } });
+/* Take up a cheaper setting in the middle of the talk without repainting the sky: no blink, no pause. */
+sky.ease = () => { if (!sky.ready) return; sizeShadows(); if (rt2 && rt2.samples !== SSM.quality.msaa) { rt2.samples = SSM.quality.msaa; rt2.dispose(); } };
+/* The graphics card needs a moment to learn each kind of surface the first time it meets one. Teach it all of them
+   while the loading bar is still up, so that nothing stops for breath in the middle of a sentence. Give up after six seconds. */
+sky.warm = () => { paintAll(); paintEnv();   /* the sky has to be painted first: every surface reflects it */
+  const r = SSM.renderer, was = r.getRenderTarget(); r.setRenderTarget(composer ? rt2 : null); let done; try { done = r.compileAsync(SSM.scene, SSM.camera); } finally { r.setRenderTarget(was); }
+  const seen = new Set(), send = (v) => { if (v && v.isTexture && !v.isRenderTargetTexture && v.image && !seen.has(v)) { seen.add(v); r.initTexture(v); } };
+  SSM.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) { for (const k in m) send(m[k]); if (m.uniforms) for (const k in m.uniforms) send(m.uniforms[k].value); } });
+  return Promise.race([done, new Promise(ok => setTimeout(ok, 6000))]); };
 sky.applyQuality = () => { if (sky.ready) { makePost(); sizeShadows(); wantSnap = true; } };
 const tintC = new T.Color(), feed = () => { /* hand SSM.post to the last pass */
   const p = SSM.post, u = composer ? grade.material.uniforms : overlay.uniforms, t = u.uTint.value; if (typeof p.tint === 'number') { const k = clamp(p.tint, -1, 1); t.set(1 + 0.16 * k, 1 + 0.03 * Math.abs(k) * (k < 0 ? 1 : 0), 1 - 0.2 * k); } else { tintC.set(p.tint || '#ffffff'); t.set(0.4 + 0.6 * tintC.r, 0.4 + 0.6 * tintC.g, 0.4 + 0.6 * tintC.b); }
@@ -535,6 +544,8 @@ SSM.module({ name: 'sky', order: 5, label: 'Clouds', build() {
   const es = Q === 'low' ? 64 : Q === 'high' ? 256 : 128; cubeRT = new T.WebGLCubeRenderTarget(es, { type: T.HalfFloatType, generateMipmaps: false }); cubeCam = new T.CubeCamera(0.1, 10, cubeRT); pmrem = new T.PMREMGenerator(r);
   /* lights */
   hemi = new T.HemisphereLight(0xffffff, 0x888888, 0.5); sun = new T.DirectionalLight(0xffffff, 4); far = new T.DirectionalLight(0xffffff, 4); sun.castShadow = far.castShadow = true; sun.name = 'sun'; far.name = 'sun (city shadow map only)'; SSM.scene.add(sun, sun.target, far, far.target, hemi); sky.sun = sun; sizeShadows();
+  /* tell core.js which of the two shadow maps is about to be drawn, because they need different amounts of detail */
+  for (const l of [sun, far]) { const aim = l.shadow.updateMatrices; l.shadow.updateMatrices = function (q) { SSM.mapShadows(l === far); aim.call(this, q); }; }
   makeRain(); makeBolts(); makeJunk(); sky.ready = true; apply(); makePost(); if (grade) grade.material.uniforms.tN.value = n2.texture;
   SSM.on('ready', () => { farDue = true; });
 }, update(dt, t, wdt) {

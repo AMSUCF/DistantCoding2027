@@ -197,7 +197,7 @@ const load = (src) => new Promise((ok, no) => { document.head.append(el('script'
 let loading = null;
 /* The game's own script, clock and director, with nothing to draw on. */
 const loadScript = () => loading || (loading = (async () => { for (const f of ['vendor/three.min', 'js/core', 'js/layout', 'js/cast', 'js/story', 'js/auto', 'js/presenter']) await load(f + '.js');
-  SSM.input.typing = true; SSM.camera = new THREE.PerspectiveCamera(); SSM.presenter.alone = true; })());
+  SSM.input.typing = true; SSM.camera = new THREE.PerspectiveCamera(); SSM.presenter.alone = true; /* a rehearsal starts from nothing */ SSM.auto.left = 0; for (const k in SSM.game.votes) delete SSM.game.votes[k]; })());
 const rehearse = async (from) => { await loadScript(); alone = true; const auto = SSM.modules.find(m => m.name === 'auto'); hear({ script: SSM.presenter.script(), state: SSM.presenter.state() });
   if (from) { Object.assign(SSM.game.votes, from.votes); SSM.auto.start(from.t); SSM.presenter.setLate(from.late); if (from.held) SSM.auto.hold(true); }
   let last = performance.now(); setInterval(() => { const n = performance.now(); let dt = Math.min(5, (n - last) / 1000); last = n;

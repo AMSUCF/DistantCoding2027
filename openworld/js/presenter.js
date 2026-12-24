@@ -54,15 +54,17 @@ P.script = () => { const people = {}; for (const id in SSM.CAST) { const c = SSM
 const asks = new Map();
 P.state = () => { const g = SSM.game, says = {};
   for (const b of beats) if (typeof b.say === 'function') { let v = asks.get(b); if (!v) asks.set(b, v = variantsOf(b) || { at: -1 }); if (v.at < A.i ? true : v.at === A.i && g.votes[v.vote]) says[b.id] = wordsOf(b); }
-  return { ready: !!SSM.ready || P.alone, mode: SSM.mode, on: A.on && SSM.mode === 'auto', held: A.held, done: A.done, t: A.t, i: A.i, says, votes: Object.assign({}, g.votes), late: P.late(), started: began != null, left: A.left || 0, wall: SSM.wall, frozen: !!SSM.frozen, hidden: document.hidden }; };
+  return { ready: !!SSM.ready || P.alone, mode: SSM.mode, on: A.on && SSM.mode === 'auto', held: A.held, done: A.done, t: A.t, i: A.i, says, votes: Object.assign({}, g.votes), late: P.late(), started: began != null || !!A.left, left: A.left || 0, wall: SSM.wall, frozen: !!SSM.frozen, hidden: document.hidden }; };
 
 /* ---------- what the window can ask for ---------- */
 const startAt = (t) => { if (A.on && SSM.mode === 'auto') return A.seek(t); back = began != null && !A.done; try { A.start(t); } finally { back = false; } };
+/* Going on from the laptop also closes any sheet (PAUSED, CONTROLS) that is still open on the projector. */
+const shut = () => { if (!P.alone && document.querySelector('.hud.screened, #hud.screened')) SSM.hud.screen(null, { all: true }); };
 const DO = {
-  hold: () => { if (A.on && !A.done) A.hold(); },
-  next: () => { if (A.on) A.go(1); },
-  back: () => { if (A.on) A.go(-1); },
-  chapter: (m) => startAt(scenes[SSM.clamp(m.i | 0, 0, scenes.length - 1)].t0 + 0.01),
+  hold: () => { if (A.on && !A.done) { const v = !A.held; shut(); if (A.held !== v) A.hold(v); } },
+  next: () => { if (A.on) { shut(); A.go(1); } },
+  back: () => { if (A.on) { shut(); A.go(-1); } },
+  chapter: (m) => { shut(); startAt(scenes[SSM.clamp(m.i | 0, 0, scenes.length - 1)].t0 + 0.01); },
   beat: (m) => startAt(beats[SSM.clamp(m.i | 0, 0, beats.length - 1)].t0 + 0.01),
   seek: (m) => startAt(+m.t || 0),
   pick: (m) => { if (A.on && [1, 2, 3].includes(m.n)) A.pick(m.n); },
@@ -71,7 +73,7 @@ const DO = {
   start: () => { if (SSM.audio && SSM.audio.start) SSM.safe('presenter.sound', () => SSM.audio.start()); A.left = 0; A.start(0); },
   ontime: () => P.setLate(0),
   /* A key pressed in the presenters' window counts as a key pressed in the game. */
-  key: (m) => { if (m.code === 'KeyN' && m.shiftKey) return; if (P.alone) { if (m.type === 'keydown') SSM.emit('key', m); return; }
+  key: (m) => { if (m.code === 'KeyN' && m.shiftKey) return; if (m.type === 'keydown' && m.code === 'Space' && A.on && !A.done && !P.alone && document.querySelector('#hud.screened')) return DO.hold(); if (P.alone) { if (m.type === 'keydown') SSM.emit('key', m); return; }
     (document.activeElement || document.body).dispatchEvent(new KeyboardEvent(m.type === 'keyup' ? 'keyup' : 'keydown', { code: m.code, key: m.key, shiftKey: !!m.shiftKey, repeat: !!m.repeat, bubbles: true, cancelable: true })); },
   letgo: () => { if (!P.alone) dispatchEvent(new Event('blur')); }
 };
