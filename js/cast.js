@@ -19,7 +19,7 @@ SSM.CAST = {
   salter: { name: 'ANASTASIA SALTER', short: 'SALTER', color: '#4cc9c4', lead: true, tagline: 'Digital humanist. Assigns games as homework.',
     skin: '#f0c9ae', hair: { style: 'quiff', color: '#e3bb70', streak: '#a87f45' }, top: { type: 'printed', color: '#7d3fb8', trim: '#ffd23f' }, legs: { type: 'jeans', color: '#355b8c' }, shoes: '#ffffff', glasses: '#7a5532', height: 1.7, build: 1, extras: ['watch'] },
   murray: { name: 'JOHN MURRAY', short: 'MURRAY', color: '#ffb24d', lead: true, tagline: 'Has read some of the code. Was graded on Java, on paper.',
-    skin: '#efc0a2', hair: { style: 'tousled', color: '#64452e', streak: '#94704e' }, beard: null, top: { type: 'printed', print: 'winter', collar: 'print', color: '#efebe2', trim: '#cfc9bb' }, legs: { type: 'jeans', color: '#2b3a58' }, shoes: '#5a3b26', glasses: '#a9adb4', height: 1.8, build: 1.15, extras: ['watch'] },
+    skin: '#efc0a2', hair: { style: 'tousled', color: '#573c2a', streak: '#94704e' }, beard: null, top: { type: 'printed', print: 'winter', collar: 'print', color: '#f8faf9', trim: '#c9d2d8' }, legs: { type: 'jeans', color: '#2b3a58' }, shoes: '#5a3b26', glasses: '#a9adb4', height: 1.8, build: 1.15, extras: ['watch'] },
   victorianist: { name: 'THE VICTORIANIST', short: 'THE VICTORIANIST', color: '#d7b8ff', role: 'back seat. Carries the REFUSE stamp.',
     skin: '#c98f6b', hair: { style: 'bun', color: '#d9d6d0' }, top: { type: 'cardigan', color: '#5b2f55', shirt: '#fff4dc' }, legs: { type: 'skirt', color: '#2b2233' }, shoes: '#2b2233', glasses: '#c9a24b', height: 1.63, build: 0.98, extras: ['scarf', 'earrings'], hold: 'stamp' },
   senior: { name: 'THE CS SENIOR', short: 'THE CS SENIOR', color: '#8fe38a', role: 'graduates in May. Was told to learn to code.',
