@@ -427,7 +427,7 @@ const makePost = () => {
   if (composer) { composer.dispose(); bloom.dispose(); composer = null; }
   if (!SSM.quality.bloom) { if (!overlay) overlay = shader(FRAG_OVER, { uA: { value: new T.Vector4() }, uTint: { value: new T.Vector3(1, 1, 1) } }, { transparent: true, toneMapped: false }); return; }
   /* The scene is drawn into a smooth-edged, high-range target; only that one needs the extra samples. */
-  rt2 = new T.WebGLRenderTarget(s.x, s.y, { type: T.HalfFloatType, samples: SSM.quality.msaa }); composer = new T.EffectComposer(r, rt2); composer.renderTarget1.samples = 0;
+  rt2 = new T.WebGLRenderTarget(s.x, s.y, { type: T.HalfFloatType, samples: SSM.quality.msaa }); composer = new T.EffectComposer(r, rt2); composer.renderTarget1.samples = 0; rt2 = composer.renderTarget2;   /* the scene goes into the second of the two, so that is the one whose smoothing counts */
   composer.setPixelRatio(r.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
   composer.addPass(new T.RenderPass(SSM.scene, SSM.camera));
   bloom = new T.UnrealBloomPass(new T.Vector2(s.x / 2, s.y / 2), 0.3, 0.55, 1.6); const base = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => base(w * 0.5, h * 0.5); bloom.highPassUniforms.smoothWidth.value = 0.8; bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('65504.0', '5.0');   /* a wet road under a low sun must not swallow the picture */ composer.addPass(bloom);
@@ -468,8 +468,9 @@ const rehearse = async (say) => {
   /* A phone has no memory to spare for things it may never show: of what is hidden, it only rehearses one of each kind of surface. */
   const lean = SSM.fine < 1, known = new Set(), behind = [], cast = (o, off) => { off = off || !o.visible; if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material) (off ? behind : all).push(o); for (const c of o.children) cast(c, off); }, kind = (o) => [].concat(o.material).map(m => m.id) + (o.isInstancedMesh ? 'many' : '') + (o.instanceColor ? 'dyed' : '') + (o.isSkinnedMesh ? 'body' : '') + (o.castShadow ? 'dark' : '');
   cast(S, false); if (lean) all.forEach(o => known.add(kind(o))); for (const o of behind) { const k = kind(o); if (lean && known.has(k)) continue; known.add(k); all.push(o); }
-  const far0 = far.shadow.needsUpdate, by = performance.now() + SLOW; far.shadow.needsUpdate = false; let group = [], mb = 0;
-  try { for (let i = 0; i < all.length; i++) { group.push(all[i]); mb += weigh(all[i]) / 1e6; if (group.length < 40 && mb < 6 && i < all.length - 1) continue; SSM.safe('rehearse', () => act(group)); group = []; mb = 0; say((i + 1) / all.length); await pause(); if (performance.now() > by) break; }
+  r.initRenderTarget(far.shadow.map);   /* the city's shadow map has not been drawn yet, but every surface asks for one: without it the graphics card refuses to draw any of them */
+  const far0 = far.shadow.needsUpdate, by = performance.now() + SLOW; sky.hurried = false; far.shadow.needsUpdate = false; let group = [], mb = 0;
+  try { for (let i = 0; i < all.length; i++) { group.push(all[i]); mb += weigh(all[i]) / 1e6; if (group.length < 40 && mb < 6 && i < all.length - 1) continue; SSM.safe('rehearse', () => act(group)); group = []; mb = 0; say((i + 1) / all.length); await pause(); if (performance.now() > by) { sky.hurried = i < all.length - 1; break; } }
     /* For shadows, three.js keeps one recipe for each sort of thing and side, and it only looks for one when a thing of another sort comes next. So show it every sort after a different one: the same two things, twice over. */
     const sorts = new Map(), sort = (o) => [!!o.isInstancedMesh, !!o.instanceColor, !!o.isSkinnedMesh, (o.geometry.morphAttributes.position || 0).length].join(); for (const o of all) if (o.castShadow && o.isMesh && !o.customDepthMaterial && !Array.isArray(o.material)) { const k = sort(o) + '/' + (o.material.shadowSide == null ? o.material.side : 'own' + o.material.shadowSide); if (!sorts.has(k)) sorts.set(k, o); }
     for (const a of sorts.values()) { const b = [...sorts.values()].find(o => sort(o) !== sort(a)); if (b) for (let i = 0; i < 2; i++) SSM.safe('rehearse', () => act([a, b])); }
@@ -509,11 +510,12 @@ const aimShadows = () => { const R = SSM.quality.shadowRange, texel = 2 * R / su
     far.target.position.set(25, 0, 20); far.position.set(25, 0, 20).addScaledVector(v2, 1000); far.updateMatrixWorld(); far.target.updateMatrixWorld(); far.shadow.needsUpdate = true; farDue = false; farAt = SSM.wall; lastFar.copy(v2); } };
 
 /* ---------- drawing one frame ---------- */
-const render = SSM.render = () => {
+const shadeAt = new T.Vector3(); const render = SSM.render = () => {
   const r = SSM.renderer; r.info.autoReset = false; r.info.reset(); if (!sky.ready) { r.render(SSM.scene, SSM.camera); return; }
   busy = steps.length > 0; if (wantSnap) { paintAll(); startEnv(true); envAt = SSM.wall; envDue = false; farDue = true; wantSnap = false; frames = 0; }
   else { paintSome(); if (steps.length) stepEnv(); else if (envDue && SSM.wall - envAt > (SSM.quality.bloom ? 0.45 : 1.2)) { startEnv(); envAt = SSM.wall; envDue = false; } }
-  aimShadows(); sun.shadow.needsUpdate = SSM.isCut || frames % (SSM.quality.shade || 1) === 0; feed();
+  aimShadows(); /* a slower machine draws the sharp shadows less often, but never lets them fall behind something that is moving */
+  const due = SSM.isCut || frames % (SSM.quality.shade || 1) === 0 || Math.hypot(SSM.focus.x - shadeAt.x, SSM.focus.z - shadeAt.z) > 0.06; sun.shadow.needsUpdate = due; if (due) shadeAt.copy(SSM.focus); feed();
   if (composer) { composer.writeBuffer = composer.renderTarget1; composer.readBuffer = composer.renderTarget2; composer.render(0.016); }
   else { r.setRenderTarget(null); r.render(SSM.scene, SSM.camera); if (SSM.post.flash > 0.002 || SSM.post.vignette > 0.01 || sky.flash > 0.01) drawQuad(overlay, null); }
   frames++;

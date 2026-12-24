@@ -250,7 +250,7 @@ BE.j6 = { in() { stand('murray', 342.2, -57.4, { x: 340, z: -46 }, 'idle', 'neut
 BE.j7 = { in() { hud.card(null); stand('firstyear', 338.6, -58.4, { x: 342, z: -55 }, 'idle', 'worried'); look('firstyear', 'murray'); SSM.hear('THE FIRST-YEAR', SSM.TALK.firstyear.q); }, cam: close('firstyear', -0.5, 1.7, 30, 0.06) };
 BE.j8 = { in() { stand('murray', 341.4, -56, { x: 338.6, z: -58.4 }, 'idle', 'worried'); look('murray', 'firstyear'); if (who('senior')) who('senior').show(false); }, cam: cuts([[0, over('murray', 'firstyear')], [0.45, close('murray', 0.5, 1.7, 30, 0.06)]]) };
 BE.j9 = { in() { stand('senior', 346.8, -54.4, { x: 344.4, z: -55.6 }, 'idle', 'worried'); look('senior', 'salter'); SSM.hear('THE CS SENIOR', SSM.TALK.senior.q); }, cam: close('senior', 0.5, 1.7, 30, 0.06) };
-BE.j10 = { in() { stand('salter', 344.2, -55.8, { x: 346.8, z: -54.4 }, 'idle', 'worried'); look('salter', 'senior'); }, cam: over('salter', 'senior', 1.15, 0.62, 0.05, 24) };
+BE.j10 = { in() { stand('salter', 344.2, -55.8, { x: 346.8, z: -54.4 }, 'idle', 'worried'); look('salter', 'senior'); const P = who('senior'); if (P) { P.m.fidget = null; P.fidT = 99; } /* the camera is close behind the student, and a raised arm would hide the apology */ }, cam: over('salter', 'senior', 1.15, 0.62, 0.05, 24) };
 BE.j11 = { cam: move([345, 2.4, -45], [345, 26, -36], [345, 3, -70], [345, 40, -140], 56, 62) };
 
 /* ---------------------------------------------------------------- READ */
@@ -355,5 +355,5 @@ SSM.on('key', (e) => { if (SSM.mode !== 'auto' || !A.on || e.repeat) return; con
 /* If the page is reloaded in the middle, remember the place, and the room's answers, for a quarter of an hour. */
 let kept = -1; const keepPlace = () => { const s = Math.floor(A.t); if (s === kept || SSM.presenter && SSM.presenter.alone) return; kept = s; SSM.store.set('place', A.done ? null : { t: A.t, votes: SSM.game.votes, at: Date.now() }); };
 { const was = SSM.store.get('place', null); if (was && was.t > 5 && Date.now() - was.at < 9e5 && Date.now() >= was.at) { A.left = was.t; Object.assign(SSM.game.votes, was.votes); } }
-SSM.on('ready', () => { const p = SSM.params; if (p.has('auto')) A.start(+p.get('auto') || 0); });
+SSM.on('ready', () => { const p = SSM.params; if (p.has('auto') && !SSM.cameBack /* or the room's answers would be lost */) A.start(+p.get('auto') || 0); });
 })();

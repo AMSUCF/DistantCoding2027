@@ -73,7 +73,7 @@ body { display: flex; flex-direction: column; } #sheet, #welcome { flex: 1 0 aut
 #hold { min-width: 124px; } #hold.held { background: var(--warm); border-color: var(--warm); color: #12131a; } #hold.held kbd { color: #12131a; }
 
 aside { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
-#clock { background: var(--panel); border-radius: 10px; padding: 10px 16px; min-height: 164px; }
+#clock { flex: none; background: var(--panel); border-radius: 10px; padding: 10px 16px; min-height: 164px; }
 #clock .big { display: flex; align-items: baseline; justify-content: space-between; font-variant-numeric: tabular-nums; }
 #elapsed { font: 600 52px/1 Barlow, sans-serif; } #remain { font-size: 20px; }
 #drift { font-weight: 600; font-size: 21px; margin-top: 8px; font-variant-numeric: tabular-nums; } #drift.far { color: var(--warm); }

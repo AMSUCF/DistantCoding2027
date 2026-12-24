@@ -86,8 +86,12 @@ SSM.quality = Object.assign({ aa: false, shade: 1 }, QUALITY[SSM.qualityName], S
 SSM.fine = params.has('fine') ? +params.get('fine') : device.touch ? 0.5 : 1;
 /* A phone that runs out of memory closes the page without a word, and usually opens it again. If the last visit ended like
    that, this one starts smaller. The note is torn up when the page is left in the ordinary way, or has run for a while. */
-SSM.smaller = device.touch && !SSM.dev && Date.now() - SSM.store.get('opening', 0) < 6e5; if (SSM.smaller) { SSM.fine = 0.25; Object.assign(SSM.quality, { crowd: 8, traffic: 5, foliage: 0.12, shadowRange: 45, most: 0.6, rain: 700 }); }
+const comeback = SSM.store.get('comeback', null), since = comeback ? Date.now() - comeback.at : Infinity;   /* the note left behind when the graphics card gave up, below */
+SSM.smaller = device.touch && !SSM.dev && (Date.now() - SSM.store.get('opening', 0) < 6e5 || since < 6e5); if (SSM.smaller) { SSM.fine = 0.25; Object.assign(SSM.quality, { crowd: 8, traffic: 5, foliage: 0.12, shadowRange: 45, most: 0.6, rain: 700 }); }
 if (device.touch && !SSM.dev) { const tear = () => SSM.store.set('opening', 0); SSM.store.set('opening', Date.now()); addEventListener('pagehide', tear); SSM.on('ready', () => setTimeout(tear, 60000)); }
+
+/* True when the page has just loaded itself again in the middle of something. A talk that had finished stays finished. */
+SSM.cameBack = !SSM.dev && since < 6e4 && comeback.mode !== 'menu' && !comeback.done;
 
 /* ---------- shared uniforms: one place to change the weather for every surface ---------- */
 SSM.u = {
@@ -347,7 +351,7 @@ const lookOver = (cam) => {
     me.layers.mask = on ? 1 : 0; } };
 /* The shadow map of the whole city is one pixel to 0.7 m and is kept for seconds,
    so it takes everything large, wherever the camera is looking just now. */
-SSM.mapShadows = (on) => { mapPass = on; if (on) for (const w of watched) w.me.layers.mask = (w.runs ? w.map.count > 0 : w.size * w.zoom > 0.8) ? 1 : 0; };
+SSM.mapShadows = (on) => { mapPass = on; if (on) for (const w of watched) if (w.runs ? w.map.count > 0 : w.size * w.zoom > 0.8) w.me.layers.mask = 1; };   /* only ever switch things on here: the picture itself comes next, and it has already chosen what it wants */
 
 /* ---------- where everything stands ----------
    Left to itself, three.js works out the place of all eleven hundred objects again for every picture, and nearly all of them are
@@ -536,7 +540,7 @@ addEventListener('wheel', (e) => { input.wheel += Math.sign(e.deltaY); }, { pass
 const padBtn = { 0: 'jump', 1: 'horn', 2: 'cannon', 3: 'use', 4: 'radio', 5: 'read', 8: 'map', 9: 'pause', 10: 'run', 12: 'one', 14: 'two', 15: 'three', 13: 'swap' }, padWas = {};
 const pollInput = () => {
   let mx = (down.has('right') ? 1 : 0) - (down.has('left') ? 1 : 0), my = (down.has('up') ? 1 : 0) - (down.has('down') ? 1 : 0), lx = 0, ly = 0; input.pad = null;
-  const pads = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of pads) { if (!p || !p.connected) continue; const d = (v) => Math.abs(v) < 0.14 ? 0 : v; if (d(p.axes[0] || 0) || d(p.axes[1] || 0)) { mx = d(p.axes[0]); my = -d(p.axes[1]); } lx = d(p.axes[2] || 0); ly = d(p.axes[3] || 0); input.pad = { rt: p.buttons[7] ? p.buttons[7].value : 0, lt: p.buttons[6] ? p.buttons[6].value : 0 };
+  let pads = []; try { pads = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { /* not allowed inside this other page: never mind */ } for (const p of pads) { if (!p || !p.connected) continue; const d = (v) => Math.abs(v) < 0.14 ? 0 : v; if (d(p.axes[0] || 0) || d(p.axes[1] || 0)) { mx = d(p.axes[0]); my = -d(p.axes[1]); } lx = d(p.axes[2] || 0); ly = d(p.axes[3] || 0); input.pad = { rt: p.buttons[7] ? p.buttons[7].value : 0, lt: p.buttons[6] ? p.buttons[6].value : 0 };
     for (const b in padBtn) { const on = p.buttons[b] && p.buttons[b].pressed; if (on && !padWas[b]) hit.add(padBtn[b]); if (on !== !!padWas[b]) on ? down.add(padBtn[b]) : down.delete(padBtn[b]); padWas[b] = on; } break; }
   /* a gamepad that goes to sleep lets go of its buttons */ if (!input.pad) for (const b in padWas) if (padWas[b]) { down.delete(padBtn[b]); padWas[b] = false; }
   input.move.x = mx; input.move.y = my; input.look.x = lx; input.look.y = ly; if (SSM.touch.poll) SSM.touch.poll();
@@ -557,12 +561,12 @@ SSM.step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) step(dt); SSM.d
    pace.js decides; this part measures and carries it out. Nothing reloads and nobody
    disappears: only the number of pixels, the simpler shapes in the distance and the
    sharp shadows change, and they change behind a cut when there is one. */
-let last = 0, pace = null, opened = null, gpuMs = 0, asked = null, askIn = 0, timer = null; const raw = [], at = new T.Vector3(), aimed = new T.Vector3(), aim = new T.Vector3();
+let last = 0, pace = null, opened = null, gpuMs = 0, asked = null, askIn = 0, timer = null; const raw = [], shown = [], at = new T.Vector3(), aimed = new T.Vector3(), aim = new T.Vector3();
 const obey = () => { const q = SSM.quality, d = pace.detail, px = opened.px * pace.px, range = Math.max(45, opened.shadowRange * d.range), aa = d.aa ? opened.msaa : 0, soft = range !== q.shadowRange || aa !== q.msaa; q.plain = opened.plain * d.plain; q.face = opened.face * d.face; q.shade = d.shade; q.shadowRange = range; q.msaa = aa;
   if (px !== q.px) { q.px = px; size(); } if (soft && SSM.sky && SSM.sky.ease) SSM.sky.ease(); SSM.emit('pace', pace); };
 /* Has the camera just jumped? Then a change in sharpness cannot be seen. */
 /* Screens come in a few speeds. If a timing is close to one of them, it is that one. */
-const near = (hz) => { for (const k of [30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 240]) if (Math.abs(hz / k - 1) < 0.06) return k; return hz; };
+const near = (hz) => { const k = [30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165, 240].reduce((a, b) => Math.abs(hz / b - 1) < Math.abs(hz / a - 1) ? b : a); return Math.abs(hz / k - 1) < 0.06 ? k : hz; };
 SSM.isCut = false; const lookForCut = () => { const c = SSM.camera; c.getWorldDirection(aim); SSM.isCut = at.distanceToSquared(c.position) > 36 || aim.dot(aimed) < 0.8; at.copy(c.position); aimed.copy(aim); };
 /* Some browsers will say how long the graphics card worked. Ask about one picture in four, and collect the answer later. */
 const ask = () => { const gl = SSM.renderer.getContext(); if (asked) { if (!gl.getQueryParameter(asked.q, gl.QUERY_RESULT_AVAILABLE)) return null; const ms = gl.getQueryParameter(asked.q, gl.QUERY_RESULT) / 1e6; if (!gl.getParameter(timer.GPU_DISJOINT_EXT) && ms > 0.2 && ms < 500) gpuMs = ms; gl.deleteQuery(asked.q); asked = null; }
@@ -573,7 +577,7 @@ const frame = (now) => { requestAnimationFrame(frame); if (SSM.frozen) return;
   const dt = clamp((now - last) / 1000, 0.001, SSM.mode === 'auto' ? 1 : 0.5); last = now;   /* never backwards: the first picture can carry a time from before the start */
   const t0 = performance.now(), n = Math.ceil(dt / 0.05); for (let i = 0; i < n; i++) step(dt / n);   /* a slow picture is made up for with several small steps, so that ten minutes stay ten minutes */
   lookForCut(); if (pace && due) { due = false; obey(); }   /* a change of size wipes the screen, so it comes just before the picture is drawn */
-  picture(); SSM.fps = lerp(SSM.fps || 60, Math.min(240, 1 / dt), 1 - Math.exp(-3 * dt));
+  picture(); shown.push(now); while (now - shown[0] > 4000) shown.shift(); const over = now - shown[0]; SSM.fps = over > 1500 ? (shown.length - 1) * 1000 / over : 0;   /* really counted, over the last four seconds; 0 until there is something to count */
   if (pace && pace.step({ dt: dt * 1000, cpu: performance.now() - t0, gpu: gpuMs, cut: SSM.isCut, anytime: SSM.mode === 'play' })) due = true; };
 let due = false;
 /* How many dots to draw for each dot of the window: what the setting asks for, within what the screen has, and never more than the setting's limit however big the projector is. */
@@ -586,13 +590,13 @@ const measure = async () => {
   const r = SSM.renderer, gl = r.getContext(), px = new Uint8Array(4), mid = (a) => a.sort((x, y) => x - y)[a.length >> 1]; opened = Object.assign({}, SSM.quality);
   const gaps = []; await new Promise((ok) => { let was = 0; const tick = (t) => { if (was) gaps.push(t - was); was = t; if (gaps.length < 24) requestAnimationFrame(tick); else ok(); }; requestAnimationFrame(tick); setTimeout(ok, 1500); });
   const hz = near(gaps.length > 5 ? 1000 / mid(gaps) : 60);
-  const one = () => { const t = performance.now(); SSM.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; }, c = SSM.camera, began = performance.now(), P = c.position.clone(), Q = c.quaternion.clone(), f = SSM.focus.clone(); let fix = 0, pix = 0, cost = null;
+  const one = () => { const t = performance.now(); SSM.draw(); const ours = performance.now() - t; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return Math.max(ours, performance.now() - t - ours); /* our work, or the wait for the graphics card after it: while playing the two overlap, and the longer one counts */ }, c = SSM.camera, began = performance.now(), P = c.position.clone(), Q = c.quaternion.clone(), f = SSM.focus.clone(); let fix = 0, pix = 0, cost = null;
   try { for (const v of VIEWS) { c.position.set(v[0], v[1], v[2]); c.lookAt(v[3], v[4], v[5]); c.updateMatrixWorld(); SSM.focus.set(v[0], 0, v[2]); one(); const quick = one(); if (performance.now() - began > 2500) { fix = Math.max(fix, quick); break; }   /* very slow: do not make it worse by measuring */
-      const big = mid([quick, one(), one()]); SSM.quality.px = opened.px * 0.61; size(); one(); const little = mid([one(), one(), one()]); SSM.quality.px = opened.px; size(); const p = clamp((big - little) / (1 - 0.61 * 0.61), 0, big * 0.95); if (big > fix + pix) { pix = p; fix = big - p; } }
-    if (fix) cost = { fix, pix }; } finally { SSM.quality.px = opened.px; c.position.copy(P); c.quaternion.copy(Q); SSM.focus.copy(f); size(); }
+      const big = mid([quick, one(), one()]); SSM.quality.px = opened.px * 0.61; SSM.quality.most = opened.most * 0.61 * 0.61; size(); one(); const little = mid([one(), one(), one()]); SSM.quality.px = opened.px; SSM.quality.most = opened.most; size(); const p = clamp((big - little) / (1 - 0.61 * 0.61), 0, big * 0.95); if (big > fix + pix) { pix = p; fix = big - p; } }
+    if (fix) cost = { fix, pix }; } finally { SSM.quality.px = opened.px; SSM.quality.most = opened.most; c.position.copy(P); c.quaternion.copy(Q); SSM.focus.copy(f); size(); }
   timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'); pace = SSM.pace.now = SSM.pace.make({ hz, cost, floor: device.phone ? 5 : 4 }); pace.start(); obey(); };
 /* In plain words, for the picture setting and the presenter window. */
-SSM.paceWords = () => { const c = SSM.renderer.domElement; return `${Math.round(SSM.fps || 0)} pictures a second, ${c.width} by ${c.height} dots` + (pace && pace.half ? ', every second one on purpose' : '') + (pace && pace.hz < 45 ? `. This browser is only showing ${Math.round(pace.hz)} a second: is the laptop plugged in, and is its power saving off?` : ''); };
+SSM.paceWords = () => { const c = SSM.renderer.domElement; return `${SSM.fps ? Math.round(SSM.fps) + ' pictures a second' : 'not counted yet'}, ${c.width} by ${c.height} dots` + (pace && pace.half ? ', every second one on purpose' : '') + (pace && (pace.p || pace.d) ? ', made simpler to keep up' : '') + (pace && pace.hz < 45 ? `. This browser is only showing ${Math.round(pace.hz)} a second: is the laptop plugged in, and is its power saving off?` : '') + (SSM.sky && SSM.sky.hurried ? '. Loading took too long to try everything out, so new things may stumble once' : ''); };
 const BUILT = 0.6;   /* how full the loading bar is once everything is built; the rest of it is rehearsal */
 SSM.boot = async (progress = () => {}) => {
   const cv = document.getElementById('view');
@@ -600,7 +604,7 @@ SSM.boot = async (progress = () => {}) => {
   SSM.renderer.debug.checkShaderErrors = SSM.dev;   /* asking whether every shader is all right makes the browser stop and wait for the answer: only worth it when testing */
   /* The browser can take the graphics chip away: a phone short of memory, a laptop waking up, a projector being plugged in.
      Start again by ourselves and go back to the same second of the talk, but not twice in a minute. */
-  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (SSM.dev) return; const was = SSM.store.get('comeback', null), again = was && Date.now() - was.at < 6e4; SSM.frozen = true; if (SSM.hud && SSM.hud.toast) SSM.safe('lost', () => SSM.hud.toast(again ? 'THE PICTURE WAS LOST. LOAD THE PAGE AGAIN.' : 'THE PICTURE WAS LOST. GETTING IT BACK.', { secs: 60 })); if (again) return; SSM.store.set('comeback', { mode: SSM.mode, at: Date.now() }); setTimeout(() => location.reload(), 900); });
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (SSM.dev) return; const was = SSM.store.get('comeback', null), again = was && Date.now() - was.at < 6e4; SSM.frozen = true; if (SSM.hud && SSM.hud.toast) SSM.safe('lost', () => SSM.hud.toast(again ? 'THE PICTURE WAS LOST. LOAD THE PAGE AGAIN.' : 'THE PICTURE WAS LOST. GETTING IT BACK.', { secs: 60 })); if (again) return; SSM.store.set('comeback', { mode: SSM.mode, held: SSM.auto.held, done: SSM.auto.done, at: Date.now() }); setTimeout(() => location.reload(), 900); });
   SSM.renderer.outputColorSpace = T.SRGBColorSpace; SSM.renderer.toneMapping = T.ACESFilmicToneMapping; SSM.renderer.toneMappingExposure = 1; SSM.renderer.shadowMap.enabled = true; SSM.renderer.shadowMap.type = T.PCFShadowMap;
   SSM.scene = new T.Scene(); SSM.world = new T.Group(); SSM.world.name = 'world'; SSM.actors = new T.Group(); SSM.actors.name = 'actors'; SSM.scene.add(SSM.world, SSM.actors); SSM.scene.updateMatrixWorld = (force) => settle(SSM.scene, force);
   SSM.camera = new T.PerspectiveCamera(55, 16 / 9, 0.15, SSM.quality.far + 1200); SSM.camera.position.set(0, 40, 120);
@@ -609,7 +613,7 @@ SSM.boot = async (progress = () => {}) => {
   modules.sort((a, b) => (a.order || 50) - (b.order || 50)); const only = params.get('only') ? params.get('only').split(',') : null;
   for (let i = 0; i < modules.length; i++) { const m = modules[i]; if (only && !only.includes(m.name) && !m.always) continue; progress(i / modules.length * BUILT, m.label || m.name); await new Promise(r => setTimeout(r, 0)); const t0 = performance.now(); if (m.build) await SSM.safe(m.name + '.build', () => m.build()); SSM.safe('sweep', SSM.sweep); m.ready = true; m.ms = Math.round(performance.now() - t0); }
   if (!modules.some(m => m.name === 'sky' && m.ready)) SSM.fallbackLight();
-  built = true; SSM.finishSigns(); SSM.safe('sweep', SSM.sweep); SSM.safe('slim', SSM.slimAll); { const was = SSM.scene.onBeforeRender; SSM.scene.onBeforeRender = function (r, s, cam, t) { if (was) was.call(this, r, s, cam, t); if (cam === SSM.camera) { lookOver(cam); if (mixed && SSM.wall - sortedAt > 1) SSM.sortPaint(); } }; } SSM.safe('paint', SSM.sortPaint); if (SSM.sky && SSM.sky.warm) { progress(BUILT, 'Mixing the paint'); await new Promise(r => setTimeout(r, 0)); await SSM.safe('sky.warm', () => SSM.sky.warm(k => progress(BUILT + (1 - BUILT) * Math.min(k, 0.99), 'Dress rehearsal'))); if (!SSM.dev) await SSM.safe('measure', measure); } progress(1, 'ready'); SSM.ready = true; SSM.emit('ready'); { const was = SSM.store.get('comeback', null); if (was && !SSM.dev && Date.now() - was.at < 6e4 && was.mode !== 'menu') SSM.emit('menu', { pick: was.mode === 'auto' ? 'resume' : 'play' }); } last = performance.now(); if (params.has('step')) SSM.frozen = true; requestAnimationFrame(frame);
+  built = true; SSM.finishSigns(); SSM.safe('sweep', SSM.sweep); SSM.safe('slim', SSM.slimAll); { const was = SSM.scene.onBeforeRender; SSM.scene.onBeforeRender = function (r, s, cam, t) { if (was) was.call(this, r, s, cam, t); if (cam === SSM.camera) { lookOver(cam); if (mixed && SSM.wall - sortedAt > 1) SSM.sortPaint(); } }; } SSM.safe('paint', SSM.sortPaint); if (SSM.sky && SSM.sky.warm) { progress(BUILT, 'Mixing the paint'); await new Promise(r => setTimeout(r, 0)); await SSM.safe('sky.warm', () => SSM.sky.warm(k => progress(BUILT + (1 - BUILT) * Math.min(k, 0.99), 'Dress rehearsal'))); if (!SSM.dev) await SSM.safe('measure', measure); } progress(1, 'ready'); SSM.ready = true; SSM.emit('ready'); if (SSM.cameBack) { SSM.emit('menu', { pick: comeback.mode === 'auto' ? 'resume' : 'play' }); if (comeback.mode === 'auto' && comeback.held) SSM.auto.hold(true); } last = performance.now(); if (params.has('step')) SSM.frozen = true; requestAnimationFrame(frame);
 };
 /* A plain sun and sky, used only while no sky module is loaded. */
 SSM.fallbackLight = () => { const s = new T.DirectionalLight(0xffe2b8, 3.2); s.position.set(-120, 140, 90); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); Object.assign(s.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120, near: 1, far: 500 }); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.05; SSM.scene.add(s, s.target, new T.HemisphereLight(0x9fd4ff, 0x8a7a50, 1.3)); SSM.scene.background = new T.Color('#9fd0e8'); SSM.scene.fog = new T.Fog('#cfe0df', 300, 1500); SSM.fallbackSun = s; };

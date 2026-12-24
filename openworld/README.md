@@ -69,20 +69,23 @@ ten minutes whatever the room does.
   (Windows), many laptops show half as many pictures a second.
 - On a Windows laptop with two graphics cards, choose the fast one for your
   browser: Settings, System, Display, Graphics, High performance.
-- Load the page and wait for the bar to finish. Everything is drawn once
-  behind that bar, so that nothing is met for the first time in the middle of
-  a sentence. Keep the page open until you speak.
+- Load the page and wait for the bar to finish. Nearly everything is drawn once
+  behind that bar, so that little is met for the first time in the middle of a
+  sentence. (On a very slow machine it stops after about nine seconds, rather
+  than keep you waiting.) Keep the page open until you speak.
 - Click once in the window, because browsers keep sound off until somebody
   clicks.
 - Let AUTOPILOT run through I-4 and the storm, the heaviest parts, then press
-  Esc and choose PICTURE AND SOUND. It says how many pictures a second you are
-  getting and whether anything was made simpler to keep them even.
+  Esc. The pause screen says how many pictures a second you are getting and
+  whether anything was made simpler to keep them even. The presenter window
+  shows the same line under the clock.
 - On the title screen choose AUTOPILOT for the talk. GO ON returns to where a
   rehearsal stopped.
 
-**If it cannot keep up,** it makes the picture simpler by itself, in small steps,
-and settles on an even 30 pictures a second before it will let the picture
-stumble. You can also choose LOW. None of this has been tried on a real
+**If it cannot keep up,** it makes the picture simpler by itself, in small steps.
+If that is not enough, it shows every second picture, which is an even 30 a
+second on most screens, before it will let the picture stumble. You can also
+choose LOW. None of this has been tried on a real
 graphics card, projector, phone or tablet: the numbers come from a computer
 without a graphics card, so your own try is the first real one.
 
@@ -106,7 +109,8 @@ go on from where you were, with the room's answers kept, for fifteen minutes.
 
 ### On a phone or tablet
 
-A phone works held either way, and shows more on its side.
+A phone works held either way, and shows more on its side. An iPhone or iPad
+needs iOS 16.4 or later; an older one is told so.
 
 | Finger | Does |
 | --- | --- |

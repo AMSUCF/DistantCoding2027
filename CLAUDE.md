@@ -131,8 +131,9 @@ Its rules are the ones above, with these differences:
   finish.
 - **Steady beats sharp.** A picture that stumbles is worse than a softer one,
   so when a machine falls behind, `pace.js` makes the picture simpler in small
-  steps, and on autopilot only sharpens it again at a cut. Do nothing big in
-  the middle of a beat: build things while the page loads.
+  steps. On autopilot it waits for a cut to sharpen it again, unless it is
+  taking back a mistake or the screen itself has changed speed. Do nothing big
+  in the middle of a beat: build things while the page loads.
 - **Phones let go of things.** To save memory, a phone forgets its own copy of a
   shape once the graphics chip has it. A shape that is read or rewritten while
   the game runs must say so: `geometry.userData.loose = true`. The check runs

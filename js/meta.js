@@ -3,7 +3,7 @@ const META = {
  "files": [
   {
    "path": "CLAUDE.md",
-   "lines": 158
+   "lines": 159
   },
   {
    "path": "README.md",
@@ -40,7 +40,7 @@ const META = {
  ],
  "total": {
   "files": 15,
-  "lines": 2657
+  "lines": 2658
  },
  "texts": {
   "CLAUDE.md": [
@@ -174,6 +174,10 @@ const META = {
   {
    "date": "2026-12-24",
    "msg": "Open world: John's new look from a photograph, truer wording, better shots, and fixes from a six-part review"
+  },
+  {
+   "date": "2026-12-24",
+   "msg": "Open world: play it with fingers, and a steadier picture"
   }
  ],
  "quests": [
