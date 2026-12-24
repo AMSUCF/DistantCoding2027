@@ -349,7 +349,7 @@ const verge = (R, pts, o = {}) => {
   if (o.rural) { R.strip(rows([[-0.3, -0.075], [0.1, -0.05], [1.3, 0.004], [1.7, 0.012], [1.9, -0.12]]), { kind: 4, seed: 1 }); return; }
   /* kerb faces need their own normals, so each facet is its own strip */
   R.strip(rows(KERB), { kind: 3, ends: o.paint || 0, seed: o.seed || 1, flip: false }, (nx, ny) => ny < 0);
-  R.strip(rows([[0.325, 0.03], [PAVE, 0.03]]), { kind: 2, seed: o.seed || 1, flip: false }); R.strip(rows([[PAVE, 0.03], [PAVE + 0.02, -0.15]]), { kind: 2, seed: 1, flip: false }, (nx, ny) => ny < 0);
+  const walk = rows([[0.325, 0.03], [PAVE, 0.03]]); R.strip(walk, { kind: 2, seed: o.seed || 1, flip: false }); for (let i = 1; i < walk.length; i++) { const [a, b] = walk[i - 1], [c, d] = walk[i]; SSM.paved.lay(a, b, c); SSM.paved.lay(b, d, c); } R.strip(rows([[PAVE, 0.03], [PAVE + 0.02, -0.15]]), { kind: 2, seed: 1, flip: false }, (nx, ny) => ny < 0);
 };
 const LAY = { ring: 4, semicolon: 2, prompt: 2, citation: 2, iteration: 2, deadline: 2, swamp: 3, merge: 1, legacy: 1, exception: 1, plaza: 1 };
 const buildRoads = (mat) => {

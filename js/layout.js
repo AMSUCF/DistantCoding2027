@@ -100,6 +100,7 @@ const baseY = L.baseY = (x, z) => {
 const g = SSM.g = { y: 0, deck: null, water: false };
 SSM.groundY = (x, z, y = 0) => { let best = baseY(x, z); g.deck = null; g.water = best < L.waterY;
   for (const d of L.decks) if (x >= d.x0 && x <= d.x1 && Math.abs(z - d.z) <= d.hw) { const h = d.y(x); if (h > best && y >= h - 1.3) { best = h; g.deck = d; g.water = false; } }
+  if (best > -0.5) best = SSM.paved.over(x, z, best);
   g.y = best; return best; };
 SSM.isWater = (x, z) => baseY(x, z) < L.waterY;
 /* Distance to the nearest road edge (negative when on the road). Trees and houses keep clear with this. */

@@ -239,6 +239,12 @@ const thinner = (p, N, S, r) => { const out = []; for (const q of [1, 2, 4]) { i
   for (let a = 0; a < N; a += q) { for (let j = 1; j < q; j++) { let d = 0; for (let c = 0; c < 3; c++) { let m = 0; for (const [h, w] of [[0, j / q - 1], [j, 1], [q, -j / q]]) m += w * (p[(a + h) * row * 3 + c] + p[((a + h) * row + S / 2) * 3 + c]) / 2; d += m * m; } off = Math.max(off, d); }
     for (let k = 0; k < S; k += 2) { const A = a * row + k, B = (a + q) * row + k; i.push(A, B, A + 2, B, B + 2, A + 2); } }
   out.push({ i, err: Math.max(Math.sqrt(off), r * short(S / 2)) }); } return out.length ? out : null; };
+/* Paving is laid a few centimetres above the land. Every flat piece of it is written down here as it is laid, corner by corner, so that
+   SSM.groundY (layout.js) can say how high it is and nobody stands in it up to the ankles. Kept by squares of eight metres. */
+const PAVED = SSM.paved = { squares: new Map(), key: (i, j) => i * 4096 + j,
+  lay(a, b, c) { const t = [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]], lo = (k) => Math.floor(Math.min(a[k], b[k], c[k]) / 8), hi = (k) => Math.floor(Math.max(a[k], b[k], c[k]) / 8); for (let i = lo(0); i <= hi(0); i++) for (let j = lo(2); j <= hi(2); j++) { const k = this.key(i, j), L = this.squares.get(k); if (L) L.push(t); else this.squares.set(k, [t]); } },
+  /* the top of the paving at (x, z) if it lies on ground of height y; otherwise y */
+  over(x, z, y) { const L = this.squares.get(this.key(Math.floor(x / 8), Math.floor(z / 8))); if (!L) return y; let top = y; for (const t of L) { const d = (t[5] - t[8]) * (t[0] - t[6]) + (t[6] - t[3]) * (t[2] - t[8]); if (!d) continue; const u = ((t[5] - t[8]) * (x - t[6]) + (t[6] - t[3]) * (z - t[8])) / d, v = ((t[8] - t[2]) * (x - t[6]) + (t[0] - t[6]) * (z - t[8])) / d; if (u < -1e-4 || v < -1e-4 || u + v > 1.0001) continue; const h = u * t[1] + v * t[4] + (1 - u - v) * t[7]; if (h > top && h < y + 0.2) top = h; } return top; } };
 class Builder {
   constructor(name) { this.name = name; this.b = {}; this.stack = [new T.Matrix4()]; }
   get top() { return this.stack[this.stack.length - 1]; }
@@ -262,6 +268,7 @@ class Builder {
       if (win) { const side = Math.abs(n[i]) > 0.5 ? lz * sz + sz / 2 : lx * sx + sx / 2; B.m.push(side + (o.u0 || 0), ly * sy); }
     }
     for (let i = 0; i < u.i.length; i += 3) { if (flip) B.i.push(base + u.i[i], base + u.i[i + 2], base + u.i[i + 1]); else B.i.push(base + u.i[i], base + u.i[i + 1], base + u.i[i + 2]); }
+    if (mat === 'paver') for (let i = 0; i < u.i.length; i += 3) { const q = [0, 1, 2].map(k => (base + u.i[i + k]) * 3); if (q.every(k => B.n[k + 1] > 0.99)) PAVED.lay(...q.map(k => [B.p[k], B.p[k + 1], B.p[k + 2]])); }
     return this;
   }
   box(x, y, z, w, h, d, color, o) { return this.add(unit('box', () => new T.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), x, y, z, w, h, d, color, o); }

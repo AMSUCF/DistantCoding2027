@@ -49,7 +49,7 @@ asked; its own notes are at the end of this file.
 | `core.js` | Drawing, light, the building kit, the frame loop. |
 | `pace.js` | Keeping the picture steady: what gets simpler, and when, on a slow machine. |
 | `sky.js`, `ground.js`, `flora.js`, `town.js`, `places-a.js`, `places-b.js` | The world. |
-| `prints.js` | The drawings printed on the shirts the two of you wear. All original: nobody else's character or mark. |
+| `prints.js` | The drawings printed on four shirts: the two of you, the Driver and the Hustler. All original: nobody else's character or mark. |
 | `people.js`, `vehicles.js`, `sets-a.js`, `sets-b.js` | What moves in it, and the big set pieces. |
 | `hud.js`, `audio.js`, `presenter.js` | The display, the sound, the presenter window. |
 | `touch.js`, and `css/phone.css` | Playing with fingers, and the layouts for phones and tablets. |

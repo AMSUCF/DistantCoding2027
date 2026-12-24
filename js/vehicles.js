@@ -451,7 +451,7 @@ const heroBody = (b) => {
   rod(b, [-0.5, 0.27, -1.9], [-0.5, 0.26, -2.14], 0.03, '#8a8d92', 'steel', 10); return HERO;
 };
 const cone = (b, h = 0.5) => { bb(b, 0, 0, 0, h * 0.8, h * 0.07, h * 0.8, h * 0.03, '#d9500a', { mat: 'plastic', ao: 1 }); const R = (t) => lerp(0.29, 0.06, t) * h; for (const [a, c, k] of [[0.06, 0.36, C.cone], [0.36, 0.56, '#fdf6e6'], [0.56, 0.7, C.cone], [0.7, 0.82, '#fdf6e6'], [0.82, 1, C.cone]]) b.cyl(0, a * h, 0, R(c), R(a), (c - a) * h, k, { mat: 'plastic', seg: 18, ao: 1, open: c < 1 }); };
-const heroGlass = (b) => patch(b, screenS, -0.95, 0.95, 0.02, 0.95, { mat: 'glass', color: '#9fc4cf', off: 0, bev: 0, r: 0.05, nx: 10, ny: 3 });
+const heroGlass = (b) => patch(b, screenS, -0.95, 0.95, 0.02, 0.95, { mat: 'glass', color: '#46595c', off: 0, bev: 0, r: 0.05, nx: 10, ny: 3 });
 
 /* Stage by stage. Each function bolts one era's hardware on. */
 const GEAR = {

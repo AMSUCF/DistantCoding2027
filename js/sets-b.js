@@ -322,7 +322,7 @@ const DOING = { 0: 'crossed', 2: 'coffee', 3: 'talk', 5: 'phone', 6: 'crossed', 
 const EMPTY = { 4: ['RESERVED', 'STANDING UP TO ASK SOMETHING'], 10: ['RESERVED', 'STANDING UP TO ASK SOMETHING'], 12: 'flamingo', 20: ['RESERVED', 'REVIEWER 2'], 24: ['RESERVED', 'FOR THE COMMENT THAT IS NOT A QUESTION'], 31: ['RESERVED', 'CONNECTING IN ATLANTA'], 36: ['RESERVED', 'A MAYBE'], 47: ['RESERVED', 'THE NEXT GENERATION'], 50: ['RESERVED', 'WHOEVER WROTE THE DEFAULT'], 58: ['RESERVED', 'PARKING'] };
 /* Seats the camera passes close to are modelled more finely than the rest. */
 const FINE = (i) => i < 36 || i % 12 < 3 || (i % 12 > 5 && i % 12 < 9);
-const defaultSeats = () => { const o = [], k = S.keynote; for (let r = 0; r < 5; r++) for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) o.push({ x: k.x + sd * (4.5 + i * 1.12), z: k.z + 7 - r * 2.5, ry: -sd * 0.12 }); return o; };
+const defaultSeats = () => { const o = [], k = S.keynote; for (let r = 0; r < 5; r++) for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) o.push({ x: k.x + sd * (1.9 + i * 1.12), z: k.z + 7 - r * 2.5, ry: -sd * 0.12 }); return o; };
 
 /* Sit one of the crowd's bodies down and read off where every bone went. */
 const M16 = (a, i) => new T.Matrix4().fromArray(a, i * 16);
@@ -332,10 +332,12 @@ const sitDown = (P, act, seed, look) => {
   if (!top && !prop) return out;
   /* The same person standing, arms busy: move just the arms (and a bent head) onto the seated chest. */
   P.talk(false); if (prop) P.hold(prop); P.look(act === 'crossed' || act === 'hand' || act === 'umbrella' ? look : null); P.anim(top || 'sit', { fade: 0, at: act === 'hand' ? 0.45 : 1.1 + R() * 0.3, loop: true, keep: true }); run(act === 'facepalm' || act === 'hand' ? 4 : 10); const x = P.rig.m, move = M16(sit, 2).multiply(M16(x, 2).invert()), bent = act === 'phone' || act === 'clipboard' || act === 'book' || act === 'facepalm' || act === 'laptop';
-  if (top) for (let b = 3; b < NB; b++) if ((b >= 5 && b < 35) || (bent && (b < 5 || (b >= 43 && b < 56)))) move.clone().multiply(M16(x, b)).toArray(out.m, b * 16);
+  if (top) for (let b = 0; b < PART.length; b++) if (PART[b] === 'arm' || bent && PART[b]) move.clone().multiply(M16(x, b)).toArray(out.m, b * 16);
   if (P.prop) { P.group.updateWorldMatrix(true, true); const inv0 = P.group.matrixWorld.clone().invert(); P.prop.g.traverse(o => { if (o.isMesh && o.visible) out.props.push({ g: o.geometry, mat: o.material.name, m: (top ? move.clone() : new T.Matrix4()).multiply(inv0.clone().multiply(o.matrixWorld)) }); }); }
   P.hold(null); P.look(null); P.m.seatH = null; P.talk(false); return out; };
-const NB = 60;
+/* Which part of somebody each of their bones belongs to: an arm, the head (with the eyes, the brows and the hair), the neck, or nothing
+   that matters here. Asked by name, so that a change to the skeleton in people.js cannot leave the eyes of the audience behind. */
+const PART = [], parts = () => { PART.length = 0; for (const n of M('people').bones) PART.push(/^(clav|uarm|farm|twist|hand|th\d|ix|md|rg|pk|shl|pit|elj|slv|bld)/.test(n) ? 'arm' : /^(head|eye|lid|brow|hair)/.test(n) ? 'head' : n === 'neck' ? 'neck' : ''); return PART.length; };
 
 const buildAudience = () => {
   const G = AU.group = new T.Group(); G.name = 'audience'; G.visible = false; SSM.world.add(G); const seats = (M('placesB').seats || defaultSeats()), st = M('placesB').stage || { x: S.keynote.x, y: 1.1, z: S.keynote.z + 17 }, crowd = M('people').crowd, lods = SSM.actors.children.filter(m => m.name === 'crowd').map(m => m.geometry), cast = M('people').cast, skinMat = cast && cast.salter && (() => { let m = null; cast.salter.group.traverse(o => { if (o.isMesh && !m && /^people$/.test(o.material.name)) m = o.material; }); return m; })();
@@ -350,10 +352,10 @@ const buildAudience = () => {
   things.done(G); G.updateMatrixWorld(true); const n = audience.n; AU.n = -1; audience.set(n);
 };
 const seatCrowd = (G, order, seats, st, crowd, lods, skinMat, things) => {
-  const had = crowd.count; if (crowd.list.length < 10) crowd.set(Math.max(10, had)); const P = [], N = [], K = [], AS = [], AX = [], A1 = [], A2 = [], I = [], D = [], ends = [0], shade = [0], body = crowd.list.slice(0, 10), mats = []; for (let i = 0; i < NB; i++) mats.push(new T.Matrix4());
+  const had = crowd.count; if (crowd.list.length < 10) crowd.set(Math.max(10, had)); const P = [], N = [], K = [], AS = [], AX = [], A1 = [], A2 = [], I = [], D = [], ends = [0], shade = [0], body = crowd.list.slice(0, 10); parts();
   const e = new Float32Array(16); let base = 0; const cols = [0, 0, 0, 0, 0, 0, 0].map(() => new T.Color());
   /* pour one posed copy of a body into the big mesh */
-  const pour = (g, m, W, rot, nk, ry, seed, idx) => { const a = g.attributes, n = a.position.count, p = a.position.array, q = a.normal.array, k = a.color.array, s = a.aS.array, x = a.aX.array, si = a.skinIndex.array, sw = a.skinWeight.array, w = W.elements, r = rot.elements; for (let v = 0; v < n; v++) { e.fill(0); let hw = 0; for (let j = 0; j < 4; j++) { const f = sw[v * 4 + j]; if (!f) continue; const b = si[v * 4 + j], o = b * 16; hw += f * (b === 4 || (b >= 43 && b < 56) ? 1 : b === 3 ? 0.45 : 0); for (let z = 0; z < 16; z++) e[z] += m[o + z] * f; }
+  const pour = (g, m, W, rot, nk, ry, seed, idx) => { const a = g.attributes, n = a.position.count, p = a.position.array, q = a.normal.array, k = a.color.array, s = a.aS.array, x = a.aX.array, si = a.skinIndex.array, sw = a.skinWeight.array, w = W.elements, r = rot.elements; for (let v = 0; v < n; v++) { e.fill(0); let hw = 0; for (let j = 0; j < 4; j++) { const f = sw[v * 4 + j]; if (!f) continue; const b = si[v * 4 + j], o = b * 16; hw += f * (PART[b] === 'head' ? 1 : PART[b] === 'neck' ? 0.45 : 0); for (let z = 0; z < 16; z++) e[z] += m[o + z] * f; }
       const v3 = v * 3, v4 = v * 4, X = p[v3], Y = p[v3 + 1], Z = p[v3 + 2], tx = e[0] * X + e[4] * Y + e[8] * Z + e[12], ty = e[1] * X + e[5] * Y + e[9] * Z + e[13], tz = e[2] * X + e[6] * Y + e[10] * Z + e[14]; P.push(w[0] * tx + w[4] * ty + w[8] * tz + w[12], w[1] * tx + w[5] * ty + w[9] * tz + w[13], w[2] * tx + w[6] * ty + w[10] * tz + w[14]);
       const turn = (A, B, C3, out) => { const nx = e[0] * A + e[4] * B + e[8] * C3, ny = e[1] * A + e[5] * B + e[9] * C3, nz = e[2] * A + e[6] * B + e[10] * C3; const X2 = r[0] * nx + r[4] * ny + r[8] * nz, Y2 = r[1] * nx + r[5] * ny + r[9] * nz, Z2 = r[2] * nx + r[6] * ny + r[10] * nz, l = Math.hypot(X2, Y2, Z2) || 1; out.push(X2 / l, Y2 / l, Z2 / l); }; turn(q[v3], q[v3 + 1], q[v3 + 2], N); if (s[v4 + 2] > 1.5 && s[v4 + 2] < 2.5) turn(x[v3], x[v3 + 1], x[v3 + 2], AX); else AX.push(x[v3], x[v3 + 1], x[v3 + 2]);
       const sl = s[v4 + 3], cc = sl > -0.5 ? cols[Math.round(sl)] : null; K.push(k[v3] * (cc ? cc.r : 1), k[v3 + 1] * (cc ? cc.g : 1), k[v3 + 2] * (cc ? cc.b : 1)); AS.push(s[v4], s[v4 + 1], s[v4 + 2], -1); A1.push(nk.x, nk.y, nk.z, ry); A2.push(seed, hw); }
