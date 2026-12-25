@@ -224,7 +224,14 @@ SC.forecast = { out() { bigCone(0); }, in() { sky('dusk', 3); skySet({ wall: 0.6
 BE.f1 = { in() { /* at the list of dates beside them on the screen */ anim('labor', 'point', { aim: { x: 262.2, y: 2.2, z: -71.0 } }); }, cam: cuts([[0, close('labor', 0.7, 2.0)]]) };
 BE.f2 = { in() { anim('labor', 'talk'); }, cam: move([246, 3, -88], [248, 6, -85], [281, 11, -61], [281, 13, -61], 54, 46) };
 BE.f3 = { in() { stand('salter', 258.6, -73.4, { x: 251, z: -80 }, 'talk', 'worried'); }, cam: close('salter', -1.0, 2.4, 40) };
-BE.f4 = { in() { hud.card(null); stand('chair', 262.2, -78.4, { x: 256, z: -84 }, 'phone', 'worried'); SSM.hear('THE CHAIR', SSM.TALK.chair.q); }, cam: close('chair', 0.6, 1.9) };
+/* The Chair reads the thing that has just landed on them, breathes out, and looks up at whoever might know. "It closes Friday" comes with an open hand and a little lift of the shoulders.
+   Then the head goes to one side and they wait for an answer, which is the joke. The historian who spoke before them stands and listens. All of it is worked out from the clock (t), also when somebody jumps into the middle. */
+BE.f4 = { in() { hud.card(null); stand('chair', 262.2, -78.4, { x: 256, z: -84 }, 'phone', 'tired'); stand('labor', 266.5, -71.5, { x: 256, z: -79 }, 'idle', 'neutral'); look('labor', 'chair'); SSM.hear('THE CHAIR', SSM.TALK.chair.q); },
+  up(k, t) { const P = who('chair'), said = byId.f4.talkFor, HAND = 2.95; if (!P) return;
+    at('f4 look', t > 0.75, () => { P.anim('idle', { fade: Math.max(0.01, 1.35 - t) }).face('worried').look({ x: 261.1, y: 1.60, z: -80.3 }); P.m.t = t - 0.75; P.m.c = 80 + t; /* how they shift their weight goes by the clock too */ P.hands = ['half']; P.gestT = 99; /* no gesture but the one below */ P.talkK = t < said ? 1 : 0; });
+    at('f4 hand', t > HAND, () => { if (t < HAND + 1.9) P.gest = { n: 'half', u: (t - HAND) / 1.9, d: 1.9, s: 'L' }; });
+    at('f4 wait', t > said + 0.05, () => P.face('skeptic')); },
+  cam: close('chair', 0.70, 1.15, 35, 0.12, -0.02) };
 BE.f5 = { in() { anim('murray', 'point'); fx('thunder', { vol: 0.5 }); }, up(k) { bigCone(k); }, cam: (k) => ({ p: [259.4, 1.5, -74.6], l: [259.4 + lerp(3, 0.4, smooth(k * 1.6)), lerp(5, 30, smooth(k * 1.6)), -74.6 + 0.9], f: 62, h: 0.01 }) };
 /* "That is what a cone looks like from underneath": an enormous traffic cone comes down over the camera. */
 let CONE = null; const bigCone = (k) => { if (!CONE) { /* made while loading, and hidden until it is wanted */ const pts = [[1.1, 21], [1.25, 20.8], [4.0, 9], [5.9, 1.0], [8.4, 0.8], [8.4, 0]].map(p => new THREE.Vector2(...p)), g = new THREE.LatheGeometry(pts, 64), n = g.attributes.position, c = new Float32Array(n.count * 3), a = new THREE.Color('#ff6a13'), w = new THREE.Color('#fff4dc'), q = new THREE.Color(); for (let i = 0; i < n.count; i++) { const y = n.getY(i); q.copy(a); q.toArray(c, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3));
