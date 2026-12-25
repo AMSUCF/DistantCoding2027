@@ -200,7 +200,7 @@ SSM.ROOM_QUESTIONS = ['quiet', 'chair', 'firstyear', 'senior', 'evangelist'].map
 SSM.CAST.speaker = { name: 'THE SPEAKER', color: '#ff8fb1', role: 'so sorry about that' };
 
 /* Where to find them in the playable world. */
-SSM.HANGOUTS = { senior: [-342, -186], labor: [-436, -206], poet: [-420, -176], comp: [-452, -198], chair: [-392, -292], adjunct: [-300, -218], librarian: [-372, -294], toolmaker: [6, -196], evangelist: [140, -38], firstyear: [-330, -210], grad: [-368, -262], driver: [24, 26], quiet: [-34, -74], hustler: [-238, -226], victorianist: [-300, -246] };
+SSM.HANGOUTS = { senior: [-342, -186], labor: [-436, -206], poet: [-420, -176], comp: [-452, -198], chair: [-392, -292], adjunct: [-300, -218], librarian: [-372, -294], toolmaker: [8.6, -198.6], evangelist: [140, -38], firstyear: [-330, -210], grad: [-368, -262], driver: [24, 26], quiet: [-34, -74], hustler: [-238, -226], victorianist: [-300, -246] };
 
 /* ---------------------------------------------------------------- RADIO, HEADLINES, SMALL TALK */
 SSM.HEADLINES = ['FLORIDA PROFESSORS LATE FOR OWN TALK', 'ELIZA STRENGTHENS, ASKS HOW THAT MAKES YOU FEEL', 'BOOTCAMP PROMISES SIX FIGURES; ALL SIX ARE CHARTS', 'I-4 COMPLETED IN SIMULATION', 'LINE 212 REPORTS MISSING SEMICOLON', 'AREA GATOR DECLINES TO BE SUMMARIZED', 'EXPERTS AGREE: SOMETHING', 'NEW MODEL LAUNCHES; OLD SYLLABUS SCRUBBED', 'FLORIDA AGENT ARRESTS ITSELF FOR EFFICIENCY', 'SANDHILL CRANE COMPLETES CODE REVIEW, TAKES AS LONG AS IT TAKES'];
