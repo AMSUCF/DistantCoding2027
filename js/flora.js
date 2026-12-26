@@ -15,6 +15,7 @@
    For other files:
      SSM.flora.plant(kind, x, z, {ry, s, y, solid})   add one plant, at any time
      SSM.flora.clear(x, z, r)                         remove plants from a circle
+     SSM.flora.fallers(test), fall(list, k)           trees that lie down for something, and stand up again
      SSM.flora.kinds                                  the names you can plant
      SSM.flora.butterflies / cranes / ibis / gators   the animals */
 'use strict';
@@ -270,19 +271,19 @@ kind('coco', { make: coco, r: 5.4, h: 13, solid: 0.38, cast: 1, dist: [46, 150, 
 
 /* LIVE OAK: wider than it is tall, limbs that go sideways, moss off every one. */
 const oakOf = (o) => (detail) => {
-  const { H, R0, fork, tr, limbs, clumps, seed, moss } = o, g = new Sprout(0.0008), R = rng(seed), near = detail === 2, bark = (t, a) => mul(mix(G.oakBark, G.oakBarkL, 0.5 + 0.5 * Math.sin(a * 5 + t * 9)), 0.75), mossAt = [];
+  const { H, R0, fork, tr, limbs, clumps, seed, moss, leaves: [dark, mid, light] = [G.oakD, G.oak, G.oakL] } = o, g = new Sprout(0.0008), R = rng(seed), near = detail === 2, bark = (t, a) => mul(mix(G.oakBark, G.oakBarkL, 0.5 + 0.5 * Math.sin(a * 5 + t * 9)), 0.75), mossAt = [];
   g.limb([[0, -0.5, 0], [0.02, 0.15, 0], [0.05, fork * 0.35, 0.03], [0.1, fork * 0.75, 0], [0.12, fork * 1.12, 0]], (t, a) => tr * (1 + 1.1 * Math.pow(1 - t, 5) * (1 + 0.35 * Math.sin(a * 5 + 1)) - 0.12 * t + 0.10 * Math.sin(a * 3 + t * 2)), (t, a) => mul(bark(t, a), 0.7 + 0.35 * t), near ? 20 : detail ? 8 : 5);
   const ends = []; for (let i = 0; i < limbs; i++) { const up = i % 3 === 2, a = i / limbs * TAU + (R() - 0.5) * 0.5, reach = R0 * (up ? 0.42 : 0.80 + R() * 0.12), d = [Math.cos(a), 0, Math.sin(a)], b = a + (R() - 0.5) * 0.9, e = [Math.cos(b), 0, Math.sin(b)], rise = up ? 0.78 : 0.40 + R() * 0.12, y1 = fork + (H - fork) * rise,
       dip = !up && i % 3 === 0, pts = curve([[0.1, fork * 0.84, 0], add3(add3([0, 0, 0], d, reach * 0.24), UP, lerp(fork, y1, dip ? 0.34 : 0.52)), add3(add3([0, 0, 0], d, reach * 0.55), UP, dip ? fork * (o.dip || 1) * 1.08 : lerp(fork, y1, up ? 0.8 : 0.86)), add3(add3(add3([0, 0, 0], d, reach * 0.8), e, reach * 0.12), UP, dip ? fork * (o.dip || 1) : y1), add3(add3(add3([0, 0, 0], d, reach), e, reach * 0.2), UP, dip ? fork * (o.dip || 1) * 1.4 : y1 - (up ? -0.4 : (H - fork) * 0.03))], near ? 14 : detail ? 6 : 3);
     g.limb(pts, (t, q) => tr * lerp(up ? 0.5 : 0.56, 0.09, Math.pow(t, 0.7)) * (1 + 0.08 * Math.sin(q * 3 + t * 7)), bark, near ? 10 : detail ? 5 : 3); ends.push(pts);
     for (let k = 3; k < pts.length; k++) if (R() < (near ? 0.75 : 1)) mossAt.push(add3(pts[k], UP, -tr * 0.1));
-    if (detail) for (const at of [0.42, 0.66, 0.84]) { const p = pts[Math.round(at * (pts.length - 1))], s = R() < 0.5 ? 1 : -1, c = a + s * (0.7 + R() * 0.5), l = reach * (0.34 - at * 0.12), q = [[p[0], p[1], p[2]], [p[0] + Math.cos(c) * l * 0.5, p[1] + l * 0.30, p[2] + Math.sin(c) * l * 0.5], [p[0] + Math.cos(c) * l, p[1] + l * 0.5, p[2] + Math.sin(c) * l]], pp = curve(q, near ? 5 : 2); g.limb(pp, (t) => tr * lerp(0.22, 0.05, t), bark, near ? 6 : 3); if (near) clump(g, add3(pp[pp.length - 1], UP, 0.2), R0 * 0.12, { R, dark: G.oakD, mid: G.oak, light: G.oakL, squash: [1.05, 0.7, 1.05], sprays: Math.round(o.sprays * 0.3), size: o.leaf * 0.85, core: 0, inner: 0.8, lump: 0.4, tone: 0.86, thin: 0.5, carpet: 0.34 }); mossAt.push(add3(pp[pp.length - 1], UP, -0.1), add3(pp[pp.length >> 1], UP, -0.1)); } }
+    if (detail) for (const at of [0.42, 0.66, 0.84]) { const p = pts[Math.round(at * (pts.length - 1))], s = R() < 0.5 ? 1 : -1, c = a + s * (0.7 + R() * 0.5), l = reach * (0.34 - at * 0.12), q = [[p[0], p[1], p[2]], [p[0] + Math.cos(c) * l * 0.5, p[1] + l * 0.30, p[2] + Math.sin(c) * l * 0.5], [p[0] + Math.cos(c) * l, p[1] + l * 0.5, p[2] + Math.sin(c) * l]], pp = curve(q, near ? 5 : 2); g.limb(pp, (t) => tr * lerp(0.22, 0.05, t), bark, near ? 6 : 3); if (near) clump(g, add3(pp[pp.length - 1], UP, 0.2), R0 * 0.12, { R, dark, mid, light, squash: [1.05, 0.7, 1.05], sprays: Math.round(o.sprays * 0.3), size: o.leaf * 0.85, core: 0, inner: 0.8, lump: 0.4, tone: 0.86, thin: 0.5, carpet: 0.34 }); mossAt.push(add3(pp[pp.length - 1], UP, -0.1), add3(pp[pp.length >> 1], UP, -0.1)); } }
   /* the crown: masses of leaves over a dome, flat underneath */
-  if (!detail) { crown(g, fork * 0.75, R0 * 2.25, (H - fork * 0.75) * 1.06, 6, G.oak, G.oakL, 3); return g.bake(); }
-  ends.forEach((pts, i) => { const c = add3(pts[pts.length - 1], UP, 0.25), r = R0 * 0.17; clump(g, c, r, { R, dark: G.oakD, mid: G.oak, light: G.oakL, squash: [1, 0.66, 1], sprays: near ? Math.round(o.sprays * 0.6) : 8, size: near ? o.leaf * 0.9 : o.leaf * 1.4, core: near ? 1 : 0, inner: 0.88, lump: 0.34, tone: 0.9, thin: 0.5, carpet: 0.34 }); mossAt.push(add3(c, UP, -r * 0.4)); });
+  if (!detail) { crown(g, fork * 0.75, R0 * 2.25, (H - fork * 0.75) * 1.06, 6, mid, light, 3); return g.bake(); }
+  ends.forEach((pts, i) => { const c = add3(pts[pts.length - 1], UP, 0.25), r = R0 * 0.17; clump(g, c, r, { R, dark, mid, light, squash: [1, 0.66, 1], sprays: near ? Math.round(o.sprays * 0.6) : 8, size: near ? o.leaf * 0.9 : o.leaf * 1.4, core: near ? 1 : 0, inner: 0.88, lump: 0.34, tone: 0.9, thin: 0.5, carpet: 0.34 }); mossAt.push(add3(c, UP, -r * 0.4)); });
   const N = clumps, cy = fork + (H - fork) * 0.42, ry = H - cy;
   for (let i = 0; i < N; i++) { const f = (i + 0.5) / N, y = 1 - f * 1.12, a = i * 2.39996 + 0.5, rr = Math.sqrt(Math.max(0, 1 - y * y * 0.92)), k = 0.80 + R() * 0.14, r = R0 * (detail ? lerp(0.20, 0.30, R()) * Math.sqrt(30 / clumps) : 0.40), c = [Math.cos(a) * rr * R0 * k, cy + y * ry * 0.84 + (R() - 0.5) * H * 0.13, Math.sin(a) * rr * R0 * k], low = clamp((y + 0.2) / 0.8), tone = 0.74 + 0.30 * low;
-    clump(g, c, r, { R, dark: G.oakD, mid: G.oak, light: G.oakL, squash: [1.04, 0.74, 1.04], sprays: near ? o.sprays : detail ? Math.round(o.sprays * 0.34) : 0, size: near ? o.leaf : o.leaf * 1.5, core: detail ? 1 : 0, inner: near ? 0.90 : 1.0, lump: 0.34, tone, thin: 0.5, carpet: detail ? 0.34 : 0.2 }); if (y < 0.12) mossAt.push([c[0] * 0.9, c[1] - r * 0.42, c[2] * 0.9]); }
+    clump(g, c, r, { R, dark, mid, light, squash: [1.04, 0.74, 1.04], sprays: near ? o.sprays : detail ? Math.round(o.sprays * 0.34) : 0, size: near ? o.leaf : o.leaf * 1.5, core: detail ? 1 : 0, inner: near ? 0.90 : 1.0, lump: 0.34, tone, thin: 0.5, carpet: detail ? 0.34 : 0.2 }); if (y < 0.12) mossAt.push([c[0] * 0.9, c[1] - r * 0.42, c[2] * 0.9]); }
   if (detail) mossAt.forEach((p) => { if (R() < moss) mossTuft(g, p, o.mossLen * (0.6 + R() * 0.6), near ? 7 : 3, R, detail, 2.45 / (o.scale || 1)); });
   return g.bake(); };
 kind('oak', { make: oakOf({ H: 9.6, R0: 7.6, fork: 2.5, dip: 1.28, scale: 0.9, tr: 0.62, limbs: 7, clumps: 30, seed: 41, moss: 0.85, mossLen: 1.7, sprays: 46, leaf: 1.05 }), r: 9.5, h: 11, solid: 0.95, cast: 1, dist: [38, 130, 1700] });
@@ -353,6 +354,22 @@ const tuft = (detail) => { const g = new Sprout(0), R = rng(131), n = detail ===
 kind('grass', { make: tuft, r: 0.5, h: 0.5, dist: [16, 0, 58] });
 F.kinds = Object.keys(kinds);
 
+/* TWO MORE, FOR THE WOOD ROUND THE GARDEN ONLY (see 12). In the garden's own model tall, thin live oaks stand all round it, hung with moss,
+   over dark waist-high thickets. These are those two, made light enough to be planted in numbers. */
+const WOOD = ['#17321f', '#335c2c', '#86a04c'].map(hex);
+const woodoak = (detail) => { const g = new Sprout(0.0009), R = rng(173), H = 11.4, near = detail === 2, bark = (t, a) => mul(mix(G.oakBark, G.oakBarkL, 0.5 + 0.5 * Math.sin(a * 4 + t * 9)), 0.66), ends = [];
+  g.limb([[0, -0.5, 0], [0.04, 0.2, 0], [0.16, 1.7, 0.05], [0.1, 3.4, 0.1]], (t, a) => 0.36 * (1 + 0.9 * Math.pow(1 - t, 6) * (1 + 0.3 * Math.sin(a * 5))), bark, near ? 10 : detail ? 6 : 4);
+  /* a few limbs that fork low and then climb, each carrying two or three flat shelves of leaves */
+  const n = detail ? 5 : 3; for (let i = 0; i < n; i++) { const a = i / n * TAU + (R() - 0.5) * 0.7, l = 2.7 + R() * 1.5, y = 7.0 + R() * 2.6, c = Math.cos(a), s = Math.sin(a), pts = curve([[0.1, 3.0, 0.08], [c * l * 0.34, 4.5, s * l * 0.34], [c * l * 0.62, lerp(4.5, y, 0.6), s * l * 0.62], [c * l * 1.02, y, s * l * 1.02]], near ? 7 : detail ? 4 : 2); if (detail) g.limb(pts, (t) => lerp(0.21, 0.05, t), bark, near ? 6 : 4); ends.push([pts[pts.length - 1], a, l]); if (near) { const p = pts[4], q = a + (i % 2 ? 0.9 : -0.9), k = [p[0] + Math.cos(q) * 1.8, p[1] + 1.0, p[2] + Math.sin(q) * 1.8]; g.limb([p, add3(mul(p, 0.5), mul(k, 0.5)), k], (t) => lerp(0.10, 0.03, t), bark, 4); } }
+  const shelf = (c, r, tone, moss) => { clump(g, c, r, { R, dark: WOOD[0], mid: WOOD[1], light: WOOD[2], squash: [1.12, 0.44, 1.12], sprays: near ? 40 : detail ? 17 : 5, size: near ? 1.0 : detail ? 1.35 : 2.1, core: detail ? 0 : -1, inner: near ? 0.72 : detail ? 0.58 : 0.74, lump: 0.6, tone, thin: 0.5, carpet: 0.5, nibble: 1.2, out: 0.85 }); if (detail) for (let k = 0; k < moss; k++) { const a = R() * TAU; mossTuft(g, [c[0] + Math.cos(a) * r * 0.75, c[1] - r * 0.16, c[2] + Math.sin(a) * r * 0.75], 1.3 + R() * 1.6, near ? 4 : 2, R, detail, 2.5); } };
+  ends.forEach(([e, a, l], i) => { shelf(add3(e, UP, 0.3), 2.0 + R() * 0.5, 0.92 + 0.12 * (i % 2), 3); shelf([Math.cos(a + 0.8) * l * 0.72, e[1] - 1.5 - R() * 0.7, Math.sin(a + 0.8) * l * 0.72], 1.5 + R() * 0.4, 0.76, 3); if (detail) shelf([Math.cos(a - 0.5) * l * 0.4, H - 1.0 + R() * 0.7, Math.sin(a - 0.5) * l * 0.4], 1.6 + R() * 0.4, 1.06, 0); });
+  return g.bake(); };
+kind('woodoak', { make: woodoak, r: 6, h: 12, solid: 0.55, cast: 1, dist: [26, 95, 1700] });
+const thicket = (detail) => { const g = new Sprout(0.002), R = rng(177), near = detail === 2; if (near) for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.3 + R() * 1.0; g.limb([[Math.cos(a) * r * 0.5, -0.1, Math.sin(a) * r * 0.5], [Math.cos(a) * r * 1.3, 1.2 + R() * 0.7, Math.sin(a) * r * 1.3]], (t) => 0.028 * (1 - t * 0.6), () => G.brownD, 3); }
+  for (const [x, y, z, r] of [[-1.15, 0.50, 0.25, 0.80], [-0.35, 1.05, -0.3, 0.95], [0.55, 0.72, 0.35, 0.95], [1.35, 0.55, -0.1, 0.80], [0.9, 1.15, -0.35, 0.65]].slice(0, detail ? 5 : 4)) clump(g, [x, y, z], r, { R, dark: hex('#142b1b'), mid: hex('#2d5229'), light: hex('#7d9a49'), squash: [1.1, 0.78, 1], sprays: near ? 26 : detail ? 7 : 3, size: near ? 0.60 : detail ? 0.95 : 1.3, core: near ? 0 : -1, inner: near ? 0.62 : 0.74, lump: 0.5, thin: 0.55, carpet: 0.8, nibble: 1.3, out: 0.95, aim: 1.3 });
+  return g.bake(); };
+kind('thicket', { make: thicket, r: 2.3, h: 2.1, dist: [16, 50, 420] });
+
 /* ---------- the list of everything planted, and what gets drawn ---------- */
 const CS = 40, cells = new Map(); let pool = new Float32Array(16 * 4096); const items = [];
 const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(), _v = new T.Vector3(), _s = new T.Vector3();
@@ -364,10 +381,18 @@ const plant = F.plant = (name, x, z, o = {}) => {
   if (K.solid && o.solid !== false) it.solid = SSM.solid.circle(x, z, K.solid * s, y + K.h * s * 0.7, 'plant'); dirty = true; return it;
 };
 F.clear = (x, z, r, only) => { let n = 0; items.forEach(it => { if (it.on && (!only || it.K.name === only) && Math.hypot(it.x - x, it.z - z) < r) { it.on = false; if (it.solid) it.solid.on = false; n++; } }); dirty = true; return n; };
+/* Trees that lie down, for the enormous brackets round the garden (garden-brackets.js). fallers(test) makes the list, once: test(plant)
+   gives back nothing, or { dir, at }: which way it falls, and when, from 0 to 1. fall(list, k) puts all of them where they are at that
+   moment: 0 is standing as if nothing had happened, 1 is lying down, half sunk into the ground. */
+F.fallers = (test) => { const list = []; items.forEach((it, i) => { const f = it.on && test(it); if (f) list.push({ i, it, dir: f.dir, at: f.at, was: null }); }); return list; };
+F.fall = (list, k) => { for (const f of list) { const o = f.i * 16, u = clamp((k - f.at) / 0.42), it = f.it; if (!f.was) f.was = pool.slice(o, o + 16); if (u === f.u || !u && f.u == null) continue; f.u = u; dirty = true; if (!u) { pool.set(f.was, o); continue; }
+  const lean = Math.min(1, u * u * 1.5) * 1.42 - Math.abs(Math.sin(clamp((u - 0.82) / 0.18) * PI)) * 0.07; _q.setFromAxisAngle(_v.set(Math.cos(f.dir), 0, -Math.sin(f.dir)), lean); _m.fromArray(f.was); _m.elements[12] = _m.elements[13] = _m.elements[14] = 0; _m.premultiply(_fall.makeRotationFromQuaternion(_q)); _m.elements[12] = it.x; _m.elements[13] = f.was[13] - it.K.r * it.s * 0.5 * smooth((u - 0.4) / 0.6); _m.elements[14] = it.z; _m.toArray(pool, o); } };
+F.stand = (list) => list.flatMap(f => [...pool.subarray(f.i * 16, f.i * 16 + 16)]);   /* how each of them stands now, in numbers: for tools/check.js */
+const _fall = new T.Matrix4();
 let dirty = true; const planes = new Float32Array(24), _pv = new T.Matrix4(), seen = { x: 1e9, y: 0, z: 0, fx: 0, fz: 0, m: new Float32Array(16) };
 const inView = (x, y, z, r) => { for (let i = 0; i < 24; i += 4) if (planes[i] * x + planes[i + 1] * y + planes[i + 2] * z + planes[i + 3] < -r) return false; return true; };
 /* The model used by one kind at one distance: an instanced mesh whose copies are refilled as the camera moves. */
-const mesh = (K, lod) => { const cap = Math.ceil(K.items * 1.1) + 24, me = new T.InstancedMesh(SSM.slim(K.geo[lod]), K.geo[lod].attributes.aTx ? cardMat : plantMat, cap); me.instanceMatrix.setUsage(T.DynamicDrawUsage); me.name = 'flora:' + K.name + lod; me.frustumCulled = false; me.customDepthMaterial = K.geo[lod].attributes.aTx ? cardDepth : plantDepth; me.castShadow = !!K.cast && lod < 2; me.receiveShadow = true; me.count = 0; me.visible = false; me.matrixAutoUpdate = false; me.cap = cap; me.nf = me.nb = 0; me.shade = 0;
+const mesh = (K, lod) => { const cap = Math.ceil(K.items * 1.1) + 24, me = new T.InstancedMesh(SSM.slim(K.geo[lod]), K.geo[lod].attributes.aTx ? cardMat : plantMat, cap); me.instanceMatrix.setUsage(T.DynamicDrawUsage); me.name = 'flora:' + K.name + lod; me.frustumCulled = false; me.customDepthMaterial = K.geo[lod].attributes.aTx ? cardDepth : plantDepth; me.castShadow = !!K.cast && lod < 2; me.receiveShadow = true; me.count = 0; me.visible = false; me.matrixAutoUpdate = false; me.renderOrder = 0.5; /* after houses, people and the garden's leaves, so that what those hide is never coloured; the land comes last, see layLand in ground.js */ me.cap = cap; me.nf = me.nb = 0; me.shade = 0;
   me.onBeforeShadow = () => { me.full = me.count; me.count = me.shade; }; me.onAfterShadow = () => { me.count = me.full; }; SSM.world.add(me); return me; };
 const cull = (cam) => {
   cam.updateMatrixWorld(); const e = cam.matrixWorld.elements, cx = e[12], cy = e[13], cz = e[14], fo = SSM.focus; let same = !dirty && Math.abs(cx - seen.x) + Math.abs(cy - seen.y) + Math.abs(cz - seen.z) < 1 && Math.abs(fo.x - seen.fx) + Math.abs(fo.z - seen.fz) < 2;
@@ -474,6 +499,38 @@ const planting = () => {
   if (beds) beds.done();
   items.forEach((it) => { if (!['pine', 'sabal', 'cypress', 'orange', 'oak'].includes(it.K.name) || R() > 0.55 * K) return; const a = R() * TAU, d = it.K.solid * it.s + 0.3 + R() * 1.6, x = it.x + Math.cos(a) * d, z = it.z + Math.sin(a) * d; if (Math.abs(x) < 1000 && SSM.roadDist(x, z) > VERGE && L.baseY(x, z) > -0.2 && x > B.x0 && z > B.z0 && z < B.z1) say('grass', x, z, { s: 0.8 + R() * 0.9 }); });
 };
+/* 12. THE GARDEN'S SURROUNDINGS. All of the above was dealt out as if there were no garden. Now take out what stands on its land, lane
+   and lake, set the rest down on the new slopes, and plant a loose wood on either side, reeds, and a dark line of trees over the water. */
+const PATH = [[194.5, 295], [201, 291.6], [208, 286.6], [217, 283], [238, 281.2], [258, 283.4], [283, 283]];   /* the trodden way to the plaza, as painted in ground.js */
+const offPath = (x, z) => { let m = 1e9; for (let i = 1; i < PATH.length; i++) { const [a, b] = PATH[i - 1], [c, d] = PATH[i], t = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)); m = Math.min(m, Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t)); } return m; };
+const aroundGarden = () => {
+  const N = L.garden, R = rng(1605), K = Q.foliage, say = (n, x, z, o = {}) => plant(n, x, z, Object.assign({ ry: R() * TAU, s: 0.88 + R() * 0.26 }, o));
+  const onLot = (x, z, pad) => { if (N.inLot(x, z)) return true; for (let a = 0; a < 8; a++) if (N.inLot(x + Math.cos(a * PI / 4) * pad, z + Math.sin(a * PI / 4) * pad)) return true; return false; };
+  /* `wide` is how far the crown must stay from the tarmac, the garden and the water */ const clear = (x, z, wide) => !(wide >= 5 && Math.hypot(x - 130.2, z - 308.5) < 11 + wide /* no great oak over the turning place at the end of the street */) && SSM.roadDist(x, z, false) > wide && offPath(x, z) > 1.2 + wide * 0.4 && !onLot(x, z, wide * 0.8) && L.baseY(x, z) > -0.12 && !(Math.abs(x - 160) < 5.5 + wide && z < 300);
+  const WIDE = { pine: 2.8, oak: 8, woodoak: 5, thicket: 2.2, sabal: 2.8, royal: 3, palmetto: 1.8, hibiscus: 1.4, croton: 1, muhly: 0.9, grass: 0.15 };
+  for (let i = 0, n = items.length; i < n; i++) { const it = items[i]; if (!it.on) continue; const { x, z } = it, w = WIDE[it.K.name] || 2; if (x > 219 && x < 284 && z > 276 && z < 290 && offPath(x, z) < 1 + w * 0.3) { it.on = false; if (it.solid) it.solid.on = false; continue; } const y = N.height(x, z); if (y == null && !(z > 246 && Math.abs(x - 160) < 7)) continue;
+    if (clear(x, z, w) && !SSM.isWater(x, z) && Math.abs(y - it.y) < 0.01) continue; it.on = false; if (it.solid) it.solid.on = false; if (!clear(x, z, w)) continue; const k = items.length; plant(it.K.name, x, z, { s: it.s }); pool.copyWithin(k * 16, i * 16, i * 16 + 16); pool[k * 16 + 13] = y; }
+  const trees = items.filter(i => i.on && i.K.solid && i.x > 90 && i.x < 230 && i.z > 255 && i.z < 465).map(i => [i.x, i.z]);
+  const sow = (name, n, x0, x1, z0, z1, gap, o = () => ({})) => { for (let t = 0; t < n * 14 && n > 0; t++) { const x = R.range(x0, x1), z = R.range(z0, z1); if (!clear(x, z, WIDE[name] || 2) || inLot(x, z, 3) || paved(x, z) || SSM.inSite(x, z, 3, ['garden']) || gap && (near(trees, x, z, gap) || z > 362 && z < 434 && x > 128 && x < 184 /* the garden keeps its view of the water */)) continue; if (gap) trees.push([x, z]); say(name, x, z, o()); n--; } };
+  const pine = () => ({ s: 0.62 + R() * 0.5, sy: 0.92 + R() * 0.3 }), low = () => ({ s: 0.8 + R() * 0.7 });
+  /* the west side, toward the landfill, and the east side, toward the convention center: loose enough to see both between the trunks */
+  for (const x of [118, 190]) sow('oak', 1, x - 9, x + 9, 443, 453, 3.4, () => ({ s: 0.6 + R() * 0.22 }));
+  const old = () => ({ s: 0.82 + R() * 0.34, sy: 0.9 + R() * 0.24 }); sow('woodoak', 5, 121, 137, 322, 364, 7, old); sow('woodoak', 5, 98, 122, 300, 366, 8, old); sow('woodoak', 5, 183, 198, 306, 366, 7, old); sow('woodoak', 4, 198, 220, 300, 366, 8, old);
+  /* two or three on the near side of the street, off to either hand, so that you arrive between them */ sow('woodoak', 2, 128, 143, 288, 304, 9, old); sow('woodoak', 2, 179, 190, 276, 288, 9, old);
+  sow('pine', 17, 97, 134, 290, 374, 5.2, pine); sow('pine', 14, 185, 224, 296, 374, 5.6, pine); sow('sabal', 4, 98, 134, 286, 372, 6, () => ({ s: 0.6 + R() * 0.35 })); sow('sabal', 4, 184, 222, 292, 372, 6, () => ({ s: 0.6 + R() * 0.35 }));
+  sow('palmetto', Math.round(34 * K), 97, 135, 284, 376, 0, low); sow('palmetto', Math.round(30 * K), 184, 224, 292, 376, 0, low);
+  /* thickets under the trees, in drifts with gaps between them: a wood you can look through and walk through, not a hedge */
+  const drift = (n, x0, x1, z0, z1) => { for (let t = 0; t < n * 30 && n > 0; t++) { const x = R.range(x0, x1), z = R.range(z0, z1); if (SSM.noise2(x * 0.09 + 3, z * 0.09 + 8) < 0.5 || !clear(x, z, 2.2) || inLot(x, z, 3) || paved(x, z) || SSM.inSite(x, z, 3, ['garden']) || near(shrubs, x, z, 2.1)) continue; shrubs.push([x, z]); say('thicket', x, z, { s: 0.75 + R() * 0.6, sy: 0.85 + R() * 0.4 }); n--; } }, shrubs = [];
+  drift(Math.round(34 * K), 118, 138, 322, 368); drift(Math.round(20 * K), 98, 120, 296, 366); drift(Math.round(34 * K), 182, 201, 304, 368); drift(Math.round(16 * K), 200, 222, 298, 366);
+  /* round the ends of the lake, and thick along the far bank */
+  sow('pine', 7, 96, 107, 376, 432, 5, pine); sow('pine', 7, 213, 224, 376, 432, 5, pine); sow('pine', 30, 98, 222, 436, 454, 3.6, () => ({ s: 0.74 + R() * 0.5, sy: 0.9 + R() * 0.3 })); sow('sabal', 6, 100, 220, 436, 452, 5, () => ({ s: 0.55 + R() * 0.35 })); sow('palmetto', Math.round(60 * K), 98, 222, 435, 453, 0, () => ({ s: 1 + R() * 0.7 }));
+  /* the edge of the water: reeds in clumps, long grass between them, none in front of the garden's own dock */
+  const W = N.lake, at = (i) => W[(i + W.length) % W.length]; for (let i = 0; i < W.length; i++) { const [x, z] = at(i), a = at(i - 2), b = at(i + 2), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, out = L.baseY(x + nx * 2, z + nz * 2) > L.baseY(x - nx * 2, z - nz * 2) ? 1 : -1, thick = SSM.noise2(x * 0.11 + 5, z * 0.13 + 2), own = x > 140 && x < 184 && z < 385;
+    if (own && (x > 141 && x < 160 || thick < 0.55)) continue; const go = (d, name, o) => { const px = x + nx * out * d, pz = z + nz * out * d; if (SSM.g && offPath(px, pz) > 2) say(name, px, pz, o); };
+    if (thick > 0.44) for (let k = 0; k < (own ? 1 : 2); k++) if (R() < 0.42 * Math.max(K, 0.6)) go(-0.15 - R() * 1.1, 'cattail', { s: 0.62 + R() * 0.4 }); if (!own && R() < 0.42 * K) go(0.7 + R() * 1.4, 'muhly', { s: 0.6 + R() * 0.4 }); if (!own && thick < 0.4 && R() < 0.2 * K) go(1.8 + R() * 2, 'palmetto', { s: 0.7 + R() * 0.4 }); for (let k = 0; k < 2; k++) if (R() < K) go(0.15 + R() * 1.6, 'grass', { s: 0.8 + R() * 0.9 }); }
+  /* tufts along the lane, where nobody mows */
+  for (const r of L.lanes) for (let i = 1; i < r.pts.length; i++) { const [a, b] = r.pts[i - 1], [c, d] = r.pts[i], l = Math.hypot(c - a, d - b); for (let q = R() * 0.6; q < l; q += 0.9 / K) for (const sd of [-1, 1]) { const o = r.w / 2 + 0.25 + Math.pow(R(), 1.6) * 3.4, x = a + (c - a) * q / l - (d - b) / l * sd * o, z = b + (d - b) * q / l + (c - a) / l * sd * o; if (z > 252 && clear(x, z, 0.15) && !paved(x, z)) say('grass', x, z, { s: 0.55 + R() * 0.8 }); } }
+};
 /* Metres from the kerb to a street palm, and to the first tuft of grass. */
 const KERB = 3.5, VERGE = 3.1;
 
@@ -534,7 +591,7 @@ const buildAnimals = () => {
   L.butterflies.forEach((p, i) => { const b = F.butterflies[i]; b.cA = new T.Color(wings[i][0]); b.cB = new T.Color(wings[i][1]); b.y0 = Math.max(SSM.groundY(p.x, p.z, 99), L.waterY); b.y = b.y0 + 1.9; });
 };
 /* Positions exist before anything is built, so other files can point at them. */
-L.butterflies.forEach((p, i) => F.butterflies.push({ x: p.x, y: 1.9, z: p.z, i, taken: false, ry: 0 }));
+L.butterflies.forEach((p, i) => F.butterflies.push({ x: p.x, y: 1.9, z: p.z, i, ry: 0 }));
 
 /* ---------- animal behaviour ---------- */
 const legIbis = new T.Color('#ffa184'), legGrey = new T.Color('#ffffff'), chickC = new T.Color('#e0a874'), whiteC = new T.Color('#ffffff');
@@ -567,7 +624,7 @@ const gatorThink = (g, dt, t, fx, fz) => {
 };
 const drawGator = (g, t) => { const moving = g.k > 0 && g.k < 1, wag = moving ? Math.sin(t * 9) * 0.32 : Math.sin(t * 0.8 + g.i) * 0.09; _m.compose(_v.set(g.x, g.y, g.z), _q.setFromEuler(_e.set(g.pitch, g.ry + (moving ? Math.sin(t * 9 + 1) * 0.08 : 0), 0, 'YXZ')), _s.set(g.s, g.s, g.s)); put(P.gator, _m); joint(M[1], _m, 0, 0.20, 0.98, -g.jaw * 0.35, g.yaw, 0); joint(M[2], M[1], 0, 0.03, 0, -g.jaw * 0.55, 0, 0); put(P.gatorHead, M[2]); joint(M[3], M[1], 0, 0.02, 0.02, g.jaw * 0.35, 0, 0); put(P.gatorJaw, M[3]);
   let p = joint(M[4], _m, 0, 0.24, -0.66, 0.05, wag, 0), w = 0.255; for (let i = 0; i < 5; i++) { M[6].copy(p).scale(_s.set(w * 0.92, w * 0.86, 0.46)); put(P.gatorTail, M[6]); w *= 0.72; const q = M[i % 2 ? 4 : 5]; joint(q, p, 0, 0, -0.44, i < 2 ? 0.10 : -0.02, wag * 1.25, 0); p = q; } };
-const drawButterflies = (dt, t) => { F.butterflies.forEach((b, i) => { const p = L.butterflies[i], a = t * 0.55 + i * 2.1; const nx = p.x + Math.sin(a) * 1.5 + Math.sin(a * 2.3) * 0.5, nz = p.z + Math.sin(a * 2 + i) * 1.0; if (dt > 0) b.ry = SSM.dampAngle(b.ry, Math.atan2(nx - b.x, nz - b.z), 3, dt); b.x = nx; b.z = nz; b.y = (b.y0 || 0) + 1.85 + Math.sin(t * 1.3 + i) * 0.28 + Math.sin(t * 7.5 + i) * 0.05; if (b.taken || SSM.mode === 'auto') return; /* they are for finding, not for flying into the talk */ const fdx = b.x - SSM.camera.position.x, fdz = b.z - SSM.camera.position.z; if (fdx * fdx + fdz * fdz > 240 * 240) return;
+const drawButterflies = (dt, t) => { F.butterflies.forEach((b, i) => { const p = L.butterflies[i], a = t * 0.55 + i * 2.1; const nx = p.x + Math.sin(a) * 1.5 + Math.sin(a * 2.3) * 0.5, nz = p.z + Math.sin(a * 2 + i) * 1.0; if (dt > 0) b.ry = SSM.dampAngle(b.ry, Math.atan2(nx - b.x, nz - b.z), 3, dt); b.x = nx; b.z = nz; b.y = (b.y0 || 0) + 1.85 + Math.sin(t * 1.3 + i) * 0.28 + Math.sin(t * 7.5 + i) * 0.05; if (SSM.mode === 'auto') return; /* scenery for walking past, not for flying into the talk */ const fdx = b.x - SSM.camera.position.x, fdz = b.z - SSM.camera.position.z; if (fdx * fdx + fdz * fdz > 240 * 240) return;
     const beat = Math.sin(t * 8.5 + i * 1.3), flap = 0.35 + 0.85 * beat * (0.6 + 0.4 * Math.sin(t * 0.9 + i)), s = [1.5, 1.35, 1.6, 1.4, 1.55, 1.45, 1.35, 1.6][i], asp = [1, 1.2, 0.9, 1.12, 1.0, 1.25, 0.85, 1.05][i]; _m.compose(_v.set(b.x, b.y, b.z), _q.setFromEuler(_e.set(-0.5, b.ry, Math.sin(t * 1.1 + i) * 0.2, 'YXZ')), _s.set(s, s, s)); put(P.bug, _m); joint(M[1], _m, 0.012, 0, 0, 0, 0, flap); M[1].scale(_s.set(1, 1, asp)); put(P.wingA, M[1], b.cB); put(P.wingB, M[1], b.cA); joint(M[2], _m, -0.012, 0, 0, 0, 0, -flap); M[2].scale(_s.set(-1, 1, asp)); put(P.wingA, M[2], b.cB); put(P.wingB, M[2], b.cA); }); };
 /* Lovebugs hang in drifts beside I-4, going nowhere, together. */
 const drawLove = (t) => { const c = SSM.camera.position, near = clamp(1 - Math.abs(c.z - 120) / 70); if (near <= 0 || SSM.u.uWind.value > 1.3) return; const n = Math.round(230 * near * Q.foliage), box = 34; for (let i = 0; i < n; i++) { const h = (k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }; const wx = h(1) * box + t * (0.35 + h(4) * 0.4) + Math.sin(t * 1.3 + i) * 0.5, wz = h(2) * box + Math.sin(t * 0.9 + i * 2) * 0.6; const x = c.x + ((wx - c.x) % box + box) % box - box / 2, z = c.z + ((wz - c.z) % box + box) % box - box / 2; if (z < 78 || z > 162) continue; const gy = SSM.groundY(x, z, c.y); _m.compose(_v.set(x, gy + 0.5 + h(3) * 3.4 + Math.sin(t * 2.2 + i * 1.7) * 0.22, z), _q.setFromEuler(_e.set(0.4, t * 0.5 + i, Math.sin(t * 9 + i) * 0.3)), _s.set(1.5, 1.5, 1.5)); put(P.love, _m); } };
@@ -578,7 +635,7 @@ SSM.module({ name: 'flora', order: 20, label: 'planting palms',
   build() {
     leafArt.uSprig.value = picture(1024, 2048, paintSprigs, false); leafArt.uCarpet.value = picture(512, 512, paintCarpet, true); leafArt.uBark.value = picture(512, 512, paintBark, true); for (const k in leafArt) SSM.sent(leafArt[k].value);
     for (const n in kinds) { const K = kinds[n]; K.geo = [K.make(2), K.make(1), K.dist[1] === 0 ? null : K.make(0)]; K.mesh = [null, null, null]; K.tris = K.geo.map(g => g ? g.index.count / 3 : 0); }
-    planting(); buildAnimals();
+    L.garden.hide(() => { planting(); buildAnimals(); }); aroundGarden();
     /* Choose the models at the last moment before each picture, so a cut to a new camera never shows bare ground. */
     const was = SSM.scene.onBeforeRender; SSM.scene.onBeforeRender = function (r, s, cam, t) { if (was) was.call(this, r, s, cam, t); if (cam === SSM.camera) { hooked = 3; cull(cam); } };
   },

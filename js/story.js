@@ -6,7 +6,9 @@
      say   the words. EVERY SPOKEN LINE IS A DRAFT for the presenters to rewrite.
      pad   extra seconds after the words, for action or for reading a card
      card  something to put in front of the room (quotations carry their source)
-     note  for the presenters only
+     note  for the presenters only: what to do or say in that moment comes first. The presenters' window shows about 380 letters
+     open  what is still to be settled before the talk, in one line. The printed script lists these on its first page.
+           Take the line away once it is settled.
    Change the words freely. The director measures them and stretches or squeezes
    the whole script to exactly ten minutes, then warns if the talking gets too fast.
 
@@ -15,7 +17,16 @@
 (() => {
 const S = 'salter', M = 'murray', V = 'victorianist', K = 'senior';
 
-/* Quotations, word for word, each with its source. Used by the script and by the playable world. */
+/* THE SHRUB IN THE GARDEN. Its notes do not name it, and the room votes on its label in beat d7. If you find out what it
+   is, write its name here and the talk will say so in beat d9. Write it the way you would say it after "It is": 'a firebush'.
+   Leave it empty and the talk says that somebody has to go outside and look. */
+SSM.SHRUB = '';
+/* Where the 3D model of the garden comes from. Shown in small print; nothing here needs a network. Leave it empty and neither
+   the card in beat d5 nor the credits show an address; the quotations still name their documents. */
+SSM.GARDEN_REPO = 'github.com/AMSUCF/middlegrounds';
+
+/* Quotations, word for word, each with its source. Used by the script and by the playable world.
+   The ones about the garden are in garden-words.js, with its photographs. */
 const Q = SSM.QUOTES = {
   cone: { text: 'The cone contains the probable path of the storm center but does not show the size of the storm. Hazardous conditions can occur outside of the cone.', cite: 'National Hurricane Center, note printed on its forecast cone graphic' },
   fan: { text: 'Can I code this? Do I have the skills to code this? Who do I have to hire to code this?', cite: 'Lai-Tze Fan, \u201cDistant Coding for the Digital Humanities,\u201d MLA 2026' },
@@ -32,8 +43,6 @@ const Q = SSM.QUOTES = {
   risk: { text: 'If an agent can write the code, what is left for us to learn, and what do we risk losing if we stop learning it?', cite: 'Salter, Critical Making course, Spring 2027' },
   weird: { text: 'AI literacy without computational literacy is weird.', cite: 'Murray, DHSI 2026, as recorded in the course recap' },
   line: { text: 'we need a command line for the humanities', cite: 'Meredith Martin, \u201cCommand Lines for the Humanities,\u201d PMLA 139.3 (2024)' },
-  tips: { text: 'Both sexes share the species\u2019 signature turquoise antennal clubs.', cite: 'Elora Pfriender, \u201cGreat southern white,\u201d Know Your Native Pollinators, Florida Wildflower Foundation' },
-  label: { text: 'the dark compound eyes and slender antennae with clubbed tips are clearly visible', cite: 'Alt text an agent wrote for this photograph, from the demo run that said Great Southern White' },
   parnas: { text: 'automatic programming always has been a euphemism for programming with a higher-level language than was then available to the programmer.', cite: 'David Lorge Parnas, \u201cSoftware Aspects of Strategic Defense Systems,\u201d Communications of the ACM 28.12 (1985)' },
   lovelace: { text: 'The Analytical Engine has no pretensions whatever to originate anything.', cite: 'Ada Lovelace, Note G to her translation of Menabrea, \u201cSketch of the Analytical Engine,\u201d Scientific Memoirs 3 (1843)' }
 };
@@ -71,30 +80,30 @@ SSM.SCENES = [
 SSM.SCRIPT = [
   /* ---------- THE FORECAST ---------- */
   { id: 'o1', sc: 'open', who: '', say: '', pad: 5.5 },
-  { id: 'o2', sc: 'open', who: S, say: 'Welcome to Central Florida. We have exaggerated it, though less than you would think.', pad: 0.6 },
+  { id: 'o2', sc: 'open', who: S, say: 'Welcome to Central Florida. We have exaggerated it less than you would think.', pad: 0.6 },
   { id: 'o3', sc: 'open', who: M, say: 'Our talk starts in ten minutes, across town. In the way is a hurricane named ELIZA, after a chatbot from 1966.', pad: 0.4 },
   { id: 'o4', sc: 'open', who: S, say: 'This game plays itself. That is our subject. It will ask you three questions. You may refuse all three.', pad: 0.6,
-    card: { k: 'note', title: 'AUTOPILOT', body: 'A fixed script. An AI agent wrote it, on our instructions. Nothing on this screen is deciding anything.', foot: 'Everyone but the two of us is invented. The quotations are real.' } },
+    card: { k: 'note', title: 'AUTOPILOT', body: 'A fixed script. An AI agent wrote it, on our instructions. Nothing on this screen is deciding anything.', foot: 'Everyone but the two of us and the dog is invented. The quotations are real, and so is the garden.' } },
   { id: 'o5', sc: 'open', who: M, say: 'This is the forecast for the future of programming.', pad: 4.6, card: Q.cone, note: 'The cone and the storm are invented. The sentence on the card is the real note printed on real cone graphics.' },
   { id: 'o6', sc: 'open', who: S, say: 'Remember that second sentence.', pad: 1.2, card: Q.cone },
   /* ---------- TYPE ---------- */
   { id: 't1', sc: 'type', who: '', say: '', pad: 5, note: 'Character cards for the two of you. No words: let the room laugh.' },
   { id: 't3', sc: 'type', who: M, say: 'Our car has seven states, all of them Florida. The roof was in last year\u2019s budget.', pad: 0.6 },
-  { id: 't4', sc: 'type', who: S, say: 'For a long stretch of digital humanities, the way in was a blinking cursor.', pad: 2.2, note: 'The car\u2019s bonnet answers OPEN THE DOOR with I DON\u2019T KNOW THE WORD OPEN.' },
+  { id: 't4', sc: 'type', who: S, say: 'The way into digital humanities was once a blinking cursor.', pad: 2.2, note: 'The car\u2019s bonnet answers OPEN THE DOOR with I DON\u2019T KNOW THE WORD OPEN.' },
   { id: 't5', sc: 'type', who: M, say: 'You learned its language, or you walked. I was graded on Java written in longhand, on paper.', pad: 0.4, note: 'From the DHSI Day 4 recap.' },
   { id: 't6', sc: 'type', who: V, say: 'For years you people told me to learn to code. I waited it out. Please note that in the log.', pad: 1.4 },
   { id: 't7', sc: 'type', who: K, say: 'I learned to code. I\u2019d like to speak to whoever told me to.', pad: 1.4 },
-  { id: 't8', sc: 'type', who: S, say: 'Lai-Tze Fan named the questions that cursor made us ask. None of them is about the project.', pad: 1.2, card: Q.fan },
+  { id: 't8', sc: 'type', who: S, say: 'Lai-Tze Fan named the questions that cursor made us ask.', pad: 1.2, card: Q.fan },
   { id: 't9', sc: 'type', who: K, say: 'It wants a semicolon.', pad: 2.4 },
   { id: 't10', sc: 'type', who: K, say: 'We call that sculpture The Job Market. Somebody took the bottom rungs.', pad: 1.2 },
   { id: 't11', sc: 'type', who: 'hustler', say: 'Where is the expertise hiding now? Round one. The house says: syntax!', pad: 0.6, cone: ['SYNTAX', 'SAYS THE HOUSE'] },
   { id: 't12', sc: 'type', who: S, say: 'Syntax was the toll. The work was deciding what to count.', pad: 1.4 },
   /* ---------- CLICK ---------- */
   { id: 'c1', sc: 'click', who: M, say: 'Then colleagues built us kinder software, with menus.', pad: 0.8 },
-  { id: 'c2', sc: 'click', who: S, say: 'You point at the menu and it comes. I still teach these. Anything works, if somebody thought to put it on the menu.', pad: 0.4 },
+  { id: 'c2', sc: 'click', who: S, say: 'You point at the menu and it comes. Anything works, if somebody thought to put it on the menu.', pad: 0.4 },
   { id: 'c3', sc: 'click', who: M, say: 'So you ask for the thing you came for.', pad: 2.6 },
   { id: 'c4', sc: 'click', who: 'toolmaker', say: 'It took me four years. An agent rebuilt it in one afternoon. I\u2019d like somebody to explain the four years.', pad: 1.4 },
-  { id: 'c5', sc: 'click', who: M, say: 'In June, in front of a class, I said it out loud: what did I do with my life all those years?', pad: 1, note: 'JOHN: this is your own line as the DHSI Day 4 recap records it, \u201cwhat did I do with my life all those years?\u201d Confirm it, or change it. It is the hinge of the first half.' },
+  { id: 'c5', sc: 'click', who: M, say: 'In June, in front of a class, I said it out loud: what did I do with my life all those years?', pad: 1, note: 'JOHN: this is your own line as the DHSI Day 4 recap records it, \u201cwhat did I do with my life all those years?\u201d Confirm it, or change it. It is the hinge of the first half.', open: 'JOHN: are these your own words, \u201cwhat did I do with my life all those years?\u201d Confirm the line, or change it.' },
   { id: 'c6', sc: 'click', who: S, say: 'I think those years are how you knew what it was for. I can\u2019t prove that to a grant panel.', pad: 0.6 },
   { id: 'c7', sc: 'click', who: 'hustler', say: 'Round two! The house says: the toolmaker.', pad: 1.6, cone: ['THE TOOLMAKER', 'SAYS THE HOUSE'] },
   /* ---------- PASTE ---------- */
@@ -110,67 +119,79 @@ SSM.SCRIPT = [
   { id: 'p8', sc: 'paste', who: 'quiet', say: 'Is your mic off? Okay. I use it for everything. If I stopped today, how would I find out what I actually know?', pad: 1.6, note: 'Slow down here. The music drops out.' },
   { id: 'p9', sc: 'paste', who: S, say: 'I don\u2019t know. We could open an empty file together. It would be bad for a while.', pad: 1.4 },
   /* ---------- A NEW MODEL ---------- */
-  { id: 'l1', sc: 'launch', who: M, say: 'June ninth, Montr\u00e9al, day two of our course. A new model launched over lunch.', pad: 3.2, note: 'VERIFY the date against the DHSI course index.' },
+  { id: 'l1', sc: 'launch', who: M, say: 'June ninth, Montr\u00e9al, day two of our course. A new model launched over lunch.', pad: 3.2, note: 'VERIFY the date against the DHSI course index.', open: 'The date of the launch, June ninth: check it against the DHSI course index.' },
   { id: 'l2', sc: 'launch', who: 'firstyear', say: 'Is that the future?', pad: 0.5 },
   { id: 'l3', sc: 'launch', who: 'driver', say: 'That\u2019s Tuesday.', pad: 1 },
-  { id: 'l4', sc: 'launch', who: S, say: 'Every time that happens, I rewrite half a syllabus.', pad: 0.4 },
+  { id: 'l4', sc: 'launch', who: S, say: 'Every time, I rewrite half a syllabus.', pad: 0.4 },
   { id: 'l5', sc: 'launch', who: 'adjunct', say: 'I rewrite three. August is a hobby.', pad: 1.4 },
   /* ---------- APPROVE ---------- */
   { id: 'a1', sc: 'approve', who: M, say: 'Agentic means the car takes the wheel. It looks, does something, and looks again, without us.', pad: 1.6, card: Q.loop, note: 'Lai-Tze Fan gave this room a version of this definition at MLA 2026. The card has Willison\u2019s published wording.' },
-  { id: 'a2', sc: 'approve', who: S, say: 'It asks first. Shout a number. One, approve. Two, read it. Three, refuse.', pad: 9, vote: 'upload',
-    card: { k: 'vote', title: 'IDENTIFY THE BUTTERFLY ON THE DASHBOARD?', sub: 'This sends your photographs to somebody else\u2019s computer.', options: ['APPROVE', 'READ FIRST', 'REFUSE'] }, note: 'Press 1, 2 or 3 for the room, or tap the answer. If nobody does, the default runs, and the game says so.' },
-  { id: 'a3', sc: 'approve', who: M, say: () => ['Nobody answered, so the default ran, and the default is yes.', 'Approved. They are on a server you will never see.', 'You read it. Who can see them? See terms of service. Kept how long? See terms of service.', 'Refused. The photographs stay in the car, and the question waits for somebody who knows butterflies.'][vote('upload')], words: 15, pad: 0.8 },
+  { id: 'a2', sc: 'approve', who: S, say: 'It asks first. Shout a number. One, approve. Two, read it. Three, refuse.', pad: 8.2, vote: 'upload',
+    card: { k: 'vote', title: 'SEND THE FILM OF THE GARDEN?', sub: 'Two walks round a real home. It goes to somebody else\u2019s computer.', options: ['APPROVE', 'READ FIRST', 'REFUSE'] },
+    note: 'Press 1, 2 or 3 for the room, or tap the answer. If nobody answers, the default runs, and the game says so. ANASTASIA: this is a decision you really made. In December you let the agent that built the 3D garden use film and photographs of it. The garden\u2019s README says: \u201cThe original camera files stay local.\u201d Have an answer ready about what was shared and what was not.', open: 'ANASTASIA: an answer about what was shared with the agent that built the 3D garden, and what was not. The garden\u2019s README says \u201cThe original camera files stay local.\u201d' },
+  { id: 'a3', sc: 'approve', who: M, say: () => ['Nobody answered, so the default ran, and the default is yes.', 'You approved. So did Anastasia, in December. It goes to a server you will never see.', 'You read it. Who can watch? See terms of service. Kept how long? See terms of service.', 'Refused. The film stays in the car. Remember that when we get to the garden.'][vote('upload')], words: 15, pad: 0.8, note: 'If the room approves: this happened, and it was Anastasia\u2019s decision, so say it lightly and leave it there. The terms of service are invented. If the room refuses, the second line in the garden changes to match, and Anastasia says it instead of you.' },
   { id: 'a4', sc: 'approve', who: 'driver', say: 'I used to write code. Now I approve it. I\u2019m a very well-paid Yes button.', pad: 0.8 },
   { id: 'a5', sc: 'approve', who: M, say: 'It asks again. And again. And you get good at yes.', pad: 2.6 },
-  { id: 'a6', sc: 'approve', who: '', say: '', pad: 5.4, vote: 'route', card: { k: 'vote', title: 'TAKE THE FASTEST ROUTE?', sub: 'via I-4 (EVENTUALLY)', options: ['APPROVE', 'READ FIRST', 'REFUSE'] }, note: 'The room votes again. The small print matters.' },
+  { id: 'a6', sc: 'approve', who: '', say: '', pad: 9, vote: 'route', card: { k: 'vote', title: 'TAKE THE FASTEST ROUTE?', sub: 'via I-4 (EVENTUALLY)', options: ['APPROVE', 'READ FIRST', 'REFUSE'] }, note: 'The room votes again. The small print matters.' },
   { id: 'a7', sc: 'approve', who: K, say: () => ['Did anybody read that one?', 'Did anybody read that one?', 'It says the bridge is \u201cpending.\u201d Pending what?', 'Good. Watch that empty one take it instead.'][vote('route')], words: 7, pad: 2.4, note: 'If the room refused, the professors stop at the barricade and a driverless cart makes the jump. The timing is the same either way.' },
   { id: 'a8', sc: 'approve', who: K, say: 'There was an assembly in eighth grade. There were stickers.', pad: 4.4, note: 'Slow motion over the sinkhole while the CODE BOOTCAMP goes under. Nobody is inside.' },
-  { id: 'a9', sc: 'approve', who: M, say: 'Stop. Rewind. Every save point is a commit. Git is a time machine.', pad: 1.4 },
+  { id: 'a9', sc: 'approve', who: M, say: 'Stop. Rewind. Git is a time machine.', pad: 1.4 },
   { id: 'a10', sc: 'approve', who: S, say: () => vote('route') === 3 ? 'You refused, and it cost you a shortcut. The empty one never knew there was a question.' : vote('route') === 2 ? 'You read it, and we went anyway, because we were late. That happens too.' : 'The undo is real. It puts your files back, but not anything you sent.', words: 15, pad: 0.6 },
   { id: 'a11', sc: 'approve', who: V, say: 'Refuse. There. That took one second.', pad: 6, card: Q.refuse, note: 'Let the laugh land, then let the room read the card. It is their profession\u2019s own resolution.' },
   { id: 'a12', sc: 'approve', who: 'hustler', say: 'Round four! The house says: the plan. Did anybody have one?', pad: 1.4, cone: ['THE PLAN', 'SAYS THE HOUSE'] },
   /* ---------- ORCHESTRATE ---------- */
   { id: 'r1', sc: 'orchestrate', who: M, say: 'Next, distant coding. You send out twelve cars and watch from the castle.', pad: 3.5, card: Q.distant, note: 'The card is your own published sentence, from the UMKC workshop page.' },
-  { id: 'r2', sc: 'orchestrate', who: S, say: 'You hand them a job description, in prose. Read our first rule. Judge it as writing.', pad: 1.6, card: () => ({ k: 'file', name: 'CLAUDE.md', lines: RULES, foot: 'The real file, from the repository this game lives in. It was written for the fifteen-minute version.' }) },
+  { id: 'r2', sc: 'orchestrate', who: S, say: 'You hand them a job description, in prose. Judge ours as writing.', pad: 1.6, card: () => ({ k: 'file', name: 'CLAUDE.md', lines: RULES, foot: 'The real file, from the repository this game lives in. It was written for the fifteen-minute version.' }) },
   { id: 'r3', sc: 'orchestrate', who: 'labor', say: 'Your agent has a written job description. My graduate assistants had to strike for one.', pad: 1.6 },
-  { id: 'r5', sc: 'orchestrate', who: S, say: 'In June a room of humanists built these in five days. We have not checked them all. Please do.', pad: 1.4, card: { k: 'list', title: 'DHSI 2026 DEMO DAY', items: SSM.DEMO_DAY, foot: 'Built in one week, by humanists. All public. Not audited by us.' }, note: 'ASK the participants before their project titles go on an MLA screen. If asked how many could already program: the recap records \u201cabout eight hands\u201d and gives no total.' },
+  { id: 'r5', sc: 'orchestrate', who: S, say: 'In June a room of humanists built these in five days. We have not checked them all. Please do.', pad: 1.4, card: { k: 'list', title: 'DHSI 2026 DEMO DAY', items: SSM.DEMO_DAY, foot: 'Built in one week, by humanists. All public. Not audited by us.' }, note: 'ASK the participants before their project titles go on an MLA screen. If asked how many could already program: the recap records \u201cabout eight hands\u201d and gives no total.', open: 'Ask the participants before their project titles go on an MLA screen.' },
   { id: 'r6', sc: 'orchestrate', who: 'evangelist', say: 'I taught sixth grade for nine years without an aide. You want my students to wait while you check?', pad: 0.8 },
   { id: 'r7', sc: 'orchestrate', who: M, say: 'That one is hard to answer.', pad: 0.8 },
   { id: 'r8', sc: 'orchestrate', who: 'hustler', say: 'Round five! The house says: context.', pad: 1.4, cone: ['CONTEXT', 'SAYS THE HOUSE'] },
   /* ---------- SEVENTY YEARS OF FORECASTS ---------- */
-  { id: 'f1', sc: 'forecast', who: 'labor', say: 'This forecast has been running since 1954.', pad: 1, card: { k: 'forecast', title: 'THE END OF PROGRAMMING, SO FAR', rows: SSM.FORECASTS, foot: 'Each of these is a real document.' }, note: 'The company behind the 2025 line makes the tool that wrote this game: the card says so, and you should too if asked. The next sentence of that speech was: \u201cBut the programmer still needs to specify.\u201d In June 2026 the same company said its model wrote more than 80 percent of the code it merged in May. That is its own count, about one company. Recheck the week of the talk. VERIFY the 1982 wording against a library copy: two printed transcriptions differ, so the card uses only the words they share.' },
-  { id: 'f2', sc: 'forecast', who: M, say: 'A compiler was supposed to eliminate coding. Programmers were headed for extinction. In 1981 a program was named The Last One.', pad: 2.6, card: { k: 'forecast', big: true, title: 'THE END OF PROGRAMMING, SO FAR', rows: SSM.FORECASTS, foot: 'Each of these is a real document.' } },
-  { id: 'f3', sc: 'forecast', who: S, say: 'That used to comfort me. The newest numbers show nothing overall, and a gap for the young.', pad: 5.5, card: { k: 'pair', a: Q.young, b: Q.yale }, note: 'Two real studies from 2026. They agree that no economy-wide job loss is visible. Stanford also finds a gap for workers aged 22 to 25. Neither settles it. The Yale page is revised often: recheck it the week of the talk.' },
+  { id: 'f1', sc: 'forecast', who: 'labor', say: 'This forecast has been running since 1954.', pad: 1, card: { k: 'forecast', title: 'THE END OF PROGRAMMING, SO FAR', rows: SSM.FORECASTS, foot: 'Each of these is a real document.' }, note: 'The company behind the 2025 line makes the tool that wrote this game. The card says so, and so should you if asked. That speech went on: \u201cBut the programmer still needs to specify.\u201d In June 2026 the company said its model wrote over 80 percent of the code it merged in May: its own count. VERIFY the 1982 wording: two transcriptions differ, so the card has only the words they share.', open: 'The 1982 wording (James Martin): check it against a library copy. The 2025 line: look for anything newer in the week of the talk.' },
+  { id: 'f2', sc: 'forecast', who: M, say: 'A compiler was supposed to eliminate coding. In 1981 a program was named The Last One.', pad: 2.6, card: { k: 'forecast', big: true, title: 'THE END OF PROGRAMMING, SO FAR', rows: SSM.FORECASTS, foot: 'Each of these is a real document.' } },
+  { id: 'f3', sc: 'forecast', who: S, say: 'That used to comfort me. The newest numbers show nothing overall, and a gap for the young.', pad: 5.5, card: { k: 'pair', a: Q.young, b: Q.yale }, note: 'Two real studies from 2026. They agree that no economy-wide job loss is visible. Stanford also finds a gap for workers aged 22 to 25. Neither settles it. The Yale page is revised often: recheck it the week of the talk.', open: 'The Yale page is revised often: read it again in the week of the talk.' },
   { id: 'f4', sc: 'forecast', who: 'chair', say: 'What do I put in the job ad? It closes Friday.', pad: 1.2 },
   { id: 'f5', sc: 'forecast', who: M, say: 'That is what a cone looks like from underneath.', pad: 1.4 },
   /* ---------- JUDGE ---------- */
   { id: 'j1', sc: 'judge', who: 'r2', say: 'MAJOR REVISIONS!', pad: 8, note: 'The storm. No talking over this part.' },
   { id: 'j2', sc: 'judge', who: '', say: '', pad: 4, note: 'The power goes. Let it be quiet.' },
-  { id: 'j3', sc: 'judge', who: S, say: 'This is the eye. It is quiet, so here is what you could not see from the castle.', pad: 0.6, card: { k: 'unseen', n: 0 } },
+  { id: 'j3', sc: 'judge', who: S, say: 'This is the eye. Here is what you could not see from the castle.', pad: 0.6, card: { k: 'unseen', n: 0 } },
   { id: 'j4', sc: 'judge', who: S, say: 'The code. Each step it took. Whose writing trained it. Some of it may be yours, and nobody asked.', pad: 0.8, card: { k: 'unseen', n: 3 } },
   { id: 'j5', sc: 'judge', who: S, say: 'The labor. The power and the water. The bill. And who answers for it.', pad: 1, card: { k: 'unseen', n: 7 } },
-  { id: 'j6', sc: 'judge', who: M, say: 'There is an old rule for that last one.', pad: 5, card: Q.accountable, note: 'The chain you have is Willison, via Fan. Often traced to a 1979 IBM training slide: VERIFY before naming an origin.' },
+  { id: 'j6', sc: 'judge', who: M, say: 'There is an old rule for that last one.', pad: 5, card: Q.accountable, note: 'The chain you have is Willison, via Fan. Often traced to a 1979 IBM training slide: VERIFY before naming an origin.', open: 'Where the rule comes from. A 1979 IBM training slide is often named. Check that before you name it.' },
   { id: 'j7', sc: 'judge', who: 'firstyear', say: 'If I study programming for four years, will it still be a job? You can just say yes or no.', pad: 3 },
   { id: 'j8', sc: 'judge', who: M, say: 'I don\u2019t know. You asked for a yes or a no, and I don\u2019t have one you should borrow money on.', pad: 1.4, note: 'JOHN: this is the center of the talk. Say it to a person in the room.' },
   { id: 'j9', sc: 'judge', who: K, say: 'If I\u2019m the last class that learned this the hard way, is that worth anything?', pad: 1.8 },
-  { id: 'j10', sc: 'judge', who: S, say: 'I think so. I can\u2019t promise an employer will. I could have been the one who told you to learn to code. I\u2019m sorry.', pad: 1.8, note: 'ANASTASIA: say this only if it is true for you. It is a draft of an apology, and the room will know the difference.' },
+  { id: 'j10', sc: 'judge', who: S, say: 'I think so. I can\u2019t promise an employer will. I could have been the one who told you to learn to code. I\u2019m sorry.', pad: 1.8, note: 'ANASTASIA: say this only if it is true for you. It is a draft of an apology, and the room will know the difference.', open: 'ANASTASIA: is this apology true for you? If not, change it.' },
   { id: 'j11', sc: 'judge', who: M, say: 'The forecast follows the center of the storm. It never said where you were standing.', pad: 2.4 },
   /* ---------- READ ---------- */
-  { id: 'd1', sc: 'read', who: S, say: 'Morning. The power is out, and there is a butterfly on the wiper.', pad: 1.6 },
-  { id: 'd2', sc: 'read', who: M, say: 'One run of our demo called it a Cabbage White. Another run, same file, called it a Great Southern White.', pad: 2.4, vote: 'butterfly',
-    card: { k: 'photo', src: 'images/screenshot-8.jpg', alt: 'A white butterfly with folded wings perched on a green stem.', title: 'WHICH IS IT?', options: ['CABBAGE WHITE', 'GREAT SOUTHERN WHITE', 'REFUSE TO GUESS'], foot: 'Photograph 8 of 8. Both labels were written by an agent.' } },
-  { id: 'd3', sc: 'read', who: S, say: 'The agent that built this game noticed the blue tips. A Florida guide calls that the signature of the Great Southern White.', pad: 1.4,
-    card: { k: 'photo', src: 'images/screenshot-8.jpg', zoom: [0.6125, 0.33, 3], alt: 'The same photograph, close up. The tips of both antennae are turquoise.', title: 'LOOK AT THE TIPS', text: Q.tips.text, cite: Q.tips.cite },
-    note: 'VERIFY with somebody who knows butterflies before you say this. If the two of you check a field guide yourselves before January, you can truthfully say \u201cso we looked.\u201d The agent that built this game noticed the blue tips and looked them up on 23 December 2026. The Alabama Butterfly Atlas sheet also lists turquoise antennal clubs as a marker.' },
-  { id: 'd5', sc: 'read', who: M, say: 'That label was right. It says the antennae are clearly visible. It never says they are blue. Right answer, no work shown.', pad: 1, card: Q.label, note: 'The other run said Cabbage White and did not mention antennae. Both alt texts are in your own demo repositories.' },
-  { id: 'd6', sc: 'read', who: 'grad', say: 'My script kept crashing on chapter nine. That\u2019s how I learned chapter nine was the interesting one.', pad: 1.2 },
-  { id: 'd7', sc: 'read', who: S, say: 'So how does a student find chapter nine if nothing ever crashes? We would like this room\u2019s help.', pad: 1.2 },
-  { id: 'd8', sc: 'read', who: 'hustler', say: 'Last round, friends. Where is it?', pad: 0.8, cone: ['JUDGMENT', 'IT WAS NEVER UNDER A CONE'] },
-  { id: 'd9', sc: 'read', who: V, say: 'Judgment. It was never under a cone.', pad: 2 },
+  { id: 'd0', sc: 'read', who: '', say: '', pad: 8, note: 'Dawn in the garden, and no words. The call was recorded there. It is a sandhill crane, by the listening station\u2019s automated match. Let it finish.' },
+  { id: 'd1', sc: 'read', who: S, say: 'Morning. This is our garden. The county is invented. The garden is real.', pad: 1.6, note: 'The wood around it is invented too, and so is its place on the map. Nothing on the screen says more than \u201cour garden\u201d about whose it is.' },
+  /* The one beat that changes its speaker. If the room refused to send the film in a2, Salter answers for having sent it. */
+  { id: 'd2', sc: 'read', get who() { return vote('upload') === 3 ? S : M; }, say: () => vote('upload') === 3 ? 'You refused to send the film. In December, I said yes. A different agent used it to build our garden in 3D.' : 'We set a different agent a challenge: build it in 3D, from photographs, a drawing, and two walks with the dog.', words: 21, pad: 2.4,
+    note: 'Say \u201ca different agent,\u201d and no names. If the room refused the film, ANASTASIA says this line: no excuse, no moral, and then silence. VERIFY: what did you two do by hand? Whose drawing was it? In print: The original 3D model of the garden, MiddleGrounds, was built by Astra 6.3 via Codex. The lighter copy in this game was made from it by the tool that wrote this game.', open: 'BOTH: what did the two of you do by hand in the 3D garden? Whose drawing was it? The land and the house follow a plan that landscape designers drew in 2019, and the credits say so without a name. ANASTASIA: may they be named there? Somebody will ask.' },
+  { id: 'd3', sc: 'read', who: M, say: 'The full model has twenty million triangles, and twelve insects.', pad: 1.2,
+    note: 'The tool that wrote this game counted both in the running model on 25 December 2026: 20,730,570 triangles, every copy included; six butterflies, four bees, a beetle, and a small dark insect on the water lily that nobody has named. If somebody asks who counted, say so. That last one has two wings, so do not say \u201cnot one mosquito.\u201d The screen shows a lighter copy, and says so.', open: 'If the garden\u2019s model changes before the talk, the two numbers have to be counted again.' },
+  { id: 'd3b', sc: 'read', who: S, say: 'In Florida.', pad: 2.2 },
+  { id: 'd4', sc: 'read', who: V, say: 'May we see the back?', pad: 5.1, note: 'No talking while the camera goes round. The stone Buddha beside the front door has a bald patch behind, and its robe stops at the shoulders. That is how the model is. One of you could go and look at the back of the real one.' },
+  { id: 'd5', sc: 'read', who: S, say: 'The photographs show one side. The back is a guess. The notes say that. The picture does not.', pad: 2.8, card: () => Object.assign({}, SSM.gardenWords.quotes.backs, { foot: SSM.GARDEN_REPO }),
+    note: 'VERIFY: is there a photograph of its back anywhere? Somebody will ask. The two in the garden\u2019s guide show its left side. The sentence on the card is about the backs of objects in general and does not mention this statue. The notes say \u201cestimates.\u201d \u201cGuess\u201d is our word.', open: 'Is there a photograph of the back of the stone Buddha? One of you could go and look at the real one.' },
+  { id: 'd6', sc: 'read', who: V, say: 'When I edit a letter, my guesses go in square brackets.', pad: 12, note: 'Say nothing here. Brackets come up around the guesses in the garden, and then one pair stands around all of it. Editors of letters and manuscripts do mark what they supply this way. If a textual editor is in the room, ask them.' },
+  { id: 'd7', sc: 'read', who: S, say: 'The notes will not name this one. What goes on the label?', pad: 8.7, vote: 'label',
+    card: { k: 'photo', get src() { return SSM.gardenWords.stop('yellow-heads').photo; }, get alt() { return SSM.gardenWords.stop('yellow-heads').alt; }, /* `get`: looked up when the card is shown */ title: 'WHAT GOES ON THE LABEL?', options: ['BEST GUESS', 'ID OPEN', 'REFUSE'], foot: 'Red-stemmed shrub. A still from the filmed walk, December 2026.' },
+    note: 'Press 1, 2 or 3 for the room. If somebody names the shrub: \u201cThank you. Did you see it, or are you guessing?\u201d BEST GUESS puts up a label in square brackets, ID OPEN one that says so, and REFUSE leaves the stake bare. The card is a photograph; the shrub in the pot is the model\u2019s. VERIFY, ANASTASIA: what is it? Write the name in SSM.SHRUB in js/story.js, and beat d9 will say it.', open: 'ANASTASIA: what is this shrub? When you know, write its name in SSM.SHRUB, near the top of js/story.js, and beat d9 will say it. BOTH: who took the photographs of the garden? If they may be named, add a line to SSM.CREDITS.' },
+  { id: 'd8', sc: 'read', who: M, say: () => ['Nobody answered. The guide leaves it open, too. It says: ID open.', 'Your guess goes in square brackets. The guide says: ID open.', 'You and the guide agree. It says: ID open.', 'Refused, so no label here. The guide\u2019s label says: ID open.'][vote('label')], words: 11, pad: 3, card: () => SSM.gardenWords.labels['ID open'],
+    note: '\u201cThe guide\u201d is the garden\u2019s own plant guide. No answer is right or wrong, and none of the four lines says so. True, if you want it: the guide first listed this shrub as \u201cYellow flower clusters,\u201d and now says that no open flowers are visible.' },
+  { id: 'd9', sc: 'read', who: S, say: SSM.SHRUB ? 'So I went outside and looked. It is ' + SSM.SHRUB + '. Take the dog.' : 'To check it, somebody has to go outside. Take the dog.', pad: 2.6, note: 'An opinion, and yours to give. If SSM.SHRUB has a name in it, this line says that you went outside and looked: say it only if you did. The dog is Figment. She is real too, and she can be seen in the films.' },
+  { id: 'd10', sc: 'read', who: 'grad', say: 'My script kept crashing on chapter nine. That\u2019s how I learned chapter nine was the interesting one.', pad: 1.8, note: 'The music has stopped. Leave the gap.' },
+  { id: 'd11', sc: 'read', who: S, say: 'So how does a student find chapter nine if nothing ever crashes?', pad: 2.6, note: 'A real question. Leave it open for a moment: somebody in the room may want to answer.' },
+  { id: 'd12', sc: 'read', who: 'hustler', say: 'Last round, friends. Where is it?', pad: 1, cone: ['JUDGMENT', 'IT WAS NEVER UNDER A CONE'] },
+  { id: 'd13', sc: 'read', who: V, say: 'Judgment. It was never under a cone.', pad: 2 },
   /* ---------- THE ROOM ---------- */
   { id: 'e1', sc: 'room', who: S, say: 'We made it. Nobody in that car was persuaded of anything.', pad: 1.4 },
-  { id: 'e2', sc: 'room', who: M, say: 'They left us with these questions. We have not answered one. We brought them to you.', pad: 7.5, card: () => ({ k: 'board', title: 'QUESTIONS HEARD', rows: [], quotes: SSM.ROOM_QUESTIONS, foot: 'Unanswered, as of this morning.' }) },
-  { id: 'e3', sc: 'room', who: M, say: 'An agent coded this game and drafted its skeptics. What you could not see from the castle is true of it, too.', pad: 0.8, note: 'Say honestly what the two of you did and did not review.' },
+  { id: 'e2', sc: 'room', who: M, say: 'They left us with these questions. We brought them to you.', pad: 7.5, card: () => ({ k: 'board', title: 'QUESTIONS HEARD', rows: [], quotes: SSM.ROOM_QUESTIONS, foot: 'Unanswered, as of this morning.' }) },
+  { id: 'e3', sc: 'room', who: M, say: 'An agent coded this game and drafted its skeptics. What you could not see from the castle is true of it, too.', pad: 0.8, note: 'Say honestly what the two of you did and did not review.', open: 'What did the two of you read, and what did you not? The credits say \u201cWe read the ones that make claims,\u201d and js/garden-words.js is now full of claims. Read it, or change that line in SSM.CREDITS.' },
   { id: 'e4', sc: 'room', who: V, say: 'When did you last tell it no, and what did that cost you?', pad: 2 },
   { id: 'e5', sc: 'room', who: S, say: 'Whatever agency there is in agentic humanities belongs to the people in this room, including the ones who refused. The wheel is yours.', pad: 4.5, note: 'The autopilot light goes out. From here anyone can drive. If you have a true answer to the Victorianist\u2019s question, say it first.' }
 ];
@@ -213,7 +234,8 @@ SSM.LOADING = ['Compressing Central Florida', 'Asking the cranes to move', 'Expa
 /* The credits. The one place the tool is named. The last line is only here if it is true on the day: change it if it is not. */
 SSM.CREDITS = [
   'A commercial AI coding agent, Claude Code, wrote the code, built the world, composed the sound and drafted the words, on our instructions.',
-  'Every sign over the lake applies to it too.',
+  'Every sign over the lake by the castle applies to it too.',
+  'The original 3D model of the garden, MiddleGrounds, was built by Astra 6.3 via Codex. The lighter copy in this game was made from it by the tool that wrote this game.',
   'We have not read every line. We read the ones that make claims.'
 ];
 })();

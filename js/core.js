@@ -56,7 +56,7 @@ SSM.STATES = [
   { id: 'type', name: 'TYPE', color: '#7fe08a', place: 'CAMPUS' }, { id: 'click', name: 'CLICK', color: '#ffd23f', place: 'TOOLBOX ROW' },
   { id: 'paste', name: 'PASTE', color: '#ff8fb1', place: 'THE DRIVE-THRU' }, { id: 'approve', name: 'APPROVE', color: '#ff7a1a', place: 'I-4' },
   { id: 'orchestrate', name: 'ORCHESTRATE', color: '#4cc9c4', place: 'SYNERGY KINGDOM' }, { id: 'judge', name: 'JUDGE', color: '#9d8cff', place: 'THE EYE' },
-  { id: 'read', name: 'READ', color: '#fff4dc', place: 'THE CONVENTION' }
+  { id: 'read', name: 'READ', color: '#fff4dc', place: 'THE GARDEN' }
 ];
 
 /* ---------- quality ----------
@@ -443,6 +443,9 @@ const see = (t) => { if (!t || !t.isTexture || t.live === true || t.live && !bui
   if (!done) { scrap = scrap || document.createElement('canvas'); scrap.width = Math.round(w * k); scrap.height = Math.round(h * k); const c = scrap.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, scrap.width, scrap.height); t.image = scrap; t.needsUpdate = true; }
   SSM.renderer.initTexture(t); t.image = { width: scrap && !done ? scrap.width : w, height: scrap && !done ? scrap.height : h, gone: true }; cv.width = cv.height = 0; if (!done) scrap.width = scrap.height = 0; };
 SSM.sent = (t) => { if (!t.isDataTexture) return see(t); SSM.renderer.initTexture(t); t.image = { data: null, width: t.image.width, height: t.image.height }; };
+/* A picture that comes as a file, such as the birds' feathers and the dog's coat: hand it over as soon as it can be read. On a phone the large ones go over at half the width and height, which is still more than a small screen can show. */
+SSM.handOver = (t, im) => { t.image = im; if (SSM.fine < 1 && im.width * im.height > 6e5) { const cv = t.image = document.createElement('canvas'); cv.width = im.width >> 1; cv.height = im.height >> 1; const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, cv.width, cv.height); t.small = true; }
+  t.needsUpdate = true; if (SSM.renderer) { if (t.small) SSM.sent(t); else SSM.renderer.initTexture(t); } };
 SSM.sweep = () => { const uni = (u) => { for (const k in u) see(u[k] && u[k].value); }; SSM.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) { for (const k in m) see(m[k]); if (m.uniforms) uni(m.uniforms); if (m.userData.un) uni(m.userData.un); } }); };
 /* ---------- shapes, packed small ----------
    Where a point is needs all its digits. Which way it faces, its colour and how shiny it is do not: they are stored
@@ -583,25 +586,26 @@ const frame = (now) => { requestAnimationFrame(frame); if (SSM.frozen) return;
   if (pace) { /* the screen may turn out to be quicker than it was while loading */ if (raw.was) raw.push(now - raw.was); raw.was = now; if (raw.length >= 45) { const r = raw.reduce((a, b) => a + b, 0) / raw.length; if (r > 3 && r < 800 / pace.hz) { pace.quicker(near(1000 / r)); due = true; } raw.length = 0; } if (now - last < pace.want() - 500 / pace.hz) return; }
   const dt = clamp((now - last) / 1000, 0.001, SSM.mode === 'auto' ? 1 : 0.5); last = now;   /* never backwards: the first picture can carry a time from before the start */
   const t0 = performance.now(), n = Math.ceil(dt / 0.05); for (let i = 0; i < n; i++) step(dt / n);   /* a slow picture is made up for with several small steps, so that ten minutes stay ten minutes */
-  lookForCut(); if (pace && due) { due = false; obey(); }   /* a change of size wipes the screen, so it comes just before the picture is drawn */
+  lookForCut(); if (pace && pace.enter(inGarden())) due = true; if (pace && due) { due = false; obey(); }   /* a change of size wipes the screen, so it comes just before the picture is drawn */
   picture(); shown.push(now); while (now - shown[0] > 4000) shown.shift(); const over = now - shown[0]; SSM.fps = over > 1500 ? (shown.length - 1) * 1000 / over : 0;   /* really counted, over the last four seconds; 0 until there is something to count */
   if (pace && pace.step({ dt: dt * 1000, cpu: performance.now() - t0, gpu: gpuMs, cut: SSM.isCut, anytime: SSM.mode === 'play' })) due = true; };
-let due = false;
+let due = false; const inGarden = () => !!(SSM.garden && SSM.garden.here && SSM.garden.here(SSM.camera.position));   /* it costs more than the town: see enter() in pace.js */
 /* How many dots to draw for each dot of the window: what the setting asks for, within what the screen has, and never more than the setting's limit however big the projector is. */
 let share = 1, dots = 1; const size = () => { const w = innerWidth, h = innerHeight, q = SSM.quality, dpr = devicePixelRatio || 1, mp = w * h / 1e6, whole = Math.min(dpr, 2, (opened || q).px * (dpr > 1 && !q.aa ? 1.15 : 1), Math.sqrt(q.most / mp)), k = dots = Math.max(Math.sqrt(0.2 / mp), whole * (pace ? pace.px : share)); SSM.renderer.setPixelRatio(k); SSM.renderer.setSize(w, h, false); SSM.emit('pixels', k); };
 SSM.resize = () => { const w = innerWidth, h = innerHeight; size(); SSM.camera.aspect = w / h; SSM.camera.updateProjectionMatrix(); SSM.emit('resize', { w, h }); };
 /* While the loading bar is still up: how often does this screen change, and what does one busy picture cost here?
    The cost is measured twice, the second time with fewer pixels, to tell the part that shrinks from the part that stays. */
-const VIEWS = [[-262, 9, -196, -297, 2, -240], [318, 3, -128, 352, 4, -190]];
+const VIEWS = [[-262, 9, -196, -297, 2, -240], [318, 3, -128, 352, 4, -190]], DEAR = [155.1, 3.1, 324.5, 147.5, 1.8, 326.7];   /* two in town, and one in our garden, which costs about twice as much and is kept apart */
 const measure = async () => {
   const r = SSM.renderer, gl = r.getContext(), px = new Uint8Array(4), mid = (a) => a.sort((x, y) => x - y)[a.length >> 1]; opened = Object.assign({}, SSM.quality);
   const gaps = []; await new Promise((ok) => { let was = 0; const tick = (t) => { if (was) gaps.push(t - was); was = t; if (gaps.length < 24) requestAnimationFrame(tick); else ok(); }; requestAnimationFrame(tick); setTimeout(ok, 1500); });
   const hz = near(gaps.length > 5 ? 1000 / mid(gaps) : 60);
-  const one = () => { const t = performance.now(); SSM.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; /* our work and then the graphics card's. While playing, the two overlap, so this is too gloomy, which is the safe way to be wrong: pace.js trusts it less and less */ }, c = SSM.camera, began = performance.now(), P = c.position.clone(), Q = c.quaternion.clone(), f = SSM.focus.clone(); let fix = 0, pix = 0, cost = null;
-  try { for (const v of VIEWS) { c.position.set(v[0], v[1], v[2]); c.lookAt(v[3], v[4], v[5]); c.updateMatrixWorld(); SSM.focus.set(v[0], 0, v[2]); one(); const quick = one(); if (performance.now() - began > 2500) { fix = Math.max(fix, quick); break; }   /* very slow: do not make it worse by measuring */
-      const big = mid([quick, one(), one()]); const all = dots; share = 0.61; size(); one(); const little = mid([one(), one(), one()]), left = (dots / all) ** 2; share = 1; size(); const p = left < 0.95 ? clamp((big - little) / (1 - left), 0, big * 0.95) : 0; if (big > fix + pix) { pix = p; fix = big - p; } }
-    if (fix) cost = { fix, pix }; } finally { share = 1; c.position.copy(P); c.quaternion.copy(Q); SSM.focus.copy(f); size(); }
-  timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'); pace = SSM.pace.now = SSM.pace.make({ hz, cost, floor: device.phone ? 5 : 4 }); pace.start(); obey(); };
+  const one = () => { const t = performance.now(); SSM.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; /* our work and then the graphics card's. While playing, the two overlap, so this is too gloomy, which is the safe way to be wrong: pace.js trusts it less and less */ }, c = SSM.camera, began = performance.now(), P = c.position.clone(), Q = c.quaternion.clone(), f = SSM.focus.clone(); let cost = null, dear = null;
+  const time = (v) => { c.position.set(v[0], v[1], v[2]); c.lookAt(v[3], v[4], v[5]); c.updateMatrixWorld(); SSM.focus.set(v[0], 0, v[2]); SSM.isCut = true; one(); const quick = one(); if (performance.now() - began > 2500) return { fix: quick, pix: 0, slow: true };   /* very slow: do not make it worse by measuring */
+    const big = mid([quick, one(), one()]), all = dots; share = 0.61; size(); one(); const little = mid([one(), one(), one()]), left = (dots / all) ** 2; share = 1; size(); const p = left < 0.95 ? clamp((big - little) / (1 - left), 0, big * 0.95) : 0; return { fix: big - p, pix: p }; };
+  try { for (const v of VIEWS) { const q = time(v); if (q.slow) { cost = { fix: Math.max(cost ? cost.fix : 0, q.fix), pix: cost ? cost.pix : 0 }; break; } if (!cost || q.fix + q.pix > cost.fix + cost.pix) cost = q; }
+    if (performance.now() - began < 2000 && SSM.garden && SSM.garden.here) { const q = time(DEAR); if (!q.slow) dear = q; } } finally { share = 1; SSM.isCut = false; c.position.copy(P); c.quaternion.copy(Q); SSM.focus.copy(f); size(); }
+  timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'); pace = SSM.pace.now = SSM.pace.make({ hz, cost, dear, floor: device.phone ? 5 : 4 }); pace.start(); obey(); };
 /* In plain words, for the picture setting and the presenter window. */
 SSM.paceWords = () => { const c = SSM.renderer.domElement; return `${SSM.fps ? Math.round(SSM.fps) + ' pictures a second' : 'not counted yet'}, ${c.width} by ${c.height} dots` + (pace && pace.half ? ', every second one on purpose' : '') + (pace && (pace.p || pace.d) ? ', made simpler to keep up' : '') + (pace && pace.hz < 45 ? `. This browser is only showing ${Math.round(pace.hz)} a second. Check that the laptop is plugged in and its power saving is off` : '') + (SSM.sky && SSM.sky.hurried ? '. Loading took too long to try everything out, so new things may stumble once' : ''); };
 const BUILT = 0.6;   /* how full the loading bar is once everything is built; the rest of it is rehearsal */

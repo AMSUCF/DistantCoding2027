@@ -82,12 +82,44 @@ L.swamp = { x0: -650, x1: -384, z0: 300, z1: 450 };
 const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = SSM.noise2 = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = smooth(x - i), v = smooth(z - j); return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
 
+/* ---------- our garden: a real one, brought in from its own website ----------
+   js/garden-ground.js holds its ground (heights, paint, outlines). The garden is drawn in its own units: gx to the right, gz toward
+   the street, gy up. This is the one and only sum that turns those into metres here, and everybody who builds in it uses it. It turns
+   the garden half way round, so that its street side faces north, toward Citation Needed Ave, and its lake lies to the south.
+
+   The rest of the town was planted and built with seeded dice before there was a garden. To keep every other tree and lamp exactly
+   where it was, those old lists are made with the garden hidden, `L.garden.hide(() => ...)`, and what stands in its way is taken out after. */
+/* (The presenter window reads this file for its clock only, without the ground: for it the garden is a tiny flat place that stays hidden.) */
+const GG = SSM.gardenGround || { none: true, grid: { x0: 0, z0: 0, step: 1, nx: 2, nz: 2 }, heights: btoa('\x80\x80\x80\x80'), areaBox: [0, 0, 1, 1], areas: '-', dock: [], deck: [], lot: [], lake: [], lane: [[0, 0], [1, 0]], street: [[0, 0], [1, 0]], round: { x: 0, z: 0, r: 1 } }, GS = 0.3048 / 4.9, GR = GG.grid, inPoly = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+const GH = (() => { const b = atob(GG.heights), n = GR.nx, h = new Float32Array(n * GR.nz); let row = 0; for (let j = 0, k = 0; j < GR.nz; j++) { let v = 0; for (let i = 0; i < n; i++, k++) { const q = b.charCodeAt(k) - 128; if (i) v += q; else { row += q; v = row; } h[k] = v / 100; } } return h; })();
+const GX0 = GR.x0, GZ0 = GR.z0, GX1 = GX0 + (GR.nx - 1) * GR.step, GZ1 = GZ0 + (GR.nz - 1) * GR.step;
+const landAt = (x, z) => { const u = Math.min(GR.nx - 1.001, (x - GX0) / GR.step), v = Math.min(GR.nz - 1.001, (z - GZ0) / GR.step), i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j, k = j * GR.nx + i; return (GH[k] * (1 - p) + GH[k + 1] * p) * (1 - q) + (GH[k + GR.nx] * (1 - p) + GH[k + GR.nx + 1] * p) * q; };
+const AREAS = (() => { const [x0, z0, st, w] = GG.areaBox, a = []; GG.areas.replace(/([A-Z-])(\d*)/g, (m, c, n) => { for (let i = +n || 1; i > 0; i--) a.push(c === '-' ? null : c); return ''; }); return { x0, z0, st, w, h: a.length / w, a }; })();
+let hidden = GG.none ? 1 : 0;
+/* The parts of the garden you stand on that are not ground: the dock, the steps up from it and the raised deck. Heights are the garden's own, in its units. */
+const DECKY = { pool: 0.48, turn: -9, walk: -11.35, tread: -13.57, brick: -15.5, lower: -17.82, dock: -20.15 };
+const boardsAt = (x, z) => { const gx = 567 - (x - 160) / GS, gz = 700 - (z - 338) / GS; if (gx < 600 || gx > 815 || gz > 397 || gz < 34) return null; const D = DECKY, step = (d) => smooth(0.5 + 0.5 * (d + 0.28) / 1.92); let y = null;
+  if (gz <= 251 && inPoly(GG.dock, gx, Math.min(gz, 246))) y = D.dock;
+  if (gx >= 703 && gx <= 725 && gz > 247 && gz <= 322) y = D.dock + (D.lower - D.dock) * step(gz - 251) + (D.brick - D.lower) * step(gz - 256) + (D.tread - D.brick) * step(gz - 293) + (D.walk - D.tread) * step(gz - 298) + (D.turn - D.walk) * step(gz - 320);
+  else if (gz >= 320 && gz <= 342 && gx >= 688 && gx <= 725) y = D.turn + (D.pool - D.turn) / 4 * (step(705.4 - gx) + step(700.4 - gx) + step(695.4 - gx) + step(690.4 - gx)); else if (inPoly(GG.deck, gx, gz)) y = D.pool;
+  return y == null ? null : 1.292 + y * GS; };
+const farFrom = (P, x, z) => { let m = 1e9; for (let i = 1; i < P.length; i++) m = Math.min(m, segDist(x, z, P[i - 1], P[i])); return m; };
+L.garden = { x: 160, z: 338, s: GS, y0: 1.292, turn: PI, bounds: { x0: GX0, x1: GX1, z0: GZ0, z1: GZ1 },
+  toWorld: (gx, gz, gy = 0) => [160 - (gx - 567) * GS, 1.292 + gy * GS, 338 - (gz - 700) * GS], toGarden: (x, z) => [567 - (x - 160) / GS, 700 - (z - 338) / GS],
+  /* the ground in metres, or null outside the bounds; `floor` is the dock, steps or deck above it, or null where there is none */ height: (x, z) => x < GX0 || x > GX1 || z < GZ0 || z > GZ1 ? null : landAt(x, z), floor: boardsAt,
+  /* which of the seven areas (J M T H L W F) a spot belongs to, or null outside the garden */ areaAt: (x, z) => { const i = Math.floor((567 - (x - 160) / GS - AREAS.x0) / AREAS.st), j = Math.floor((700 - (z - 338) / GS - AREAS.z0) / AREAS.st); return i < 0 || j < 0 || i >= AREAS.w || j >= AREAS.h ? null : AREAS.a[j * AREAS.w + i]; },
+  /* its outline and its lake, in metres here, as lists of corners */ lot: GG.lot, lake: GG.lake, inLot: (x, z) => x > 130 && x < 190 && z > 298 && z < 380 && inPoly(GG.lot, x, z), inLake: (x, z) => x > 104 && x < 214 && z > 364 && z < 435 && inPoly(GG.lake, x, z),
+  /* do something as if there were no garden */ hide: (fn) => { hidden++; try { return fn(); } finally { hidden--; } }, get hidden() { return hidden > 0; } };
+/* The way in: a lane from Citation Needed Ave to a street along the front. Kept apart from L.roads, which give out lamps, signals and traffic. */
+L.lanes = [{ id: 'middle', name: 'MIDDLE GROUND LANE', pts: GG.lane, w: 6.8 }, { id: 'middle', name: 'MIDDLE GROUND LANE', pts: GG.street, w: 7.46, round: GG.round /* where its west end opens so that a car can turn */ }];
+
 /* The sinkhole. 0 closed, 1 fully open. Set it with SSM.setSink so cars and people fall in. */
 SSM.sink = 0; SSM.setSink = (k) => { if (k !== SSM.sink) { SSM.sink = k; SSM.emit('sink', k); } };
 
 /* Height of the natural ground: Florida, so mostly zero. Asked hundreds of times a picture, so each lake and the sinkhole is first
    ruled out by its distance squared (with a hair to spare), which is quick; only near one is the exact distance worked out. */
 const baseY = L.baseY = (x, z) => {
+  if (x > GX0 && x < GX1 && z > GZ0 && z < GZ1 && !hidden) return landAt(x, z);
   let y = 0;
   if (x > L.shore - 16) { const isl = Math.hypot(x - S.launch.x, z - S.launch.z), o = -Math.min(7, Math.max(0, x - L.shore) * 0.11) - 0.25 * smooth((x - L.shore + 16) / 16); y = isl < S.launch.r + 20 ? Math.max(o, lerp(0.6, -5, smooth((isl - S.launch.r) / 20))) : o; }
   else if (x < L.swamp.x1 && z > L.swamp.z0 - 14) { const n = noise(x * 0.045, z * 0.045) * 0.65 + noise(x * 0.11 + 9, z * 0.11) * 0.35, e = smooth((z - L.swamp.z0 + 14) / 26) * smooth((L.swamp.x1 - x) / 22); y = lerp(0, (n - 0.60) * 4.2, e); y = Math.min(y, 0.7); }
@@ -100,18 +132,21 @@ const baseY = L.baseY = (x, z) => {
 const g = SSM.g = { y: 0, deck: null, water: false };
 SSM.groundY = (x, z, y = 0) => { let best = baseY(x, z); g.deck = null; g.water = best < L.waterY;
   for (const d of L.decks) if (x >= d.x0 && x <= d.x1 && Math.abs(z - d.z) <= d.hw) { const h = d.y(x); if (h > best && y >= h - 1.3) { best = h; g.deck = d; g.water = false; } }
+  if (x > 144 && x < 158 && z > 356 && z < 380 && !hidden) { const h = boardsAt(x, z); if (h != null && h > best && y >= h - 1.3) { best = h; g.deck = L.garden; g.water = false; } }
   if (best > -0.5) best = SSM.paved.over(x, z, best);
   g.y = best; return best; };
-SSM.isWater = (x, z) => baseY(x, z) < L.waterY;
+SSM.isWater = (x, z) => baseY(x, z) < L.waterY && !(x > 144 && x < 158 && z > 356 && z < 380 && !hidden && boardsAt(x, z) != null);
 /* Distance to the nearest road edge (negative when on the road). Trees and houses keep clear with this. */
 const segDist = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
-SSM.roadDist = (x, z, decks = true) => { let m = 1e9; for (const r of L.roads) { if (r.deck && !decks) continue; const p = r.pts, n = r.closed ? p.length : p.length - 1; for (let i = 0; i < n; i++) m = Math.min(m, segDist(x, z, p[i], p[(i + 1) % p.length]) - r.w / 2); } return m; };
+SSM.roadDist = (x, z, decks = true) => { let m = 1e9; for (const r of L.roads) { if (r.deck && !decks) continue; const p = r.pts, n = r.closed ? p.length : p.length - 1; for (let i = 0; i < n; i++) m = Math.min(m, segDist(x, z, p[i], p[(i + 1) % p.length]) - r.w / 2); }
+  if (!hidden && x > GX0 - 20 && x < GX1 + 20 && z > 240 && z < 340) { const [p, q] = L.lanes, soft = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k); return lerp(b, a, h) - k * h * (1 - h); };   /* the corners where two edges meet are rounded, as painted */
+    m = Math.min(m, soft(soft(farFrom(q.pts, x, z) - q.w / 2, Math.hypot(x - q.round.x, z - q.round.z) - q.round.r, 5), farFrom(p.pts, x, z) - p.w / 2, 4.5)); } return m; };
 /* True if a circle at (x, z) would touch a named site. */
-SSM.inSite = (x, z, pad = 2, skip = []) => { for (const k in S) { if (skip.includes(k)) continue; const s = S[k]; if (s.r) { if (Math.hypot(x - s.x, z - s.z) < s.r + pad) return k; } else { const c = Math.cos(s.ry || 0), n = Math.sin(s.ry || 0), dx = x - s.x, dz = z - s.z, lx = dx * c - dz * n, lz = dx * n + dz * c; if (Math.abs(lx) < s.w / 2 + pad && Math.abs(lz) < s.d / 2 + pad) return k; } } return null; };
+SSM.inSite = (x, z, pad = 2, skip = []) => { for (const k in S) { if (skip.includes(k) || k === 'garden' && hidden) continue; const s = S[k]; if (s.r) { if (Math.hypot(x - s.x, z - s.z) < s.r + pad) return k; } else { const c = Math.cos(s.ry || 0), n = Math.sin(s.ry || 0), dx = x - s.x, dz = z - s.z, lx = dx * c - dz * n, lz = dx * n + dz * c; if (Math.abs(lx) < s.w / 2 + pad && Math.abs(lz) < s.d / 2 + pad) return k; } } return null; };
 
 /* ---------- lots: ordinary buildings fill the gaps ----------
    type: strip, motel, office, tower, house, hotel, church, storage. Front faces ry. w is along the front. */
-L.lots = [];
+L.lots = []; hidden++;
 const R = rng(2027);
 const row = (o) => { /* a row of lots along one side of a road */
   let a = o.from; const alongX = o.z != null; while (a < o.to - 12) { const w = R.range(o.w[0], o.w[1]), d = R.range(o.d[0], o.d[1]); if (a + w > o.to) break; const c = a + w / 2, x = alongX ? c : o.x + (o.side * (d / 2 + o.set)), z = alongX ? o.z + (o.side * (d / 2 + o.set)) : c;
@@ -132,6 +167,12 @@ const strips = { types: ['strip', 'strip', 'office', 'motel', 'church', 'storage
 L.estates = { streets: [{ z: 42, x0: -356, x1: -178 }, { z: 78, x0: -356, x1: -178 }, { z: 166, x0: -356, x1: -178 }, { z: 206, x0: -356, x1: -178 }] };
 L.estates.streets.forEach((s, si) => { for (let x = s.x0 + 8; x < s.x1; x += 18) for (const side of [-1, 1]) { const z = s.z + side * 11.5; if (Math.abs(z - 120) < 18 || SSM.inSite(x, z, 2, ['estates']) || SSM.roadDist(x, z) < 6 || L.waters.some(w => Math.hypot(w.x - x, w.z - z) < w.r + 9)) continue; L.lots.push({ type: 'house', x, z, w: 11, d: 9, ry: side > 0 ? PI : 0, seed: si * 50 + Math.round(x), zone: 'estates' }); } });
 
+/* The garden comes last, so that none of the dice above fell differently. One office stood where its lane now begins; it keeps its place in
+   the list, because other files count by it, but it is marked `gone` and nobody builds it. */
+hidden--;
+S.garden = { x: 160, z: 338, w: 48, d: 78, ry: PI, name: 'MIDDLE GROUNDS' };
+L.lots.forEach(o => { if (Math.abs(o.x - 160) < o.w / 2 + 9 && o.z > 240 && o.z < 300) o.gone = true; });
+
 /* ---------- billboards. `live` ones are repainted as the story goes on ---------- */
 L.billboards = [
   { id: 'learn1', x: -214, z: -222, ry: -PI / 2 - 0.35, live: true }, { id: 'learn2', x: -138, z: -20, ry: PI / 2 + 0.4, live: true }, { id: 'learn3', x: 42, z: 98, ry: -PI / 2, live: true, tall: 17 },
@@ -140,8 +181,9 @@ L.billboards = [
 ];
 
 /* Where each state of the machine begins, for markers, the map and the menu. */
-L.markers = [{ x: -286, z: -222 }, { x: -50, z: -206 }, { x: -84, z: -24 }, { x: -536, z: 112 }, { x: 155, z: -40 }, { x: 345, z: -62 }, { x: 345, z: 284 }].map((m, i) => Object.assign(m, SSM.STATES[i]));
-/* Eight butterflies to photograph, one for each of the eight photographs in the demo. */
+L.markers = [{ x: -286, z: -222 }, { x: -50, z: -206 }, { x: -84, z: -24 }, { x: -536, z: 112 }, { x: 155, z: -40 }, { x: 345, z: -62 }, { x: 158, z: 311.6 }].map((m, i) => Object.assign(m, SSM.STATES[i]));
+/* Eight butterflies that fly about the county as scenery. Nothing asks about them. The places stay in this order, so
+   that nothing planted after them in flora.js moves. */
 L.butterflies = [[-372, -205], [-20, -214], [-120, 72], [128, -96], [330, -70], [-452, 268], [-50, 354], [598, -230]].map(([x, z], i) => ({ x, z, i }));
 /* Loops for ambient traffic, driven on the right-hand side. */
 L.loops = [[[-160, -240], [60, -240], [60, 0], [-160, 0]], [[60, -240], [250, -240], [250, 0], [60, 0]], [[250, -240], [440, -240], [440, 0], [250, 0]], [[-560, 0], [-380, 0], [-380, 240], [-560, 240]], [[-380, 0], [-160, 0], [-160, 240], [-380, 240]], [[-160, 0], [60, 0], [60, 240], [-160, 240]], [[60, 0], [250, 0], [250, 240], [60, 240]], [[250, 0], [440, 0], [440, 240], [250, 240]], [[-160, -240], [440, -240], [440, 240], [-160, 240]], [[-560, 0], [440, 0], [440, 240], [-560, 240]]];

@@ -29,7 +29,7 @@ absurd hardware as you go:
 | 4 | I-4 (EVENTUALLY) | APPROVE | The plan |
 | 5 | Synergy Kingdom, the theme park | ORCHESTRATE | Context |
 | 6 | Downtown, in the storm and the eye | JUDGE | |
-| 7 | Keynote Plaza, the next morning | READ | Judgment. It was never under a cone. |
+| 7 | Our garden, at dawn the next morning | READ | Judgment. It was never under a cone. |
 
 The worry about the future of programming is the plot, not a slide: the
 career ladder with its bottom rungs gone, the computer science graduate who
@@ -39,6 +39,18 @@ now "a very well-paid Yes button", LEARN TO CODE billboards repapered at
 every stop, and a cone of uncertainty whose card quotes the real National
 Hurricane Center: hazards can occur outside the cone. Seventy years of real,
 dated forecasts that programmers were finished sit in the middle.
+
+The last stop is a real garden, or rather a 3D model of one, built from
+photographs, a drawing and two filmed walks with the dog. It is the morning
+after the storm and the power is out. The garden looks finished everywhere you
+turn. Then the Victorianist asks to see the back of a statue. The photographs
+show one side of it, the model has a back all the same, and the model's written
+notes say that the backs of things are estimates. An editor would put a guess
+like that in square brackets, so giant square brackets come up out of the mulch,
+round one guess after another, and then round the garden. The room votes on what
+to write on the label of a shrub that the notes leave without a name. To check
+any of it, somebody has to go outside, so that is where the talk goes, with the
+dog, Figment, in front.
 
 Nobody is persuaded of anything. The score is QUESTIONS HEARD.
 
@@ -106,8 +118,25 @@ go on from where you were, with the room's answers kept, for fifteen minutes.
 | Tab | Swap between the two of you |
 | F / R | Syllabus cannon / read something (it calms Reviewer 2) |
 | Q / H / C | Radio / horn / camera |
-| M / J | Map / questions heard |
+| M / J | Map / questions heard, and what you have compared in the garden |
+| 1 / 2 | Beside the dog: pet her / walk with her. They also answer a question on a card. |
 | P / Esc | Back to autopilot / pause |
+
+### In the garden
+
+The garden is at the end of Middle Ground Lane, in the south of the map. The
+mission there is SQUARE BRACKETS. Without a mission there is this to do:
+
+- **Compare.** Yellow marks lie on the path at twenty places. Stand on one and
+  press E: the photograph and the garden's own note appear beside the model,
+  with a word on each to say which is which, and the brackets come up round
+  whatever is a guess. For four birds there is a recording and no photograph:
+  the game says so and shows a note instead. J keeps the count, which is a
+  count of what somebody has looked at and of nothing else.
+- **Walk with Figment.** She leads the way round the whole garden, waits when you
+  fall behind, sits down at the good places, and goes home if you leave. She
+  decides how she likes to be petted.
+- **Listen.** A bird calls now and then. These are recordings from the garden.
 
 ### On a phone or tablet
 
@@ -149,9 +178,25 @@ you had done and heard is still there.
 
 ## Check before you say it on a stage
 
-- **The butterfly.** The autopilot now says the photograph shows a Great
-  Southern White, because the antenna tips are blue. The agent noticed that
-  and looked it up; ask somebody who knows butterflies.
+- **Who built the garden's model.** Not the tool that wrote this game. The room
+  will assume that it was the same one, so the script says "a different agent",
+  and the credits give the names. What is still open is what the two of you did
+  by hand. Somebody will ask.
+- **The film of the garden.** The first vote asks the room whether to send it to
+  somebody else's computer. That was a real decision: Anastasia let the agent that
+  built the model use film and photographs of the garden, and that agent runs on
+  somebody else's computers. The talk says so. The presenter notes for the vote
+  say what you may be asked about it.
+- **The back of the statue.** In the model it is bare. The two photographs we have
+  show one side. Go and look at the real one before you talk about it. Do not say
+  that nobody ever photographed it: we only know that no such photograph is in the
+  garden's repository. The notes say that the backs of objects are estimates, but
+  that sentence does not name this statue.
+- **The insects and the triangles.** Twelve insects and twenty million triangles
+  are what the tool that wrote this game counted in the full model. Do not say "we
+  counted", unless you have. One of the insects is small and dark, and sits on a
+  water lily, and nobody has written down what it is. So do not say that there is
+  not one mosquito.
 - **John's line in CLICK** ("In June, in front of a class, I said it out loud:
   what did I do with my life all those years?") is from a DHSI recap. Confirm it
   or change it. So is the line on John's name card: "Has read some of the code."
@@ -166,28 +211,80 @@ you had done and heard is still there.
   game. The card says so. The presenter note has the next sentence of that speech.
 - **"We have not read every line. We read the ones that make claims"** is in
   the credits. It has to be true on the day.
-- Every note marked VERIFY appears in the presenter window.
+- **Whose drawing, and whose photographs?** The outline of the house and of the land
+  follows a plan that landscape designers drew for the garden in 2019. The credits
+  say that, without names. Ask them before you name them. The credits do not say yet
+  who took the photographs.
+- The printed script (`presenter.html?print`) opens with a list of everything that
+  is still to settle, one line each.
 
 ## What is invented and what is real
 
 Invented: the county, the storm, the bill, the theme park, and every
-character except the two of you. Real: the quotations, the forecasts, the
-sentence on the cone card, the three rehearsed builds behind the quest doors,
-the photograph, and the instructions file the car's screen shows.
+character except the two of you and the dog. Real: the quotations, the forecasts,
+the sentence on the cone card, the three rehearsed builds behind the quest doors,
+the instructions file the car's screen shows, and the garden with its sixteen
+photographs, its notes and its eight recorded birds.
+
+The garden is real, and what you walk through is a copy of a model of it. The
+model guesses in many places and says so in its notes. Our copy is lighter
+still: "twenty million triangles" and "twelve insects" are true of the full
+model and not of ours. The wood round the garden, the far side of the lake, the
+lane that leads there and the street beyond the garden's own front edge are
+invented, and so is its place on the map.
 
 This is an original game in the open-world genre. It has no names,
 characters, maps, music or graphics from any existing one.
+
+## The garden, and how to build it again
+
+The garden comes from another repository, MiddleGrounds
+(<https://github.com/AMSUCF/middlegrounds>), which holds a website: a plant guide,
+a bird guide and a tour in 3D. The original 3D model of the garden, MiddleGrounds,
+was built by Astra 6.3 via Codex. The lighter copy in this game was made from it
+by the tool that wrote this game. We read the repository at version `4005a0a` of
+December 24, 2026. This game holds copies and never opens that website, so the
+talk works without it.
+
+- **The words** are in `js/garden-words.js`: every quotation with its file and
+  line, the twenty places to compare, and each number with how it was counted
+  and what it does not mean. That file is written by hand. If the garden's notes
+  change, change the quotations to match them, word for word.
+- **The photographs** are in `images/garden/`, sixteen of them, cut and made
+  smaller. Outside `shell-game/` they are the only picture files.
+- **The shapes, the ground, the dog and the birds** are packed into scripts by
+  four tools. You only need the tools if the garden's model changes.
+
+| Tool | Writes | Also needs |
+| --- | --- | --- |
+| `node tools/build-garden.js --meshoptimizer <folder>` | `js/garden-data.js`, `js/garden-data-leaves.js`: the house, the beds, the statues, every plant | meshoptimizer |
+| `node tools/build-garden-ground.js` | `js/garden-ground.js`: the land, the paths, the shore | |
+| `node tools/build-figment.js --mesh <folder>` | `js/figment-data.js`: Figment | meshoptimizer |
+| `node tools/build-garden-birds.js --mesh <folder> --calls <the garden's folder>` | `js/garden-birds-data.js`, `js/garden-calls.js`: nine birds, eight calls | meshoptimizer, and ffmpeg for the calls |
+
+All four need the garden's website running on the same computer (in its own
+folder: `npm install`, then `npx vite --port 5199`) and Playwright with
+Chromium, which `tools/check.js` needs too. meshoptimizer is a free package that
+makes shapes simpler. Install it in some other folder (`npm install
+meshoptimizer`) and name that folder in the command. It does not belong in this
+repository. Each tool explains itself at the top of its file.
+
+This is a private home. Nothing in this repository gives its street, its number,
+its place on a real map, the number of the listening station that recorded the
+birds, or the name of anybody nearby, and the tools leave such things out. Keep it that way.
 
 ## What else is in this repository
 
 | Path | What it is |
 | --- | --- |
 | `index.html`, `presenter.html`, `js/`, `css/`, `fonts/`, `vendor/` | This game |
-| `images/`, `quest/rehearsal/` | The butterfly photograph, and the three rehearsed builds behind the quest doors |
-| `tools/check.js` | Plays the whole talk in a real browser and fails on any error |
+| `images/garden/`, `quest/rehearsal/` | Sixteen photographs of the garden, and the three rehearsed builds behind the quest doors |
+| `tools/check.js` | Plays the whole talk and every mission in a real browser and fails on any error |
+| `tools/build-*.js` | Four tools that bring the garden, the dog and the birds in from the garden's own repository |
 | `CLAUDE.md` | Instructions for any agent working on this. Its first eleven lines are shown in the talk. |
 | `shell-game/` | *Shell Game*, the first version of the talk, complete and unchanged: open `shell-game/index.html`. It needs no 3D, so it is also the fallback. |
 
 The 3D is drawn with three.js (`vendor/`, MIT licence). Font licences are in
-`fonts/LICENSES.txt`. Everything else, including the music, is made by the
-code when the page opens.
+`fonts/LICENSES.txt`. The garden is a copy, as described above, and its eight bird
+calls are the only recorded sounds. Everything else, including the music, is made
+by the code when the page opens.

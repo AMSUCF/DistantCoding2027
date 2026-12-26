@@ -190,13 +190,13 @@ let script = null, state = null, seen = 0, wallAt = 0, wall = -1, alone = false;
 const game = window.opener && window.opener !== window ? window.opener : null, there = location.protocol === 'file:' ? '*' : location.origin;
 const post = (m) => { try { if (game && !game.closed) game.postMessage(Object.assign({ ssm: 'presenter' }, m), there); } catch (e) { /* the game was closed */ } };
 const command = (m) => alone ? (SSM.presenter.command(m), hear({ state: SSM.presenter.state() })) : post(m);
-const hear = (m) => { if (m.state) { state = m.state; seen = performance.now(); if (state.wall !== wall) { wall = state.wall; wallAt = seen; } } if (m.script) { script = m.script; build(); } if (script && state && !reading) show(); };
+const hear = (m) => { if (m.state) { state = m.state; seen = performance.now(); if (state.wall !== wall) { wall = state.wall; wallAt = seen; } } if (m.script) { script = m.script; build(); } if (script && state && state.whose) for (const b of script.beats) if (state.whose[b.id]) b.who = state.whose[b.id]; if (script && state && !reading) show(); };
 addEventListener('message', (e) => { if (!alone && e.source === game && e.data && e.data.ssm === 'game' && (there === '*' || e.origin === there)) hear(e.data); });
 
 const load = (src) => new Promise((ok, no) => { document.head.append(el('script', { src, onload: ok, onerror: () => no(new Error(src)) })); });
 let loading = null;
 /* The game's own script, clock and director, with nothing to draw on. */
-const loadScript = () => loading || (loading = (async () => { for (const f of ['vendor/three.min', 'js/core', 'js/layout', 'js/cast', 'js/story', 'js/auto', 'js/presenter']) await load(f + '.js');
+const loadScript = () => loading || (loading = (async () => { for (const f of ['vendor/three.min', 'js/core', 'js/layout', 'js/cast', 'js/garden-words', 'js/story', 'js/auto', 'js/presenter']) await load(f + '.js');
   SSM.input.typing = true; SSM.camera = new THREE.PerspectiveCamera(); SSM.presenter.alone = true; /* a rehearsal starts from nothing */ SSM.auto.left = 0; for (const k in SSM.game.votes) delete SSM.game.votes[k]; })());
 const rehearse = async (from) => { await loadScript(); alone = true; const auto = SSM.modules.find(m => m.name === 'auto'); hear({ script: SSM.presenter.script(), state: SSM.presenter.state() });
   if (from) { Object.assign(SSM.game.votes, from.votes); SSM.auto.start(from.t); SSM.presenter.setLate(from.late); if (from.held) SSM.auto.hold(true); }
@@ -220,7 +220,7 @@ const cardText = (b) => { const c = b.card, out = [];
   else out.push({ text: c.title || c.name || '' }); return out; };
 /* Enough of a source to know it by; the card on the big screen has all of it. */
 const short = (s) => { s = s.split(/\. | \(|, updated|, note printed/)[0]; return s.length > 90 ? s.slice(0, 88).replace(/[ ,\u201c]+\S*$/, '') + '\u2026' : s; };
-const answers = (b) => { const v = script.beats.find(x => x.vote === b.variants.vote).card.options; return b.variants.lines.map((l, i) => [i ? i + ' ' + v[i - 1] : 'Nobody answers', l]); };
+const answers = (b) => { const v = script.beats.find(x => x.vote === b.variants.vote).card.options; return b.variants.lines.map((l, i) => [(i ? i + ' ' + v[i - 1] : 'Nobody answers') + (b.variants.by[i] !== b.who ? ', and it is ' + script.people[b.variants.by[i]].short + ' who says it' : ''), l]); };
 const nameOf = (b) => b.who ? script.people[b.who].short : '';
 const isLead = (b) => b.who === 'salter' || b.who === 'murray';
 /* The words of a beat, or null while the room could still change them. */
@@ -231,7 +231,7 @@ const wordless = (b) => b.vote ? 'No words. The room votes.' : 'No words. Let th
 const build = () => { document.documentElement.style.setProperty('--salter', script.people.salter.color); document.documentElement.style.setProperty('--murray', script.people.murray.color);
   $('chapters').replaceChildren(...script.scenes.map((s, i) => el('li', {}, el('button', { type: 'button', onclick: () => command({ cmd: 'chapter', i }) }, el('time', { textContent: mmss(s.t0) }), el('span', { textContent: s.name })))));
   $('pick').replaceChildren(...[1, 2, 3].map(n => el('button', { type: 'button', disabled: true, onclick: () => command({ cmd: 'pick', n }) }, el('b', { textContent: n }), el('span'))));
-  $('said').replaceChildren(...script.beats.filter(b => b.vote).map(b => el('li', {}, el('span', { textContent: { upload: 'The butterfly', route: 'The route', butterfly: 'The label' }[b.vote] || b.vote }), el('b')))); shown = ''; arrange(); };
+  $('said').replaceChildren(...script.beats.filter(b => b.vote).map(b => el('li', {}, el('span', { textContent: { upload: 'The film', route: 'The route', label: 'The label' }[b.vote] || b.vote }), el('b')))); shown = ''; arrange(); };
 
 /* ================================================================ SHOWING WHERE WE ARE */
 let shown = '', fitted = '', soon = [], reading = false;
@@ -315,10 +315,10 @@ const paper = () => { const rows = []; let last = '';
     for (const b of script.beats.slice(s.first, s.last + 1)) { const words = b.variants ? answers(b).map(([k, l]) => el('span', { className: 'words' }, el('b', { textContent: k + ': ' }), l)) : [b.say ? el('span', { className: 'words', textContent: b.say }) : ''], side = [], c = cardText(b), same = JSON.stringify(c);
       if (c.length) { if (same === last) side.push(el('p', { textContent: 'The same card stays up.' })); else side.push(...c.map(cited)); } last = same; if (b.note) side.push(el('p', { className: 'mine', textContent: b.note }));
       body.append(el('tr', { className: isLead(b) ? '' : 'other' }, el('td', {}, el('span', { className: 't', textContent: mmss(b.t0) }), ' ', chip(b), ...words), el('td', { className: 'side' }, ...side))); } rows.push(body); }
-  const todo = script.beats.filter(b => /VERIFY|\bASK\b|JOHN:|ANASTASIA:|Change this line|recheck/i.test(b.note));
+  const todo = script.beats.filter(b => b.open);   /* `open` in js/story.js: one line for each thing that is still to be settled */
   $('paper').replaceChildren(el('h1', { textContent: 'Sunshine State Machine: running order' }), el('p', { className: 'intro', textContent: 'Ten minutes, ' + script.beats.length + ' beats, ' + script.wpm + ' words a minute. Every spoken line is a draft for the two of you to rewrite in js/story.js; the times adjust themselves. Lines in italics are spoken by characters on the screen.' }),
+    ...(todo.length ? [el('h2', { textContent: 'Still to settle before the talk' }), el('ul', { className: 'plain' }, ...todo.map(b => el('li', {}, el('b', { textContent: mmss(b.t0) + ' ' }), b.open)))] : []),
     el('table', {}, el('colgroup', {}, el('col', { width: '58%' }), el('col', { width: '42%' })), el('thead', {}, el('tr', {}, el('th', { textContent: 'Time and words' }), el('th', { textContent: 'On screen, sources, notes for you' }))), ...rows),
-    el('h2', { textContent: 'Still to settle before the talk' }), el('ul', { className: 'plain' }, ...todo.map(b => el('li', {}, el('b', { textContent: mmss(b.t0) + ' ' }), b.note))),
     el('h2', { textContent: 'Keys' }), el('p', { textContent: 'Space: hold, or go on. Right and Left: next and back. Shift with an arrow: a whole chapter. 1, 2, 3: the room\u2019s vote. T: take the wheel. P: back to the autopilot. Shift+N in the game: this window.' })); };
 const sheet = async (yes) => { if (yes) { if (!script) { await loadScript(); script = SSM.presenter.script(); } paper(); } reading = yes; if (!yes && !state) script = null; arrange(); if (yes) { scrollTo(0, 0); $('doprint').focus(); } else { fitted = ''; if (state) show(); } };
 $('print0').onclick = $('print1').onclick = () => sheet(true); $('closesheet').onclick = () => sheet(false); $('doprint').onclick = () => print();

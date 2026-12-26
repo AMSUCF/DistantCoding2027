@@ -32,6 +32,9 @@ const DETAIL = [{ plain: 1, face: 1, shade: 1, range: 1, aa: true }, { plain: 1.
 /* o.hz: how often the screen shows a picture, timed while loading with nothing being drawn.
    o.floor: the last rung of PIXELS allowed. o.cost: {fix, pix}, milliseconds for one picture
    as measured while loading: the part that stays, and the part that shrinks with the pixels.
+   o.dear: the same for our garden, which costs a good deal more than the town. Call enter(true) when the
+   garden begins and enter(false) when it is over: the step that is needed is then taken at that moment, all
+   at once and behind the cut, and not in four stumbles in front of everybody.
    step({dt, cpu, gpu, cut, anytime}) takes one drawn picture: how long since the one before
    it, how long our own code took, how long the graphics card took if it will say (else 0),
    all in milliseconds, whether a new scene has just begun, and whether we may sharpen the
@@ -42,8 +45,8 @@ const ORDER = [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1], [3, 2], [4, 2], [4, 3], [
 const SCREENS = [24, 25, 30, 48, 50, 60, 72, 75, 90, 100, 120, 144, 165];   /* how often screens show a new picture */
 const make = (o = {}) => {
   const floor = o.floor == null ? PIXELS.length - 1 : o.floor;
-  const S = { hz: o.hz || 60, every: 1, half: false, p: 0, d: 0, floor, stuck: false, log: [], ms: 0, late: 0, cpu: 0, gpu: 0, n: 0, cost: o.cost || null };
-  let win = [], cpus = [], gpus = [], span = 0, bad = 0, good = 0, skip = 0, clock = 0, last = 0, noHelp = 0, tried = null, fails = 0, leak = 0, leaks = 0, stray = 0, peakG = 0, peakC = 0, trust = 1; const shut = {};   /* shut: rungs that failed, and until when */
+  const S = { hz: o.hz || 60, every: 1, half: false, p: 0, d: 0, floor, stuck: false, log: [], ms: 0, late: 0, cpu: 0, gpu: 0, n: 0, cost: o.cost || null, dear: false, slowly: false };
+  let win = [], cpus = [], gpus = [], span = 0, bad = 0, good = 0, skip = 0, clock = 0, last = 0, noHelp = 0, tried = null, fails = 0, leak = 0, leaks = 0, stray = 0, peakG = 0, peakC = 0, trust = 1, wasD = 0, town = null; const shut = {};   /* shut: rungs that failed, and until when */
   /* Draw every picture on a 60 or 75 a second screen, every second one at 120 or 144. */
   const usual = () => Math.max(1, Math.round(S.hz / 66)), canHalve = () => S.hz / (usual() * 2) > 23.9;   /* 24 even pictures a second is what films have */
   S.want = () => 1000 / S.hz * S.every; S.setHz = (hz) => { S.hz = hz; S.half = S.half && canHalve(); S.every = usual() * (S.half ? 2 : 1); }; S.every = usual();
@@ -51,11 +54,11 @@ const make = (o = {}) => {
      and a phone saving its battery does the same, so what fitted before the first tap may not fit after it: choose again. */
   S.quicker = (hz) => { S.setHz(hz); S.stuck = false; noHelp = 0; tried = null; last = 0; S.half = false; S.every = usual(); if (S.cost) S.start(); settle(); };
   const say = (what) => { S.log.push([Math.round(clock / 100) / 10, what, 'p' + S.p, 'd' + S.d, S.half ? 'half' : 'full']); if (S.log.length > 60) S.log.shift(); };
-  const settle = () => { win = []; cpus = []; gpus = []; span = 0; bad = good = 0; skip = 0.6; leak = 0; };   /* the pictures just after a change do not count */
-  const guess = (p, d) => S.cost ? S.cost.fix * LEFT[d] + S.cost.pix * PIXELS[p] ** 2 : 0, key = (p, d) => p + '/' + d + (S.half ? 'h' : '');
+  const settle = () => { win = []; cpus = []; gpus = []; span = 0; bad = good = 0; skip = S.d !== wasD && S.slowly ? 1.2 : 0.6; wasD = S.d; leak = 0; };   /* the pictures just after a change do not count. A change of detail in the garden takes longer: the leaves glide to it over most of a second (js/garden.js) */
+  const cost = (p, d, c) => c.fix * LEFT[d] + c.pix * PIXELS[p] ** 2, guess = (p, d) => S.cost ? cost(p, d, S.dear ? o.dear : S.cost) : 0, key = (p, d) => p + '/' + d + (S.half ? 'h' : '') + (S.dear ? 'g' : '');
   /* Before the first picture: the best rung that should fit, going by the measurement. */
   S.start = () => { if (!S.cost) return; const T = S.want() * 0.8, order = ORDER.filter(r => r[0] <= floor); let r = order.find(q => guess(q[0], q[1]) <= T);
-    if (!r && canHalve()) { S.half = true; S.every = usual() * 2; r = order.find(q => guess(q[0], q[1]) <= S.want() * 0.8); } r = r || order[order.length - 1]; S.p = r[0]; S.d = r[1]; say('to begin with'); };
+    if (!r && canHalve()) { S.half = true; S.every = usual() * 2; r = order.find(q => guess(q[0], q[1]) <= S.want() * 0.8); } r = r || order[order.length - 1]; S.p = r[0]; S.d = r[1]; town = null; say('to begin with'); };
   /* Going over to every second picture also closes the door behind us for a while, longer each time. */
   const setHalf = (v) => { S.half = v; S.every = usual() * (v ? 2 : 1); if (v) { const w = shut.full ? shut.full.wait : 30000; shut.full = { until: clock + w, wait: Math.min(400000, w * 2) }; } };
   /* What a rung would cost, judged by the heaviest scene of the last minute or two, not by this one. If the graphics card will not
@@ -69,6 +72,14 @@ const make = (o = {}) => {
     if (!pix && !det) { if (S.half || !canHalve()) return false; setHalf(true); S.p = Math.max(0, S.p - 2); S.d = Math.max(0, S.d - 1); last = 0; settle(); say('every second picture'); return true; }
     if (ours ? det : !pix || det && (S.d === 0 || S.p >= 3 && S.d < 2)) S.d++; else S.p = Math.min(floor, S.p + (S.ms > S.want() * 1.5 ? 2 : 1));
     last = S.ms; settle(); say(why); return true; };
+  /* Into the garden, and out of it again. Going in, look for the best rung that should fit there and is no sharper than this one: go by
+     the graphics card if it says how busy it is, or else by the timings made while loading. Coming out, go back to where we were, or
+     to something better if even the garden could do with that. The heaviest scene so far belongs to the other place, so forget it. */
+  S.enter = (dear) => { S.slowly = dear; if (dear === S.dear || !o.dear || !S.cost) return false; const T = S.want() * 0.8, rung = () => [S.p, S.d, S.half].join(), was = rung(), times = S.gpu ? S.gpu / cost(S.p, S.d, S.cost) : (1 + trust) / 2;
+    if (dear) { town = { p: S.p, d: S.d, half: S.half }; const price = (q) => cost(q[0], q[1], o.dear) * times, less = ORDER.filter(q => q[0] <= floor && q[0] >= S.p && q[1] >= S.d); let r = less.find(q => price(q) <= T);
+      if (!r && less.length) { r = less[less.length - 1]; if (!S.half && canHalve() && price(r) > S.want()) { S.half = true; S.every = usual() * 2; r = less.find(q => price(q) <= S.want() * 0.8) || r; } } if (r) { S.p = r[0]; S.d = r[1]; } }
+    else if (town) { S.p = Math.min(S.p, town.p); S.d = Math.min(S.d, town.d); S.half = S.half && town.half; S.every = usual() * (S.half ? 2 : 1); town = null; }
+    S.dear = dear; tried = null; last = 0; peakG = peakC = 0; settle(); if (rung() === was) return false; say(dear ? 'into the garden' : 'out of the garden'); return true; };
   const up = () => {
     const T = S.want(), open = (p, d) => { const x = shut[key(p, d)]; return !(x && x.until > clock) && heavy(p, d) < T * 0.8; }, was = { p: S.p, d: S.d, half: S.half, until: clock + 12000, late: 0, fair: 0, stray };
     if (S.half && !(shut.full && shut.full.until > clock)) { const r = ORDER.find(q => q[0] <= floor && heavy(q[0], q[1]) < T * 0.4); if (r) { setHalf(false); S.p = r[0]; S.d = r[1]; tried = was; last = 0; settle(); say('every picture again'); return true; } }

@@ -1,5 +1,6 @@
-/* audio.js: everything you hear. No sound files: every note, drum, wave and
-   door-chime is worked out by arithmetic when the game loads.
+/* audio.js: everything you hear. Every note, drum, wave and door-chime is worked
+   out by arithmetic when the game loads. The one exception is eight birds, which
+   were recorded in our garden and are kept in garden-calls.js.
 
    It comes in two halves.
 
@@ -21,6 +22,8 @@
      SSM.audio.start()                  from a click; also starts by itself on the first key or click
      SSM.audio.station('swamp')         citrus swamp synergy public storm, or null for off
      SSM.audio.fx('stamp', {x, z, vol, pitch})
+     SSM.audio.call('owl', {x, z, vol}) one of the garden's birds, recorded there (js/garden-calls.js), or 'figment' for one bark.
+                                        True if it will be heard. Names: jay woodpecker crow hawk crane owl wren cardinal
      SSM.audio.engine(V) or engine(null)
      SSM.audio.ambience({birds: 0.5})   hold a layer at a level; ambience(null) gives it back to the weather
      SSM.audio.storm(k)                 hold the storm at k; storm(null) follows the sky
@@ -509,6 +512,17 @@ A.fx = (name, o = {}) => { if (!running() || A.muted) return; const set = bank.f
   let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === lastPick[name]) i = (i + 1) % set.length; lastPick[name] = i; const reach = REACH[name] || 9, here = o.x == null || o.z == null; if (here) { place.g = 1; place.pan = 0; place.cut = 20000; } else locate(o.x, o.z, o.y, reach); const v = (o.vol == null ? 1 : o.vol) * place.g; if (v < 0.006) return;
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = set[i].b; s.playbackRate.value = (o.pitch || 1) * (set.length > 1 || name === 'whoosh' ? 0.95 + Math.random() * 0.1 : 1); g.gain.value = v; let head = s, f = null, p = null; if (place.cut < 15000) { f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = place.cut; f.Q.value = 0.4; head.connect(f); head = f; } head.connect(g); head = g; if (!here && ac.createStereoPanner) { p = ac.createStereoPanner(); p.pan.value = place.pan; head.connect(p); head = p; } head.connect(near ? desk.near : desk.fx); s.start(); voices++;
   const live = !here && set[i].secs > 2 ? { x: o.x, y: o.y, z: o.z, reach, vol: o.vol == null ? 1 : o.vol, g, p, f } : null; if (live) far.push(live); s.onended = () => { voices--; head.disconnect(); if (live) far.splice(far.indexOf(live), 1); }; };
+
+/* ---------- the garden's birds ----------
+   The only recorded sounds in the game: eight birds, heard in our garden. Each is unpacked the first time it is wanted and then
+   played like any other effect, so distance, mute, volume and silence all hold for it. It gives back true if it will be heard.
+   There is no recording of Figment, so her bark is made here: a short, high yap that jumps up and falls. */
+const yap = () => { const sr = ac.sampleRate, n = Math.round(sr * 0.24), b = ac.createBuffer(1, n, sr), o = b.getChannelData(0); let p = 0, last = 0; for (let i = 0; i < n; i++) { const t = i / sr, k = t / 0.15, f = 640 + 620 * Math.sin(Math.PI * clamp(k * 0.9 + 0.08)) ** 1.3 - 260 * clamp(k - 0.55); p += f / sr; const q = p * Math.PI * 2, e = clamp(t / 0.006) * Math.exp(-(Math.max(0, t - 0.05) / 0.034)), rough = Math.random() * 2 - 1; last += (rough - last) * 0.35; const v = Math.sin(q) + 0.75 * Math.sin(2 * q + 0.4) + 0.5 * Math.sin(3 * q + 1.1) + 0.3 * Math.sin(4 * q) + 0.35 * Math.sin(q / 2) * Math.min(1, k); o[i] = Math.tanh((v * (0.7 + 0.8 * last) + (rough - last) * (0.18 + 0.6 * Math.exp(-t / 0.02))) * 1.4) * e * 0.42; } return { b, secs: 0.24 }; };
+const unpacking = {};
+/* o.began is run when the sound starts, so that a bill can open with it. o.ready unpacks it for later and plays nothing. */
+A.call = (name, o = {}) => { const id = 'call-' + name, bird = SSM.gardenCalls && SSM.gardenCalls[name]; if (!running() || !bird && name !== 'figment' || !o.ready && (A.muted || A.silent)) return false; REACH[id] = name === 'figment' ? 7 : 11; const go = (q) => { if (q.ready) return; A.fx(id, q); if (q.began) q.began(); };
+  if (name === 'figment' && !bank.fx[id]) bank.fx[id] = [yap()]; if (bank.fx[id]) { go(o); return true; } if (unpacking[id]) { unpacking[id] = o.ready ? unpacking[id] : o; return true; }
+  const s = atob(bird.sound.split(',')[1]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); unpacking[id] = o; ac.decodeAudioData(a.buffer, (b) => { bank.fx[id] = [{ b, secs: b.duration }]; go(unpacking[id]); delete unpacking[id]; }, () => { delete unpacking[id]; }); return true; };
 
 /* ---------- layers that go round for ever, started only when needed ---------- */
 class Layer { constructor(id, bus, chain) { this.id = id; this.bus = bus; this.chain = chain; this.want = 0; this.rate = 1; this.src = null; this.quiet = 0; }

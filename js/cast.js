@@ -43,5 +43,5 @@ SSM.CAST = {
 (() => { const w = SSM.store.get('wardrobe', null); if (w) for (const k of ['salter', 'murray']) if (w[k]) Object.assign(SSM.CAST[k], w[k]); })();
 
 /* What the game remembers. Nothing leaves this browser. */
-SSM.game = { state: 0, votes: {}, approved: 0, read: 0, refused: 0, defaulted: 0, bill: 0, scrutiny: 0, heard: [], butterflies: [], driver: 'salter', done: {} };
+SSM.game = { state: 0, votes: {}, approved: 0, read: 0, refused: 0, defaulted: 0, bill: 0, scrutiny: 0, heard: [], garden: [], driver: 'salter', done: {} };
 SSM.hear = (who, q) => { const g = SSM.game.heard; if (!g.some(h => h.q === q)) { g.push({ who, q }); SSM.emit('heard', { who, q, n: g.length }); } };

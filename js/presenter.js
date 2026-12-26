@@ -40,21 +40,21 @@ const voteBeats = beats.filter(b => b.vote);
 const wordsOf = (b) => (typeof b.say === 'function' ? SSM.safe('presenter.say', b.say) : b.say) || '';
 /* Some lines depend on what the room said. Try every answer and keep the ones that differ. */
 const variantsOf = (b) => { if (typeof b.say !== 'function') return null;
-  const votes = SSM.game.votes, keep = Object.assign({}, votes); let found = null;
-  for (const v of voteBeats) { const lines = [0, 1, 2, 3].map(n => { votes[v.vote] = n; return wordsOf(b); });
-    for (const k in votes) delete votes[k]; Object.assign(votes, keep); if (new Set(lines).size > 1) { found = { vote: v.vote, at: v.i, lines }; break; } }
+  const votes = SSM.game.votes, keep = Object.assign({}, votes); let found = null, by = [];
+  for (const v of voteBeats) { const lines = [0, 1, 2, 3].map(n => { votes[v.vote] = n; by[n] = b.who; return wordsOf(b); });
+    for (const k in votes) delete votes[k]; Object.assign(votes, keep); if (new Set(lines).size > 1) { found = { vote: v.vote, at: v.i, lines, by: by.slice() }; break; } }
   return found; };
 const cardOf = (b) => { const c = typeof b.card === 'function' ? SSM.safe('presenter.card', b.card) : b.card; return c ? JSON.parse(JSON.stringify(c)) : null; };
 P.script = () => { const people = {}; for (const id in SSM.CAST) { const c = SSM.CAST[id]; people[id] = { name: c.name, short: c.short || c.name, color: c.color, lead: !!c.lead, role: c.role || '' }; }
   return { total: A.total, wpm: A.wordsPerMinute, people, unseen: SSM.UNSEEN || [], states: SSM.STATES.map(s => ({ name: s.name, color: s.color })),
     scenes: scenes.map(s => ({ id: s.id, name: s.name, state: s.state, t0: s.t0, t1: s.t1, first: s.first, last: s.last })),
-    beats: beats.map(b => { const v = variantsOf(b); return { id: b.id, i: b.i, sc: b.sc, who: b.who, say: v ? null : wordsOf(b), variants: v, n: b.n, t0: b.t0, t1: b.t1, talkFor: b.talkFor, note: b.note || '', card: cardOf(b), cone: b.cone || null, vote: b.vote || null }; }) }; };
+    beats: beats.map(b => { const v = variantsOf(b); return { id: b.id, i: b.i, sc: b.sc, who: b.who, say: v ? null : wordsOf(b), variants: v, n: b.n, t0: b.t0, t1: b.t1, talkFor: b.talkFor, note: b.note || '', open: b.open || '', card: cardOf(b), cone: b.cone || null, vote: b.vote || null }; }) }; };
 
-/* Where the talk is. `says` holds the lines a vote has already decided. */
+/* Where the talk is. `says` holds the lines a vote has already decided, and `whose` who says them: one beat changes its speaker. */
 const asks = new Map();
-P.state = () => { const g = SSM.game, says = {};
-  for (const b of beats) if (typeof b.say === 'function') { let v = asks.get(b); if (!v) asks.set(b, v = variantsOf(b) || { at: -1 }); if (v.at < A.i ? true : v.at === A.i && g.votes[v.vote]) says[b.id] = wordsOf(b); }
-  return { ready: !!SSM.ready || P.alone, mode: SSM.mode, on: A.on && SSM.mode === 'auto', held: A.held, done: A.done, t: A.t, i: A.i, says, votes: Object.assign({}, g.votes), late: P.late(), started: began != null || !!A.left, left: A.left || 0, wall: SSM.wall, frozen: !!SSM.frozen, hidden: document.hidden, pace: SSM.pace && SSM.pace.now ? SSM.paceWords() : '' }; };
+P.state = () => { const g = SSM.game, says = {}, whose = {};
+  for (const b of beats) if (typeof b.say === 'function') { whose[b.id] = b.who; let v = asks.get(b); if (!v) asks.set(b, v = variantsOf(b) || { at: -1 }); if (v.at < A.i ? true : v.at === A.i && g.votes[v.vote]) says[b.id] = wordsOf(b); }
+  return { ready: !!SSM.ready || P.alone, mode: SSM.mode, on: A.on && SSM.mode === 'auto', held: A.held, done: A.done, t: A.t, i: A.i, says, whose, votes: Object.assign({}, g.votes), late: P.late(), started: began != null || !!A.left, left: A.left || 0, wall: SSM.wall, frozen: !!SSM.frozen, hidden: document.hidden, pace: SSM.pace && SSM.pace.now ? SSM.paceWords() : '' }; };
 
 /* ---------- what the window can ask for ---------- */
 const startAt = (t) => { if (A.on && SSM.mode === 'auto') return A.seek(t); back = began != null && !A.done; try { A.start(t); } finally { back = false; } };

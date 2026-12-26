@@ -5,7 +5,6 @@
      SSM.sets.rocket     a launch: steam, fire, a column of smoke that stays up
      SSM.sets.collapse   the sinkhole under I-4 swallows the CODE BOOTCAMP
      SSM.sets.commits    save points: ghosts of the car, hung along the jump
-     SSM.sets.butterfly  a small white butterfly on the windscreen wiper
 
    Every one of them works from a number. set(0.4) always shows the same moment,
    whatever was on screen before it, so the director can jump, go back, or play
@@ -23,7 +22,7 @@ const ring = (t, f, d) => t <= 0 ? 0 : Math.exp(-t * d) * Math.sin(t * f);      
 const bump = (t) => t <= 0 || t >= 1 ? 0 : 4 * t * (1 - t);
 const lin = (hex, k = 1) => { const c = new T.Color(hex); return [c.r * k, c.g * k, c.b * k]; };
 const sound = (n, o) => { const a = SSM.audio; if (a && a.fx && !(SSM.auto && SSM.auto.seeking)) SSM.safe('sets.sound', () => a.fx(n, o || {})); };
-const _m = new T.Matrix4(), _n = new T.Matrix4(), _q = new T.Quaternion(), _r = new T.Quaternion(), _e = new T.Euler(), _p = V3(), _s = V3(), _v = V3(), _w = V3(), _u = V3(), _c = new T.Color(), ZERO = new T.Matrix4().makeScale(0, 0, 0);
+const _m = new T.Matrix4(), _n = new T.Matrix4(), _q = new T.Quaternion(), _r = new T.Quaternion(), _e = new T.Euler(), _p = V3(), _s = V3(), _v = V3(), _u = V3(), _c = new T.Color(), ZERO = new T.Matrix4().makeScale(0, 0, 0);
 const place4 = (m, x, y, z, rx, ry, rz, sx, sy = sx, sz = sx) => m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), _s.set(sx, sy, sz));
 const hide = (o) => { o.visible = false; return o; };
 
@@ -436,66 +435,10 @@ const buildCommits = () => {
   CM.ready = true; };
 sets.commits = { notes: NOTES, arc, set(k) { k = clamp(k); CM.k = k; if (!CM.ready) return; CM.group.visible = k > 0.004; CM.u.uK.value = k; }, get k() { return CM.k; } };
 
-/* ================================================================ 5. THE BUTTERFLY
-   Small, white and in no hurry. Drawn from the photograph, blue antenna tips included. The camera comes very close, so the wings have veins and let the sun
-   through, the body has fur and the antennae have clubs. Measurements below are in wing-lengths. */
-const BF = { ready: false, k: 0, size: 0.088 }, PERCH = V3(0.545, 1.121, 0.757), TURN = -0.95;   /* near the tip of the driver's wiper, in the car's own measurements, and which way it faces: along the blade */
-/* A wing is a fan of points round its root. rim: [angle in degrees from straight out, length]. */
-const RIMF = [[66, 0.50], [62, 0.86], [56, 1.07], [49, 1.17], [42, 1.16], [33, 1.06], [22, 0.95], [10, 0.87], [-2, 0.82], [-10, 0.76], [-17, 0.60]], RIMH = [[16, 0.42], [10, 0.66], [2, 0.78], [-10, 0.86], [-24, 0.88], [-38, 0.85], [-52, 0.82], [-66, 0.76], [-78, 0.64], [-88, 0.42]];
-const rimAt = (R, t) => { const c = R.cv || (R.cv = new T.CatmullRomCurve3(R.map(p => V3(p[0], p[1], 0)))), p = c.getPoint(t); return [p.x * PI / 180, p.y]; };
-const paintWings = () => {
-  const W = 1024, cv = document.createElement('canvas'); cv.width = W; cv.height = W / 2; const c = cv.getContext('2d'); c.fillStyle = '#f7f4ea'; c.fillRect(0, 0, W, W / 2);
-  const wing = (R, ox, oy, k, hind) => { const pt = (a, r) => [ox + Math.cos(a) * r * k, oy - Math.sin(a) * r * k], line = (w, col, pts) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); };
-    c.save(); c.beginPath(); for (let i = 0; i <= 60; i++) { const [a, r] = rimAt(R, i / 60); const p = pt(a, r + 0.03); i ? c.lineTo(...p) : c.moveTo(...p); } c.lineTo(ox, oy); c.closePath(); c.clip();
-    let g = c.createRadialGradient(ox, oy, 0, ox, oy, k * 1.15); g.addColorStop(0, '#a9b0a4'); g.addColorStop(0.16, '#dfe2d3'); g.addColorStop(0.4, '#fbf9f0'); g.addColorStop(0.8, '#fffef8'); g.addColorStop(1, '#f3efdf'); c.fillStyle = g; c.fillRect(ox - k * 1.3, oy - k * 1.3, k * 2.6, k * 2.6);
-    if (hind) { g = c.createRadialGradient(...pt(-0.75, 0.6), 0, ...pt(-0.75, 0.6), k * 0.75); g.addColorStop(0, 'rgba(240,226,140,.42)'); g.addColorStop(1, 'rgba(240,226,140,0)'); c.fillStyle = g; c.fillRect(ox - k, oy - k, 2 * k, 2 * k); }
-    /* veins leave the root together, then fork */
-    const F = hind ? [0.08, 0.2, 0.34, 0.48, 0.62, 0.76, 0.9] : [0.12, 0.22, 0.32, 0.42, 0.53, 0.65, 0.78, 0.9]; F.forEach((f, i) => { const [a, r] = rimAt(R, f), a0 = rimAt(R, 0.5)[0], j = 0.42 + 0.06 * (i % 3), m = lerp(a0, a, 0.72), p = []; for (let q = 0; q <= 14; q++) { const t = q / 14; p.push(pt(t < j ? lerp(lerp(a0, a, 0.45), m, t / j) : lerp(m, a, smooth((t - j) / (1 - j))), r * t)); } line(4.4, 'rgba(120,112,92,.30)', p); line(1.9, 'rgba(82,74,58,.72)', p); }); const cell = []; for (let q = 0; q <= 10; q++) { const [a] = rimAt(R, lerp(0.2, 0.75, q / 10)); cell.push(pt(lerp(rimAt(R, 0.5)[0], a, 0.72), (0.5 - 0.05 * Math.sin(q / 10 * PI)) * (hind ? 0.82 : 1))); } line(1.9, 'rgba(82,74,58,.6)', cell);
-    /* What the photograph shows: plain wings, a thin dusky edge, and one small yellow spot where the hindwing meets the body. */
-    if (hind) { const q = pt(-0.55, 0.13); g = c.createRadialGradient(q[0], q[1], 0, q[0], q[1], k * 0.045); g.addColorStop(0, 'rgba(238,176,40,1)'); g.addColorStop(0.6, 'rgba(238,186,60,.9)'); g.addColorStop(1, 'rgba(238,196,90,0)'); c.fillStyle = g; c.fillRect(q[0] - k * 0.06, q[1] - k * 0.06, k * 0.12, k * 0.12); }
-    if (!hind) for (let i = 0; i < 90; i++) { const t = 0.10 + i / 90 * 0.52, [a, r] = rimAt(R, t), m = Math.sin((t - 0.10) / 0.52 * PI); line(3 + 13 * m, 'rgba(84,78,76,.16)', [pt(a, r - 0.012), pt(rimAt(R, t + 0.02)[0], rimAt(R, t + 0.02)[1] - 0.012)]); line(2 + 5 * m, 'rgba(58,54,56,.4)', [pt(a, r + 0.004), pt(rimAt(R, t + 0.02)[0], rimAt(R, t + 0.02)[1] + 0.004)]); }
-    /* the edge has a fringe, and there is dust on everything */ for (let i = 0; i < 300; i++) { const [a, r] = rimAt(R, i / 300); line(1.3, 'rgba(120,114,100,.5)', [pt(a, r - 0.022), pt(a + 0.004, r + 0.03)]); } const Q = rng(5); for (let i = 0; i < 2600; i++) { c.fillStyle = Q() < 0.5 ? 'rgba(120,120,110,.10)' : 'rgba(255,255,255,.22)'; const p = pt(lerp(-1.55, 1.2, Q()), Q() * 1.2); c.fillRect(p[0], p[1], 2.4, 1.2); } c.restore(); };
-  wing(RIMF, 60, 470, 372, false); wing(RIMH, 560, 120, 400, true); const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-const wingGeo = (side) => { const P = [], Uv = [], I = []; for (const [R, ox, oy, k, z0, lift] of [[RIMF, 60, 470, 372, 0.10, 0.012], [RIMH, 560, 120, 400, -0.04, 0]]) { const na = 26, nr = 12, b = P.length / 3; for (let i = 0; i <= na; i++) { const [a, r] = rimAt(R, i / na); for (let j = 0; j <= nr; j++) { const t = j / nr, x = Math.cos(a) * r * t, z = Math.sin(a) * r * t; P.push(side * (x + 0.045), lift + 0.10 * Math.sin(t * 2.4) * (0.4 + 0.6 * Math.cos(a)) - 0.10 * t * t * t + 0.012 * Math.sin(i * 1.55) * t, z + z0); Uv.push((ox + Math.cos(a) * r * t * k) / 1024, 1 - (oy - Math.sin(a) * r * t * k) / 512); } } for (let i = 0; i < na; i++) for (let j = 0; j < nr; j++) { const p = b + i * (nr + 1) + j, q = p + nr + 1; if (side > 0) I.push(p, p + 1, q, p + 1, q + 1, q); else I.push(p, q, p + 1, p + 1, q, q + 1); } }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(Uv, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
-const bodyGeo = () => { const b = SSM.build('butterfly'), o = { ao: 1 }; const R = rng(31);
-  b.sphere(0, 0.02, 0.06, 0.105, '#8b8b86', { sx: 0.86, sz: 1.45, seg: 18, top: '#c9c8bd', ao: 1 }); for (let i = 0; i < 7; i++) b.sphere(0, 0.005 - i * 0.012, -0.10 - i * 0.077, 0.082 - 0.0075 * i, i % 2 ? '#b9b7a8' : '#a2a196', { sz: 0.75, seg: 14, top: '#e9e6d8', ao: 1 }); b.sphere(0, 0.035, 0.235, 0.068, '#77766f', { seg: 14, top: '#a9a79b', ao: 1 });
-  for (const s of [-1, 1]) { b.sphere(s * 0.05, 0.043, 0.252, 0.042, '#2c3a26', { mat: 'gloss', seg: 14, top: '#5b6f42', ao: 1 }); b.tube([[s * 0.02, 0.02, 0.29], [s * 0.03, 0.03, 0.35], [s * 0.028, 0.055, 0.385]], 0.011, '#d9d5c6', { seg: 5, ao: 1 });
-    const an = []; for (let i = 0; i <= 8; i++) { const t = i / 8; an.push([s * (0.022 + 0.25 * t), 0.085 + 0.36 * t - 0.10 * t * t, 0.27 + 0.40 * t]); } for (let i = 0; i < 8; i++) b.tube([an[i], an[i + 1]], 0.0062, i % 2 ? '#e8e2cf' : '#3a3833', { seg: 5, steps: 2, ao: 1 }); /* blue-green tips, as in the photograph */ b.sphere(an[8][0], an[8][1], an[8][2], 0.021, '#1fb9bd', { sz: 1.8, seg: 10, top: '#8ff3ec', ao: 1 });
-    [[0.17, 0.30, 0.17], [0.05, 0.06, 0.24], [-0.05, -0.20, 0.25]].forEach(([z, z1, out]) => b.tube([[s * 0.05, -0.02, z], [s * (out * 0.62), 0.045, lerp(z, z1, 0.5)], [s * out, -0.17, z1], [s * (out + 0.03), -0.185, z1 + 0.03]], 0.0075, '#c9c3b0', { seg: 5, steps: 12, ao: 1 })); }
-  b.tube([[0, 0.0, 0.29], [0, -0.03, 0.32], [0, -0.06, 0.30], [0, -0.05, 0.27], [0, -0.03, 0.285]], 0.007, '#4a453c', { seg: 5, ao: 1 });
-  /* fur: several hundred soft hairs, thickest over the shoulders */
-  const hair = (cx, cy, cz, rx, ry, rz, n, len, lo, hi) => { for (let i = 0; i < n; i++) { const a = R() * TAU, u = R.range(-0.75, 1), q = Math.sqrt(1 - u * u), nx = Math.cos(a) * q, ny = u, nz = Math.sin(a) * q, L = len * R.range(0.6, 1.3), x = cx + nx * rx, y = cy + ny * ry, z = cz + nz * rz; b.tube([[x, y, z], [x + nx * L * 0.55, y + ny * L * 0.55 + L * 0.05, z + nz * L * 0.55 - L * 0.16], [x + nx * L * 0.85, y + ny * L * 0.8, z + nz * L * 0.85 - L * 0.5]], 0.0036, R() < 0.5 ? lo : hi, { seg: 3, steps: 2, ao: 1 }); } };
-  hair(0, 0.02, 0.06, 0.088, 0.10, 0.145, 520, 0.085, '#f4f1e6', '#bdbcb2'); hair(0, 0.04, 0.235, 0.05, 0.055, 0.055, 130, 0.05, '#dedacb', '#8f8d84'); hair(0, -0.01, -0.17, 0.07, 0.075, 0.13, 150, 0.045, '#f4f1e6', '#d0cdbf'); return b; };
-const buildButterfly = () => {
-  const G = BF.group = hide(new T.Group()); G.name = 'butterfly'; SSM.scene.add(G); const m = new T.MeshStandardMaterial({ map: paintWings(), side: T.DoubleSide, roughness: 0.62, metalness: 0 }); m.name = 'wing';
-  SSM.patchMaterial(m, { key: 'setswing', wet: false, head: 'uniform vec3 uSun,uSunC;\n', emit: '{ vec3 wn = normalize(vWNor) * (gl_FrontFacing ? 1.0 : -1.0); float thru = max(0.0, -dot(wn, uSun)); vec3 vd = normalize(cameraPosition - vWPos); float sheen = pow(1.0 - abs(dot(wn, vd)), 3.0); totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * uSunC * thru * 0.42 + vec3(0.10,0.13,0.17) * sheen; }', extra: (sh) => { sh.uniforms.uSun = LITE.uSun; sh.uniforms.uSunC = LITE.uSunC; } });
-  BF.wings = [1, -1].map(s => { const w = new T.Mesh(wingGeo(s), m); w.castShadow = w.receiveShadow = true; w.position.set(0, 0.06, 0.02); G.add(w); return w; }); const bd = bodyGeo().done(G, { static: false }); BF.body = bd; BF.ready = true; };
-const spot = sets.butterfly = { spot: { x: 0, y: 0, z: 0 }, local: PERCH, size: 0.088, get k() { return BF.k; },
-  /* k 0: sitting on the wiper of `car`. 0 to 1: up, round, and away. */
-  set(k, o = {}) { k = clamp(k); BF.k = k; const car = o && o.car || BF.car || (SSM.vehicles && SSM.vehicles.hero); BF.car = car; if (!BF.ready) return; BF.fresh = true; poseButterfly(k, car); BF.cx = car ? car.x : 0; BF.cz = car ? car.z : 0; },
-  hide() { BF.k = 0; BF.on = false; if (BF.ready) BF.group.visible = false; } };
-const poseButterfly = (k, car) => {
-  readLight(); const G = BF.group, t = SSM.time, w = BF.wings; BF.on = true; G.visible = k < 0.999; const cr = car ? car.ry || 0 : 0;
-  if (car && car.group && car.group.isObject3D) { car.group.updateWorldMatrix(true, false); _w.copy(PERCH).applyMatrix4(car.group.matrixWorld); } else if (car) _w.set(car.x + PERCH.x * Math.cos(cr) + PERCH.z * Math.sin(cr), (car.y || 0) + PERCH.y, car.z - PERCH.x * Math.sin(cr) + PERCH.z * Math.cos(cr)); else _w.set(0, 1, 0);
-  const sp = spot.spot; sp.x = _w.x; sp.y = _w.y; sp.z = _w.z; const sz = spot.size; G.scale.setScalar(sz); const face = cr + TURN, foot = 0.185 * sz;
-  if (k <= 0) { /* at rest: wings together, opened now and then as if to check that they still work */
-    const c = t % 6.4, op = Math.max(smooth(inv(0.6, 1.5, c)) * (1 - smooth(inv(2.0, 2.7, c))), 0.72 * smooth(inv(3.1, 3.7, c)) * (1 - smooth(inv(3.9, 4.6, c)))), a = lerp(1.40, 0.34, op) + 0.025 * Math.sin(t * 2.3) + 0.05 * Math.sin(t * 13) * Math.pow(Math.max(0, Math.sin(t * 0.9)), 12); w[0].rotation.set(0, 0, a); w[1].rotation.set(0, 0, -a);
-    G.position.set(sp.x, sp.y + foot, sp.z); G.rotation.set(-0.16 + 0.01 * Math.sin(t * 1.1), face + 0.03 * Math.sin(t * 0.37), 0.02 * Math.sin(t * 0.8), 'YXZ'); return; }
-  /* away: up off the wiper, across to whoever is standing by the last three cones, once round, close by a
-     shoulder, and up over the trees. The path is a list of moments and places, measured from the car. */
-  const at = (q, out) => { let i = 0; while (i < ROUTE.length - 2 && q > ROUTE[i + 1][0]) i++; const A = ROUTE[Math.max(0, i - 1)], B = ROUTE[i], D = ROUTE[i + 1], E = ROUTE[Math.min(ROUTE.length - 1, i + 2)], h = D[0] - B[0], u = clamp((q - B[0]) / h), u2 = u * u, u3 = u2 * u, g = (n) => { const m0 = i ? (D[n] - A[n]) / (D[0] - A[0]) * h : 0, m1 = E === D ? D[n] - B[n] : (E[n] - B[n]) / (E[0] - B[0]) * h; return (2 * u3 - 3 * u2 + 1) * B[n] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * D[n] + (u3 - u2) * m1; };
-    const wob = smooth(q * 9), an = q * TAU * 4.2, x = g(1) + 0.10 * wob * Math.sin(an), y = g(2) + 0.09 * wob * Math.sin(an * 1.62 + 0.6), z = g(3) + 0.10 * wob * (Math.cos(an) - 1); return out.set(sp.x + (x * Math.cos(cr) + z * Math.sin(cr)), sp.y + foot + y, sp.z + (z * Math.cos(cr) - x * Math.sin(cr))); };
-  at(k, _p); at(Math.min(1, k + 0.012), _v).sub(_p); if (k > 0.985) { at(k - 0.012, _u); _v.copy(_p).sub(_u); } const fl = Math.sin(t * 52), bob = fl * 0.016 * smooth(k * 12); G.position.set(_p.x, _p.y - bob, _p.z); const hd = Math.atan2(_v.x, _v.z), hz = Math.hypot(_v.x, _v.z), turn = Math.atan2(Math.sin(hd - face), Math.cos(hd - face));
-  G.rotation.set(-Math.min(0.9, Math.atan2(_v.y, hz + 0.02)) * 0.55 - 0.25, face + turn * smooth(k * 12), 0.3 * Math.sin(k * 31) * smooth(k * 8), 'YXZ'); const a = 0.46 + 0.92 * fl; w[0].rotation.set(0.12 * Math.cos(t * 52), 0, a); w[1].rotation.set(0.12 * Math.cos(t * 52), 0, -a); };
-/* [when 0..1, left of the car, up, ahead], measured from the wiper. */
-const ROUTE = [[0, 0, 0, 0], [0.05, 0.05, 0.42, 0.25], [0.22, -5.09, 0.1, 2.5], [0.36, -5.38, 0.23, 2.67], [0.5, -5.49, 0.47, 2.72], [0.62, -5.52, 0.5, 2.63], [0.74, -5.66, 0.39, 2.35], [0.88, -6.51, 0.85, 1.59], [1.0, -8.2, 2.01, 0.03]];
-const tickButterfly = () => { if (!BF.ready || !BF.on) return; const c = BF.car; if (c && !BF.fresh && (Math.hypot(c.x - BF.cx, c.z - BF.cz) > 0.6 || c.visible === false)) { spot.hide(); return; } if (!BF.fresh) poseButterfly(BF.k, c); BF.fresh = false; };
-
 /* ================================================================ BUILD AND KEEP ALIVE
    A set piece that the director is not touching this frame still sways, flickers and drifts. */
 SSM.module({ name: 'setsA', order: 60, label: 'Setting out three cones',
-  build() { const L = fireLight.L = new T.PointLight('#ff9a40', 0, 60, 2); L.name = 'set piece light'; SSM.scene.add(L); [['cones', buildCones], ['rocket', buildRocket], ['collapse', typeof buildCollapse === 'function' && buildCollapse], ['commits', typeof buildCommits === 'function' && buildCommits], ['butterfly', typeof buildButterfly === 'function' && buildButterfly]].forEach(([n, f]) => { const t = performance.now(); if (f) SSM.safe('setsA.' + n, f); ms[n] = Math.round(performance.now() - t); }); },
-  update(dt) { tickCones(dt); tickRocket(); tickCollapse(); tickButterfly(); if (fireLight.L && fireLight.L.intensity && SSM.wall - (fireLight.used || 0) > 0.2) fireLight.L.intensity = 0; } });
+  build() { const L = fireLight.L = new T.PointLight('#ff9a40', 0, 60, 2); L.name = 'set piece light'; SSM.scene.add(L); [['cones', buildCones], ['rocket', buildRocket], ['collapse', typeof buildCollapse === 'function' && buildCollapse], ['commits', typeof buildCommits === 'function' && buildCommits]].forEach(([n, f]) => { const t = performance.now(); if (f) SSM.safe('setsA.' + n, f); ms[n] = Math.round(performance.now() - t); }); },
+  update(dt) { tickCones(dt); tickRocket(); tickCollapse(); if (fireLight.L && fireLight.L.intensity && SSM.wall - (fireLight.used || 0) > 0.2) fireLight.L.intensity = 0; } });
 const ms = sets.ms = {};
 })();

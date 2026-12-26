@@ -10,28 +10,41 @@
 </head>
 <body>
 <canvas id="view" aria-label="The game world"></canvas>
+<!-- Something to look at while the scripts arrive: over a slow connection that takes a quarter of a minute. The game takes this away again as soon as it has a loading bar of its own. -->
+<div id="soon" role="status" style="position:fixed;inset:0;display:grid;place-content:center;gap:12px;padding:0 24px;text-align:center;background:#17172a;color:#fff4dc;font:22px/1.3 'Barlow Condensed',sans-serif"><b style="font:400 clamp(34px,7vw,84px)/1 Anton,Impact,sans-serif;color:#ffd23f">SUNSHINE STATE MACHINE</b><span>Loading, about 7 MB</span><noscript>This game needs JavaScript and a computer or phone that can draw 3D in the browser.</noscript></div>
 <div id="hud"></div>
-<noscript>This game needs JavaScript and a computer or phone that can draw 3D in the browser.</noscript>
 <script src="vendor/three.min.js"></script>
 <script src="js/core.js"></script>
 <script src="js/pace.js"></script>
+<script src="js/garden-ground.js"></script>
 <script src="js/layout.js"></script>
 <script src="js/cast.js"></script>
 <script src="js/story.js"></script>
+<script src="js/garden-words.js"></script>
 <script src="js/sky.js"></script>
 <script src="js/ground.js"></script>
 <script src="js/flora.js"></script>
 <script src="js/town.js"></script>
 <script src="js/places-a.js"></script>
 <script src="js/places-b.js"></script>
+<script src="js/garden-data.js"></script>
+<script src="js/garden-data-leaves.js"></script>
+<script src="js/garden.js"></script>
 <script src="js/prints.js"></script>
 <script src="js/people.js"></script>
 <script src="js/vehicles.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/figment-data.js"></script>
+<script src="js/figment.js"></script>
+<script src="js/garden-calls.js"></script>
+<script src="js/garden-birds-data.js"></script>
+<script src="js/garden-birds.js"></script>
+<script src="js/garden-brackets.js"></script>
 <script src="js/sets-a.js"></script>
 <script src="js/sets-b.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/play.js"></script>
+<script src="js/garden-visit.js"></script>
 <script src="js/missions-a.js"></script>
 <script src="js/missions-b.js"></script>
 <script src="js/missions-c.js"></script>
@@ -40,6 +53,7 @@
 <script src="js/presenter.js"></script>
 <script src="js/main.js"></script>
 <script>
+document.getElementById('soon').remove();
 /* An old browser cannot read these files at all, and would only show an empty page. */
 if (!window.THREE || !window.SSM || !SSM.boot || !SSM.touch || !SSM.play) document.getElementById('hud').innerHTML = '<p style="position:fixed;left:8%;right:8%;top:30%;color:#fff4dc;font:22px/1.4 sans-serif">This game needs a newer browser. On a phone or tablet, please update it, or try another one. On an iPhone or iPad that means iOS 16.4 or later.</p>';
 </script>

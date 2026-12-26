@@ -20,10 +20,10 @@ const A = SSM.auto = { t: 0, total: TALK, held: false, rate: 0, i: -1, beats, sc
 const wordsOf = (b) => b.words || (typeof b.say === 'string' ? b.say.split(/\s+/).filter(Boolean).length : 12);
 
 /* ---------- fit the script to exactly ten minutes ----------
-   First the pauses give way (never below 60 percent), then the talking speeds up. */
+   First the pauses give way, but never below 66 percent: a joke needs the moment after it. Then the talking speeds up. */
 A.compile = () => {
   let talk = 0, pads = 0; for (const b of beats) { b.n = wordsOf(b); b.speech = b.n ? b.n / PACE + GAP : 0; talk += b.speech; pads += b.pad || 0; }
-  const kp = clamp((TALK - talk) / pads, 0.6, 1.6), kt = (TALK - pads * kp) / talk; let t = 0;
+  const kp = clamp((TALK - talk) / pads, 0.66, 1.6), kt = (TALK - pads * kp) / talk; let t = 0;
   for (const b of beats) { b.t0 = t; b.talkFor = b.speech * kt; b.dur = b.talkFor + (b.pad || 0) * kp; t += b.dur; b.t1 = t; }
   scenes.forEach((s, i) => { const mine = beats.filter(b => b.sc === s.id); s.i = i; s.first = beats.indexOf(mine[0]); s.last = beats.indexOf(mine[mine.length - 1]); s.t0 = mine[0].t0; s.t1 = mine[mine.length - 1].t1; mine.forEach(b => { b.s = s; }); });
   A.wordsPerMinute = Math.round(beats.reduce((a, b) => a + b.n, 0) / (talk * kt) * 60); A.pauses = kp;
@@ -67,6 +67,7 @@ const cuts = (list) => (k, t) => { let i = list.length - 1; while (i > 0 && k < 
 /* ---------- people and cars, safely ---------- */
 const M = (n) => SSM[n] || {};
 const who = (id) => M('people').cast && M('people').cast[id];
+const seen = (id, on) => { const P = who(id); if (P) P.show(on); };   /* the presenters' rehearsal window has the clock and the words but nobody in it */
 const hero = () => M('vehicles').hero || NOBODY; const NOBODY = { x: 0, y: 0, z: 0, ry: 0 };
 const cars = {}; const car = (id, type, o) => { if (!cars[id] && M('vehicles').spawn) cars[id] = SSM.vehicles.spawn(type, Object.assign({ x: 0, z: 0, ry: 0 }, o)); return cars[id]; };
 const face = (id, e) => { const P = who(id); if (P) P.face(e); };
@@ -88,7 +89,7 @@ const once = new Set(); const at = (key, cond, fn) => { if (cond) { if (!once.ha
 const life = (traffic, crowd) => { if (M('vehicles').traffic) SSM.vehicles.traffic.set(traffic); if (M('people').crowd) SSM.people.crowd.set(crowd); };
 const learn = (n) => { if (M('town').setLearn) SSM.town.setLearn(n); };
 /* THE HOUSE and three cones, set up beside the road. */
-const HOUSE = { t11: [-226, -227, PI], c7: [-29, -221, PI], p10: [-74, -27, 0], a12: [92, 116, -PI / 2, 8], r8: [139.5, -17, 0], d8: [331, 268, PI / 2] };
+const HOUSE = { t11: [-226, -227, PI], c7: [-29, -221, PI], p10: [-74, -27, 0], a12: [92, 116, -PI / 2, 8], r8: [139.5, -17, 0], d12: [331, 268, PI / 2] };
 const cones = (id) => { const h = HOUSE[id]; sets('cones').place(h[0], h[1], h[2], h[3] || 0); const o = pt(h[0], h[1], h[2]), p = rel(o, 0, 0, -1.5); stand('hustler', p[0], p[2], h[2], 'point', 'smile', h[3]); };
 const conesCam = (id, side = 2.6) => (k) => { const h = HOUSE[id], o = pt(h[0], h[1], h[2], h[3] || 0); return { p: rel(o, lerp(side, side * 0.4, smooth(k)), 1.7, lerp(6.4, 5.4, smooth(k))), l: rel(o, 0, 1.28, 0), f: 47, h: 0.012 }; };
 const conesUp = (id, k) => { const b = byId[id]; sets('cones').set(k, { word: b.cone[0], sub: b.cone[1], last: b.cone[0] === 'JUDGMENT', none: b.cone[0] === 'NOTHING' }); };
@@ -120,7 +121,7 @@ BE.t1 = { in() { stand('salter', -303, -232.4, PI / 2, 'walk'); stand('murray', 
 const CARD = (id) => ({ name: SSM.CAST[id].name, role: SSM.CAST[id].tagline || SSM.CAST[id].role, color: SSM.CAST[id].color });
 BE.t3 = { in() { besideCar(); face('murray', 'smile'); look('salter', 'murray'); anim('murray', 'point', { aim: { x: -286.9, y: 0.95, z: -228 } }); }, cam: move([-281.2, 1.7, -225.4], [-282.0, 1.6, -224.9], [-287.0, 1.05, -226.8], [-287.0, 1.05, -226.1], 48, 46) /* turning a little to the left, so that salter does not slide out of the picture */ };
 const term = (n) => ({ k: 'file', name: 'THE CAR', lines: ['> OPEN THE DOOR', 'I DON\u2019T KNOW THE WORD \u201cOPEN.\u201d', '> open car', 'IT HAS NO ROOF. YOU ARE ALREADY IN IT.', '> start engine', 'SYNTAX ERROR ON LINE 1.', '> start engine;', 'VROOM.'].slice(0, n) });
-BE.t4 = { in() { besideCar(); stand('salter', -286.64, -226.86, { x: -286.64, z: -228 }, 'idle'); anim('salter', 'typing', { high: 0.23 }); who('murray').show(false); }, up(k) { at('tm1', k < 0.62, () => hud.card(term(1))); at('tm2', k >= 0.62, () => { hud.card(term(2)); fx('error'); }); }, cam: ride(hero, [[-2.4, 1.95, 3.4], [-2.0, 1.9, 3.0]], [0.45, 1.25, 1.2], 42, 0.01) };
+BE.t4 = { in() { besideCar(); stand('salter', -286.64, -226.86, { x: -286.64, z: -228 }, 'idle'); anim('salter', 'typing', { high: 0.23 }); seen('murray', false); }, up(k) { at('tm1', k < 0.62, () => hud.card(term(1))); at('tm2', k >= 0.62, () => { hud.card(term(2)); fx('error'); }); }, cam: ride(hero, [[-2.4, 1.95, 3.4], [-2.0, 1.9, 3.0]], [0.45, 1.25, 1.2], 42, 0.01) };
 BE.t5 = { in() { besideCar(); stand('salter', -288.3, -223.7, { x: -281, z: -224.4 }, 'idle'); /* close behind murray: the picture moves over for the card, and salter would be cut in half by its edge */ anim('murray', 'shrug'); face('murray', 'tired'); hud.card(term(4)); }, cam: close('murray', 0.6, 2.2) };
 BE.t6 = { in() { besideCar(); stand('victorianist', -283, -223, { x: -289, z: -223.5 }, 'armsCrossed', 'skeptic'); look('salter', 'victorianist'); look('murray', 'victorianist'); }, cam: (k) => close('victorianist', lerp(-0.79, -0.70, k), 1.75)(k) /* straight in, so that the bun stays between two palms and none grows out of it */ };
 BE.t7 = { in() { stand('senior', -283.6, -231.6, { x: -289, z: -226 }, 'talk', 'worried'); }, cam: close('senior', 0.7, 1.9) };
@@ -200,7 +201,7 @@ SC.approve = { in() { hero().show && hero().show(true); sky('golden', 2); skySet
   out() { sets('collapse').set(0); sets('commits').set(0); if (cars.jumper) cars.jumper.show(false); if (cars.beside) cars.beside.show(false); if (SSM.post) SSM.post.blur = 0; SSM.slow = 1; } };
 BE.a1 = { in() { inCar(); anim('salter', 'read'); if (who('salter')) who('salter').hold('paper'); }, cam: cuts([[0, ride(hero, [[12, 7, 10], [9, 4.5, 8]], [0, 1, 0], 46, 0.02)], [0.55, ride(hero, [[2.24, 1.58, 0.70], [2.16, 1.57, 0.62]], [0.32, 1.27, -0.42], 44, 0.02)] /* over murray's door: salter reads behind them, and nobody holds the wheel */]) };
 BE.a2 = { in() { inCar(); anim('salter', 'shrug'); }, cam: ride(hero, [[0.02, 1.62, -1.0], [0.02, 1.6, -0.9]], [0, 1.25, 5], 66) };
-BE.a3 = { in() { inCar(); anim('murray', 'talk'); }, cam: ride(hero, [[-0.03, 1.60, 1.84], [-0.06, 1.58, 1.70]], [-0.36, 1.18, 0], 40, 0.03) };
+BE.a3 = { in() { inCar(); anim('murray', 'talk'); if (SSM.vote('upload') === 1) face('salter', 'worried'); }, cam: ride(hero, [[-0.03, 1.60, 1.84], [-0.06, 1.58, 1.70]], [-0.36, 1.18, 0], 40, 0.03) };
 BE.a4 = { in() { const V = car('beside', 'scooter', { color: '#2f7d4f' }), P = who('driver'); if (V && P) { V.show(true); P.stop(); P.show(true); P.sit(V, 0); P.anim('drive'); P.face('tired'); used.add('driver'); P.look(hero()); } }, up() { const V = cars.beside; if (V && V.place) { const s = SC.approve.end - SC.approve.j.total + SC.approve.j(A.t).s, x = -552 + s + 0.6; V.place(x, 119.4, PI / 2, { y: deckY(x), speed: SC.approve.j(A.t).v }); } }, cam: () => { const V = cars.beside || hero(); return { p: rel(V, 1.5, 1.6, 2.0), l: rel(V, 0, 1.45, 0), f: 40, h: 0.04 }; } };
 const ASKS = ['PLAY MUSIC?', 'ADJUST MIRROR?', 'READ YOUR EMAIL?', 'REPLY TO YOUR EMAIL?', 'INSTALL LEFT TURN?', 'REWRITE THE SYLLABUS?', 'TELL THE DEAN?', 'DELETE OLD FILES?'];
 BE.a5 = { in() { if (cars.beside) cars.beside.show(false); inCar(); anim('salter', 'phone'); if (who('salter')) who('salter').hold('phone'); }, up(k) { const n = Math.min(ASKS.length - 1, Math.floor(k * k * ASKS.length)); for (let i = 0; i <= n; i++) at('ask' + i, true, () => { hud.toast(ASKS[i] + '  YES', { kind: 'approve' }); fx('stamp', { pitch: 1 + i * 0.06, vol: 0.6 }); }); }, cam: cuts([[0, close('salter', -1.5, 1.6, 40)], [0.5, ride(hero, [[-2.2, 1.2, -4.6], [-2.6, 1.0, -5.4]], [0, 1.1, 5], 56, 0.09)]]) };
@@ -220,7 +221,7 @@ BE.a12 = { in() { cones('a12'); }, up(k) { conesUp('a12', k); }, cam: conesCam('
 SC.orchestrate = { in() { sky('golden', 3); skySet({ wall: 0.46, clouds: 0.7, storm: 0.22, wind: 0.8 }, 3); learn(4); life(6, 30); hero().stage && hero().stage(4); parked(168, -6, -PI / 2) /* clear of the legs of the big street sign */; sets('cones').show(false); stand('salter', 151.5, -20, { x: 155, z: -10 }, 'idle'); stand('murray', 154, -19.4, { x: 155, z: -10 }, 'idle'); stand('victorianist', 149, -19, { x: 155, z: -10 }, 'armsCrossed', 'skeptic'); },
   up() { sets('fleet').set(A.t - T0('r1')); }, out() { sets('fleet').set(-1); } };
 BE.r1 = { in() { anim('murray', 'point'); hud.toast('12 AGENTS DISPATCHED', { kind: 'approve' }); fx('fanfare'); }, cam: cuts([[0, move([155, 3, -6], [155, 14, -2], [155, 6, -40], [155, 22, -140], 54)], [0.5, move([188, 20, 22], [180, 27, 28], [150, 0, -24], [148, 0, -14], 50)]]) };
-BE.r2 = { in() { anim('salter', 'talk'); who('murray').show(false); }, cam: move([152.6, 1.75, -14.2], [152.4, 1.7, -14.8], [151.4, 1.4, -20], [151.4, 1.4, -20], 38, 36) };
+BE.r2 = { in() { anim('salter', 'talk'); seen('murray', false); }, cam: move([152.6, 1.75, -14.2], [152.4, 1.7, -14.8], [151.4, 1.4, -20], [151.4, 1.4, -20], 38, 36) };
 BE.r3 = { in() { hud.card(null); stand('labor', 162, -19, { x: 157, z: -13 }, 'armsCrossed', 'skeptic'); }, cam: close('labor', 0.6, 1.9) };
 BE.r5 = { cam: move([186, 9, 6], [126, 15, 8], [155, 9, -60], [155, 12, -90], 50) };
 BE.r6 = { in() { hud.card(null); stand('evangelist', 146, -14, { x: 152, z: -18 }, 'talk', 'angry'); look('salter', 'evangelist'); look('murray', 'evangelist'); SSM.hear('THE EVANGELIST', SSM.TALK.evangelist.q); }, cam: close('evangelist', -0.6, 1.9) };
@@ -242,7 +243,7 @@ BE.f4 = { in() { hud.card(null); stand('chair', 262.2, -78.4, { x: 256, z: -84 }
   cam: close('chair', 0.70, 1.15, 35, 0.12, -0.02) };
 BE.f5 = { in() { anim('murray', 'point'); fx('thunder', { vol: 0.5 }); }, up(k) { bigCone(k); }, cam: (k) => ({ p: [259.4, 1.5, -74.6], l: [259.4 + lerp(3, 0.4, smooth(k * 1.6)), lerp(5, 30, smooth(k * 1.6)), -74.6 + 0.9], f: 62, h: 0.01 }) };
 /* "That is what a cone looks like from underneath": an enormous traffic cone comes down over the camera. */
-let CONE = null; const bigCone = (k) => { if (!CONE) { /* made while loading, and hidden until it is wanted */ const pts = [[1.1, 21], [1.25, 20.8], [4.0, 9], [5.9, 1.0], [8.4, 0.8], [8.4, 0]].map(p => new THREE.Vector2(...p)), g = new THREE.LatheGeometry(pts, 64), n = g.attributes.position, c = new Float32Array(n.count * 3), a = new THREE.Color('#ff6a13'), w = new THREE.Color('#fff4dc'), q = new THREE.Color(); for (let i = 0; i < n.count; i++) { const y = n.getY(i); q.copy(a); q.toArray(c, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+let CONE = null; const bigCone = (k) => { if (!CONE) { /* made while loading, and hidden until it is wanted */ if (!SSM.world) return; const pts = [[1.1, 21], [1.25, 20.8], [4.0, 9], [5.9, 1.0], [8.4, 0.8], [8.4, 0]].map(p => new THREE.Vector2(...p)), g = new THREE.LatheGeometry(pts, 64), n = g.attributes.position, c = new Float32Array(n.count * 3), a = new THREE.Color('#ff6a13'), w = new THREE.Color('#fff4dc'), q = new THREE.Color(); for (let i = 0; i < n.count; i++) { const y = n.getY(i); q.copy(a); q.toArray(c, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3));
     const m = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, emissive: '#ff5a0a', emissiveIntensity: 0.12 }); CONE = new THREE.Group(); CONE.add(new THREE.Mesh(g, m)); for (const [y0, y1] of [[6.2, 9.4], [12.4, 15.2]]) { const rad = (y) => y > 9 ? lerp(4.0, 1.25, (y - 9) / 11.8) : lerp(5.9, 4.0, (y - 1) / 8), b = new THREE.Mesh(new THREE.CylinderGeometry(rad(y1) - 0.05, rad(y0) - 0.05, y1 - y0, 64, 1, true), new THREE.MeshStandardMaterial({ color: w, roughness: 0.5, side: THREE.DoubleSide, emissive: '#fff4dc', emissiveIntensity: 0.18 })); b.position.y = (y0 + y1) / 2; CONE.add(b); } CONE.traverse(o => { if (o.isMesh) o.castShadow = true; }); SSM.scene.add(CONE); }
   if (CONE) { CONE.visible = k > 0; CONE.position.set(259.4, lerp(34, 1.2, smooth(clamp(k * 1.35))), -74.2); } };
 
@@ -269,29 +270,113 @@ BE.j9 = { in() { stand('senior', 346.8, -54.4, { x: 344.4, z: -55.6 }, 'idle', '
 BE.j10 = { in() { stand('salter', 344.2, -55.8, { x: 346.8, z: -54.4 }, 'idle', 'worried'); look('salter', 'senior'); const P = who('senior'); if (P) { P.m.fidget = null; P.fidT = 99; } /* the camera is close behind the student, and a raised arm would hide the apology */ }, cam: over('salter', 'senior', 1.15, 0.62, 0.05, 24) };
 BE.j11 = { cam: move([345, 2.4, -45], [345, 26, -36], [345, 3, -70], [345, 27, -140], 56, 62) };
 
-/* ---------------------------------------------------------------- READ */
+/* ---------------------------------------------------------------- READ
+   Our garden, at dawn, with the power still out. The garden is real; what stands here is a light copy of a 3D
+   model of it (garden.js). Figment walks in front, everybody else walks behind, and as everywhere on autopilot
+   all of it is worked out from the clock: the dog, the birds, the brackets and every step. */
 const PLAZA = pt(339, 262, 0);
-SC.read = { in() { sky('dawn', 0.1); learn(6); life(0, 10); SSM.u.uPower.value = 0; SSM.game.scrutiny = 0; hero().stage && hero().stage(6); parked(PLAZA.x, PLAZA.z, PLAZA.ry); sets('cones').show(false); inCar(); }, up() { sets('butterfly').set(A.t < T0('d9') ? 0 : span(T0('d9'), T1('d9')), { car: hero() }); }, out() { SSM.u.uPower.value = 1; } };
-BE.d1 = { in() { inCar(); face('salter', 'smile'); const b = sets('butterfly').spot; if (b && b.x != null) look('salter', b); }, cam: ride(hero, [[-1.1, 1.75, 5.4], [-0.66, 1.35, 2.3]], [[-0.3, 1.15, 0.4], [-0.50, 1.17, 0.757]], 32, 0.006) };
-BE.d2 = { cam: ride(hero, [[-0.20, 1.41, 2.06], [-0.24, 1.40, 1.95]], [-0.20, 1.24, 0.1], 37, 0.004) }; /* from the middle, so that the mirror and the permit hang between the two faces, and low, so that the frame does not cut murray's hair */
-const morning = () => { stand('salter', 336.4, 265.6, { x: 339, z: 264 }, 'idle', 'neutral'); stand('murray', 341.6, 265.8, { x: 339, z: 264 }, 'idle', 'neutral'); };
+const DOG = new Proxy({}, { get: (o, k) => (...a) => { const f = M('figment'); return f.ready && f[k] ? f[k](...a) : undefined; } });
+const brackets = new Proxy({}, { get: (o, k) => (...a) => { const b = M('brackets'); return b[k] ? b[k](...a) : undefined; } });
+const part = (id) => { if (M('garden').part) SSM.garden.part(id); };   /* hold the leaves aside in front of something; nothing lets go */
+const things = (id) => (M('garden').at || {})[id] || { x: 160, y: 2, z: 338, r: 1 };
+/* The ways they walk. Where the path is narrow they go one behind the other, so that nobody treads in a bed. */
+const WAYS = {
+  dock: [[154, 377.7], [150.2, 377.2], [149.35, 374.6], [150.0, 371], [150.8, 368.4], [151.05, 366.6], [151.05, 362.6]],
+  arch: [[144.7, 334.4], [145.4, 330.2], [145.5, 327.0], [147.0, 325.85], [148.6, 326.15], [150.0, 326.7], [151.5, 327.0], [153.0, 327.25], [155.2, 327.2]],
+  wood: [[143.3, 346.6], [144.2, 350.2], [144.0, 353.6], [143.8, 356.6], [145.1, 360.2], [147.4, 362.8], [150.6, 363.9]]
+};
+const narrow = () => SSM.camera.aspect < 1;   /* a phone held upright: some pictures have to be wider there to hold what they are about */
+const onWay = (n) => path('garden-' + n, WAYS[n], { radius: 1.6 }), dogWay = {};
+const dogAlong = (n, s, o) => { if (!M('figment').ready) return; const p = dogWay[n] || (dogWay[n] = SSM.figment.path(WAYS[n], { gait: 'trot', radius: 1.6 })); DOG.ride(p, clamp(s, 0, p.length), o); };
+/* Someone walking: s metres along the way, `side` metres to the right of its middle, at v metres a second. The legs are
+   worked out from the distance too, so no foot slides and no jump shows. */
+const stroll = (id, n, s, side, v) => { const P = who(id); if (!P) return; const q = onWay(n).at(s, side), step = Math.min(0.56 + 0.52 * v / (P.scale || 1), 1.33) * (P.scale || 1); P.place(q.x, q.z, q.ry); if (P.m) P.m.ph = ((s / step) % 1 + 1) % 1; };
+const walkers = (n, ids = ['salter', 'murray', 'victorianist']) => ids.forEach(id => { const q = onWay(n).at(0); stand(id, q.x, q.z, q.ry, 'walk'); });
+/* Only air and birds at first; the radio comes on when the walk has begun, and goes off again for chapter nine. */
+let radioOn; const radio = (id) => { if (radioOn !== id) { radioOn = id; if (M('audio').station) SSM.audio.station(id); } };
+/* It gets lighter while they walk. Between the house and the leaves it is still dim, so there the picture is taken with the
+   lens further open: `exposure` is how far. All of it changes on a cut, where nobody sees it move. The haze is thinner in the first
+   picture of the whole garden, which is taken from far away: a weak projector would make one grey of it. */
+const LIGHT = [['d0', 6.5, 1.05], ['d1', 6.55, 1.2], ['d2', 6.6, 1.4], ['d3', 6.8, 1.35], ['d3b', 6.8, 1.6], ['d4', 6.8, 1.75], ['d6', 6.8, 1.6], ['d7', 7.0, 1.6], ['d10', 6.8, 1.25], ['d12', 7.0, 1.05]];
+let lit = null; const light = () => { let n = LIGHT[0]; for (const l of LIGHT) if (A.t >= T0(l[0])) n = l; const e = n[0] === 'd6' && A.t - T0('d6') > D6()[2] ? 1.1 : n[0] === 'd2' && !sent() ? 1.2 : n[2], mist = n[0] === 'd1' ? 0.5 : 0.85, key = [n[1], e, mist].join(); if (lit !== key) { lit = key; skySet({ hour: n[1], exposure: e, mist }, 0); } };
+const CALL = 0.25;   /* seconds into the chapter: a sandhill crane, recorded in the garden */
+SC.read = { in() { sky('dawn', 0.1); skySet({ hour: 6.5, mist: 0.85, clouds: 0.3, bow: 0 }, 0.1); learn(6); life(0, 0); SSM.u.uPower.value = 0; SSM.game.scrutiny = 0; hero().stage && hero().stage(6); parked(PLAZA.x, PLAZA.z, PLAZA.ry); sets('cones').show(false); brackets.clear(); part(); stake(-1); DOG.wear('avocado'); DOG.show(true); radioOn = undefined; radio(null); lit = null; },
+  up(t) { light(); radio(A.t < T0(sent() ? 'd2' : 'd3') || A.t > T0('d10') - 0.4 && A.t < T0('d12') ? null : 'public'); if (M('gardenBirds').moment) SSM.gardenBirds.moment(t + 12 /* by then it stands up straight */, { crane: t - CALL }); at('crane', t > CALL, () => { const b = (M('gardenBirds').at || {}).crane; if (b && !A.seeking && M('audio').call) SSM.audio.call('crane', { x: b.x, y: b.y, z: b.z, vol: 1 }); }); },
+  out() { SSM.u.uPower.value = 1; skySet({ exposure: 1 }, 0.1); brackets.clear(); part(); stake(-1); DOG.show(false); if (M('gardenBirds').moment) SSM.gardenBirds.moment(null); } };
+
+/* The label in the bed: a wooden stake, and on it whatever the room decided. -1: not there; 0: an empty label; 1: a guess, in
+   brackets; 2: ID OPEN; 3: refused, so the stake stands there with no label. */
+let STAKE = null; const stake = (n) => { if (!STAKE) { /* made while loading, and hidden until it is wanted */ if (!SSM.world) return; STAKE = new THREE.Group(); const wood = new THREE.MeshStandardMaterial({ color: '#b98d55', roughness: 0.85 }), post = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.9, 0.03), wood); post.position.y = 0.33; post.castShadow = true; STAKE.add(post); STAKE.plate = SSM.liveSign({ w: 0.62, h: 0.26, y: 0.42, z: 0.022, glow: false, parent: STAKE, px: 900 }); STAKE.position.set(146.12, 0, 346.88); STAKE.rotation.y = -2.62; SSM.scene.add(STAKE); }
+  STAKE.visible = n >= 0; if (n < 0) return; STAKE.position.y = SSM.groundY(STAKE.position.x, STAKE.position.z, 3); STAKE.plate.mesh.visible = n !== 3;
+  if (n !== 3) STAKE.plate.draw((c, w, h) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, w, h); c.strokeStyle = '#17172a'; c.lineWidth = h * 0.035; c.strokeRect(h * 0.06, h * 0.06, w - h * 0.12, h * 0.88); const word = ['', '[ YOUR GUESS ]', 'ID OPEN'][n]; if (!word) return; c.fillStyle = '#17172a'; c.textAlign = 'center'; c.textBaseline = 'middle'; SSM.fitText(c, word, 'poster', h * 0.62, w * 0.88); c.fillText(word, w / 2, h * 0.53); }, 'stake' + n); };
+
+/* Dawn: the lake, somebody walking behind a dog, and the crane that has been calling all the while. */
+const byLake = (t) => { const s = 2.6 + 0.8 * t; stroll('salter', 'dock', s, 0.40, 0.8); stroll('murray', 'dock', s - 0.25, -0.42, 0.8); stroll('victorianist', 'dock', s - 1.9, 0.05, 0.8); dogAlong('dock', s + 1.7); };
+BE.d0 = { in() { walkers('dock'); }, up(k, t) { byLake(t); }, cam: cuts([[0, move([136, 1.05, 377.4], [137.2, 1.1, 376.8], [160, 2.5, 369.4], [160, 2.4, 369.4], 38)], [0.56, move([171.5, 1.62, 316.3], [171.7, 1.6, 316.2], [175.5, 2.16, 314.1], [175.5, 2.16, 314.1], 40, 38)]]) };
+/* "This is our garden": all of it, from over the lake. Then the face of whoever says that it is real. */
+BE.d1 = { in() { walkers('dock'); }, up(k, t) { byLake(t + byId.d0.dur); }, cam: cuts([[0, move([152.4, 3.0, 390.5], [152.2, 2.9, 387.5], [154.2, 2.7, 360], [154.0, 2.7, 360], 46)], [0.44, close('salter', -0.5, 2.3, 34)]]) };
+/* Through the arch, and then over the stepping stones. They keep to different sides of the path, so that nobody walks hidden behind
+   somebody else. The second picture is a little further on, and they change sides on the cut, where nobody sees it. */
+const STONES = 0.47, byArch = (t) => { const on = t > STONES * byId.d2.dur, s = (on ? 7.5 : 5.3) + 0.75 * t, [m, a, v] = on ? [-0.3, 0.55, -0.65] : [-0.45, 0.4, -0.05]; stroll('murray', 'arch', s, m, 0.75); stroll('salter', 'arch', s - 1.2, a, 0.75); stroll('victorianist', 'arch', s - 2.5, v, 0.75); dogAlong('arch', s + 2.1); };
+/* If the room refused to send the film, this beat belongs to Salter, who sent it: standing still at the near end of the dock, with
+   nobody else in the picture and no radio. First the face, then, from the deck, how alone they are there; and there the picture
+   stays, for the words and for the silence after them. */
+const sent = () => SSM.vote('upload') !== 3;
+const others = (v) => { ['murray', 'victorianist'].forEach(id => { const P = who(id); if (P) P.show(v); }); DOG.show(v); };
+BE.d2 = { in() { if (sent()) walkers('arch'); else { others(false); stand('salter', 151.05, 364.0, { x: 151.5, z: 360 }, 'idle', 'worried'); } }, up(k, t) { if (sent()) byArch(t); }, cam: (k, t) => (sent() ? ARCH : ALONE)(k, t) };
+const NEARER = move([156.4, 2.15, 326.9], [156.4, 2.0, 326.9], [150.0, 1.7, 326.9], [150.0, 1.85, 326.9], 40), ALONE = cuts([[0, close('salter', -0.3, 1.75, 32)], [0.44, move([152.1, 2.6, 361.0], [152.35, 2.8, 360.2], [150.9, 1.42, 364.6], [150.9, 1.42, 364.6], 43)]]),
+  ARCH = cuts([[0, move([149.5, 2.2, 320.7], [149.2, 2.15, 321.1], [146.6, 1.75, 327.0], [146.6, 1.75, 327.0], 44, 42)], [STONES, NEARER]]);
+/* Many details, quickly. */
+BE.d3 = { in() { ['salter', 'murray', 'victorianist'].forEach(id => { const P = who(id); if (P) P.show(false); }); DOG.show(false); if (!A.seeking) hud.toast('ON THIS SCREEN: A LIGHTER COPY', { kind: 'default' }); }, cam: cuts([[0, move([172.9, 2.5, 316.6], [172.7, 2.5, 316.9], [174.6, 2.1, 317.8], [174.6, 2.15, 317.8], 40)], [0.24, move([147.0, 2.3, 321.0], [147.2, 2.4, 320.9], [149.7, 2.55, 323.4], [149.7, 2.6, 323.4], 42)], [0.48, move([170.6, 2.3, 310.6], [170.9, 2.35, 310.7], [175.2, 1.75, 313.4], [175.2, 1.75, 313.4], 44)], [0.72, move([149.9, 0.5, 375.3], [150.1, 0.25, 375.15], [150.5, -0.3, 374.8], [150.5, -0.3, 374.8], 34, 26)]]) };
+const byDoor = () => { DOG.show(true); stand('salter', 155.1, 326.6, { x: 154.2, z: 322 }, 'idle', 'neutral'); stand('murray', 155.6, 328.0, { x: 158.7, z: 329.5 }, 'idle', 'neutral'); stand('victorianist', 155.7, 329.5, { x: 158.7, z: 329.5 }, 'idle', 'neutral'); DOG.pose('sit', 4 + A.t - T0('d3b'), { at: [155.0, 328.9, 1.9], look: who('victorianist') }); };
+const alone = () => ['murray', 'victorianist'].forEach(id => { const P = who(id); if (P) P.show(false); });   /* nobody behind the speaker's ears */
+BE.d3b = { in() { byDoor(); alone(); face('salter', 'tired'); }, cam: close('salter', 0.35, 1.8, 32) };
+/* Round behind the stone Buddha. The leaves are held aside, and the camera ends over its shoulder, looking down at the back of the head. */
+const BUDDHA = [158.66, 2.24, 329.52], around = (a, r, up) => [BUDDHA[0] + Math.sin(a) * r, BUDDHA[1] + up, BUDDHA[2] + Math.cos(a) * r];
+const behind = (e) => ({ p: around(lerp(200, 348, e) * deg, lerp(1.7, 1.0, Math.sin(e * PI / 2)), lerp(0.2, 0.62, e)), l: [BUDDHA[0], BUDDHA[1] + lerp(-0.05, 0.0, e), BUDDHA[2]], f: lerp(38, 29, e), h: 0.006 });
+BE.d4 = { in() { byDoor(); others(false); seen('salter', false); seen('victorianist', true); part('stone-post'); look('victorianist', { x: 158.7, y: 2.3, z: 329.5 }); }, /* the two of them first, face to face, so that everybody knows whose back it is */
+  cam: (k, t) => { const go = byId.d4.talkFor * 0.8; return t < go ? narrow() ? close('victorianist', -0.5, 1.8, 34)(k) : move([157.2, 2.5, 326.5], [157.2, 2.48, 326.7], [157.25, 2.2, 329.8], [157.25, 2.2, 329.8], 43)(span(0, go, t)) : behind(smooth(span(go, go + 2.1, t))); } };
 /* a close-up with the speaker on the left, so that a card fits on the right */
 const aside = (id, side = 0.5, dist = 2.3, f = 38, shift = 0.1) => (k) => { const h = headOf(id), P = who(id), o = { x: h[0], y: h[1], z: h[2], ry: P ? P.ry : 0 }; return { p: rel(o, side, 0.02, lerp(dist, dist * 0.92, k)), l: rel(o, -shift, -0.08, 0), f, h: 0.012 }; };
-BE.d3 = { in() { morning(); stand('salter', 336.4, 265.6, { x: 340, z: 269 }, 'talk', 'neutral'); }, cam: aside('salter') };
-BE.d5 = { in() { morning(); stand('murray', 341.6, 265.8, { x: 346, z: 269.5 }, 'talk', 'neutral'); }, cam: aside('murray', 0.3) };
-BE.d6 = { in() { stand('grad', 344, 267, { x: 348.5, z: 269 }, 'talk', 'tired'); look('murray', 'grad'); SSM.hear('THE GRAD STUDENT', SSM.TALK.grad.q); }, cam: close('grad', 0.6, 1.9) };
-BE.d7 = { in() { stand('salter', 336.4, 265.6, { x: 334, z: 272 }, 'talk', 'neutral'); }, cam: move([335.9, 1.65, 268.9], [336.1, 1.62, 268.4], [337.0, 1.5, 265], [336.9, 1.5, 265], 46, 42) };
-BE.d8 = { in() { cones('d8'); }, up(k) { conesUp('d8', k); }, cam: conesCam('d8', 2.2) };
-BE.d9 = { in() { stand('victorianist', 335.0, 269.1, { x: 337.6, z: 268.4 }, 'talk', 'smile'); }, up() { conesUp('d8', 1); }, cam: move([337.6, 1.6, 268.3], [337.4, 1.6, 268.4], [331, 2.0, 268.4], [331, 2.0, 268.4], 50, 48) };
+/* The cuts fall on the words: the side that the photographs show, the back, and then whoever says so. */
+BE.d5 = { in() { byDoor(); alone(); part('stone-post'); }, cam: cuts([[0, (k) => ({ p: around(236 * deg, lerp(1.5, 1.42, k), 0.12), l: [BUDDHA[0], BUDDHA[1] - 0.06, BUDDHA[2]], f: 36, h: 0.006 })], [0.24, () => behind(1)], [0.46, aside('salter', -0.35, 2.2)]]) };
+/* A pair round the statue, on the words "square brackets"; then one round everything that is a guess; then one round the whole
+   garden, from the air. The last picture is the biggest of the chapter, so it gets the longest look: over three seconds after the pair has finished rising. */
+const D6 = () => { const a = byId.d6.talkFor, end = byId.d6.dur; return [a * 0.72, lerp(a, end, 0.12), lerp(a, end, 0.44), end]; };
+BE.d6 = { in() { byDoor(); part('stone-post'); },
+  up(k, t) { const [a, b, c] = D6(); if (t < b) /* one pair takes the first part of the count: slowly, to see it come out of the mulch */ brackets.set(0.4 * span(a + 0.1, a + 1.1, t), { only: ['stone-post'], words: false, face: [155, 326] }); else if (t < c) /* the statue's pair is still standing, and the others are on their way */ brackets.set(lerp(0.34, 1, span(b, c - 0.7, t)), { face: [154.7, 316] }); else brackets.set(1, { face: [160, 280], words: false }); brackets.big(span(c + 0.15, c + 1.3, t)); },
+  cam: (k, t) => { const [a, b, c, d] = D6(); return t < a ? aside('victorianist', -0.45, 2.0, 36, 0)(span(0, a, t)) : t < b ? move([156.9, 2.55, 327.2], [157.0, 2.6, 327.3], [158.6, 2.42, 329.6], [158.6, 2.42, 329.6], 50)(span(a, b, t)) : t < c ? move([154.7, 2.6, 317.6], [154.7, 5.4, 315.6], narrow() ? [157.4, 2.1, 326] : [152.9, 2.1, 326], narrow() ? [157.4, 1.7, 326] : [152.7, 1.7, 326], 58)(span(b, c, t)) : move([160, 47, 253], [160, 50, 249], [160, 14, 342], [160, 15, 342], narrow() ? 84 : 42)(span(c, d, t)); } };
+/* The shrub nobody will name, in its pot, with the dog and an empty label. Whoever speaks stands on the path beside it, and
+   the picture goes from one to the other on the words. The card is the photograph; the shrub is the model's. */
+const byShrub = (id) => { brackets.clear(); part('yellow-heads'); for (const n of ['salter', 'murray', 'victorianist']) { const P = who(n); if (P) P.show(false); } stand(id, 144.45, 346.3, { x: 145.2, z: 344.2 }, 'idle', 'neutral'); };
+const answered = () => stake(SSM.vote('label'));
+const shrub = (k) => ({ p: [lerp(145.6, 145.75, k), lerp(2.15, 2.1, k), lerp(345.3, 345.5, k)], l: [146.42, 1.72, 347.2], f: narrow() ? 66 : 44, h: 0.008 });
+BE.d7 = { in() { byShrub('salter'); }, up(k, t) { answered(); DOG.pose('sniff', t, { at: [146.62, 346.5, 0.3] }); }, cam: (k, t) => { const c = byId.d7.talkFor * 0.6; return t < c ? aside('salter', 0.3, 2.1)(span(0, c, t)) : shrub(span(c, byId.d7.dur, t)); } };
+BE.d8 = { in() { byShrub('murray'); }, up(k, t) { answered(); DOG.pose('sit', t + 1, { at: [146.62, 346.62, -2.6], look: { x: 145.7, y: 2.1, z: 345.5 } }); }, cam: (k, t) => { const c = byId.d8.talkFor * 0.5; return t < c ? shrub(1) : aside('murray', 0.3, 2.1)(span(c, byId.d8.dur, t)); } };
+/* Down the path to the lake, behind the dog. */
+BE.d9 = { in() { stand('salter', 143.9, 349.0, { x: 144.4, z: 352 }, 'idle', 'smile'); stand('murray', 144.35, 347.9, { x: 144.4, z: 352 }, 'idle', 'neutral'); seen('victorianist', false); waiting(); /* on the dock already, so that nobody is seen sitting down */ },
+  up(k, t) { const go = byId.d9.dur * 0.56, s = Math.max(0, t - go); if (t < go) DOG.pose('tilt', t - go * 0.6, { at: [144.4, 350.6, PI], on: 'sit', look: who('salter') }); else { dogAlong('wood', 3.6 + 0.8 * s); stroll('salter', 'wood', 1.9 + 0.7 * s, 0.3, 0.7); stroll('murray', 'wood', 1.0 + 0.7 * s, -0.32, 0.7); } },
+  cam: cuts([[0, aside('salter', 0.3, 2.0)], [0.56, (k) => ({ p: [144.3, 1.72, lerp(353.9, 354.1, k)], l: [144.1, 1.76, 349.5], f: 45, h: 0.01 })]]) };
+/* Chapter nine, on the bench at the end of the dock, with the sun coming up. */
+const benched = (id, x, z, ry, e) => { stand(id, x, z, ry, 'sit', e); const P = who(id); if (P && P.m) P.m.seatH = 0.45; };
+const waiting = () => benched('grad', 153.6, 377.0, -1.75, 'tired');
+const onDock = () => { waiting(); benched('salter', 152.1, 376.3, 0.35, 'neutral'); look('salter', 'grad'); DOG.pose('sit', 3 + A.t - T0('d10'), { at: [152.75, 377.45, 1.9], look: who('grad') }); SSM.hear('THE GRAD STUDENT', SSM.TALK.grad.q); };
+BE.d10 = { in() { onDock(); }, cam: move([151.7, 1.3, 378.2], [151.8, 1.28, 378.1], [153.5, 1.12, 377.0], [153.5, 1.12, 377.0], 36) };
+/* the question from close by, and then room for the answer */
+BE.d11 = { in() { onDock(); look('grad', 'salter'); }, cam: cuts([[0, over('salter', 'grad', 1.3, 0.85, 0.12, 27)], [0.68, move([148.3, 2.0, 380.6], [147.9, 2.15, 380.9], [153.1, 1.05, 376.4], [153.1, 1.1, 376.4], 38)]]) };
+BE.d12 = { in() { stake(-1); cones('d12'); }, up(k, t) { conesUp('d12', k); DOG.pose('sniff', t, { at: [332.4, 265.0, -0.5] }); }, cam: conesCam('d12', 2.2) };
+BE.d13 = { in() { stand('victorianist', 335.0, 269.1, { x: 337.6, z: 268.4 }, 'idle', 'smile'); }, up(k, t) { conesUp('d12', 1); DOG.pose('sit', t, { at: [332.4, 265.1, 1.1], look: who('victorianist') }); }, cam: move([337.6, 1.6, 268.3], [337.4, 1.6, 268.4], [331, 2.0, 268.4], [331, 2.0, 268.4], 50, 48) };
 
 /* ---------------------------------------------------------------- THE ROOM */
 const stage = () => M('placesB').stage || { x: 345, y: 1, z: 306, ry: PI };
 /* The big screen on the stage keeps the only score there is. */
 const scoreboard = () => { const big = M('placesB').stageScreen, n = SSM.game.heard.length; if (big && big.draw) big.draw((c, w, h) => { c.fillStyle = '#17172a'; c.fillRect(0, 0, w, h); c.textBaseline = 'middle'; [['QUESTIONS HEARD', n, '#ffd23f'], ['QUESTIONS SETTLED', 0, '#fff4dc']].forEach(([t, v, col], j) => { const y = h * (0.3 + 0.4 * j); c.fillStyle = col; c.textAlign = 'left'; c.font = (h * 0.2) + 'px Anton'; c.fillText(t, w * 0.06, y); c.textAlign = 'right'; c.font = (h * 0.32) + 'px Anton'; c.fillText(String(v), w * 0.94, y); }); }, 'score' + n); };
-SC.room = { up() { scoreboard(); }, in() { sky('dawn', 0.5); learn(6); life(0, 0); /* nobody strolls behind the stage during the last words */ SSM.u.uPower.value = 1; hero().stage && hero().stage(6); parked(PLAZA.x, PLAZA.z, PLAZA.ry); sets('cones').show(false); sets('audience').set(1); const s = stage(), at2 = (r, f) => { const q = rel(s, r, 0, f); return [q[0], q[2]]; }; const out = { x: s.x + Math.sin(s.ry) * 20, z: s.z + Math.cos(s.ry) * 20 };
-    stand('salter', ...at2(-1.4, 0.8), out, 'idle', 'neutral', s.y); stand('murray', ...at2(1.4, 0.8), out, 'idle', 'neutral', s.y); stand('victorianist', ...at2(4.2, 0), out, 'idle', 'neutral', s.y); ['senior', 'firstyear', 'labor', 'grad', 'librarian', 'poet', 'comp', 'toolmaker'].forEach((id, i) => stand(id, ...at2(-7.5 + (i % 2) * 15 + (i < 4 ? 0 : i % 2 ? 1.4 : -1.4), 7 + (i >> 1) * 1.5), s, 'idle', 'neutral')); }, out() { sets('audience').set(0); } };
+SC.room = { up() { scoreboard(); const s = stage(), q = rel(s, 0.1, 0, 0.55); if (A.t < HOOD()) DOG.pose('sit', 5 + A.t - T0('e1'), { at: [q[0], q[2], s.ry + 0.25, s.y] }); else dogOnHood(); }, in() { DOG.show(true); sky('dawn', 0.5); learn(6); life(0, 0); /* nobody strolls behind the stage during the last words */ SSM.u.uPower.value = 1; hero().stage && hero().stage(6); parked(PLAZA.x, PLAZA.z, PLAZA.ry); sets('cones').show(false); sets('audience').set(1); const s = stage(), at2 = (r, f) => { const q = rel(s, r, 0, f); return [q[0], q[2]]; }; const out = { x: s.x + Math.sin(s.ry) * 20, z: s.z + Math.cos(s.ry) * 20 };
+    stand('salter', ...at2(-1.4, 0.8), out, 'idle', 'neutral', s.y); stand('murray', ...at2(1.4, 0.8), out, 'idle', 'neutral', s.y); stand('victorianist', ...at2(4.2, 0), out, 'idle', 'neutral', s.y); ['senior', 'firstyear', 'labor', 'grad', 'librarian', 'poet', 'comp', 'toolmaker'].forEach((id, i) => stand(id, ...at2(-7.5 + (i % 2) * 15 + (i < 4 ? 0 : i % 2 ? 1.4 : -1.4), 7 + (i >> 1) * 1.5), s, 'idle', 'neutral')); }, out() { sets('audience').set(0); DOG.show(false); } };
+/* The last picture is the empty driver's seat, with Figment on the hood of the car, looking back in through the windscreen at whoever is next. */
+const HOOD = () => T0('e5') + 0.62 * byId.e5.dur, dogOnHood = () => { const q = rel(hero(), -0.55, 0.93, 1.0), g = M('figment').group; DOG.pose('sit', 5 + A.t - T0('e1'), { at: [q[0], q[2], hero().ry + 2.8], look: rel(hero(), -0.36, 1.5, -0.3) }); if (g) { g.position.y += 0.93; g.updateMatrixWorld(true); } };
 const out20 = (r, up, f) => rel(stage(), r, up, f);
-BE.e1 = { in() { fx('applause', { vol: 0.5 }); anim('salter', 'talk'); }, /* from a little above, so that the dark edge of the big screen is not on their heads; then the whole board, with its words */
+BE.e1 = { in() { fx('applause', { vol: 0.5 }); anim('salter', 'talk', { fade: 0 }); /* at once: a moment ago they were sitting on the dock */ }, /* from a little above, so that the dark edge of the big screen is not on their heads; then the whole board, with its words */
   cam: cuts([[0, (k) => ({ p: mix3(out20(1.6, 2.6, 4.9), out20(1.5, 2.6, 4.7), k), l: out20(0.15, 1.25, 0.8), f: 34, h: 0.01 })], [0.42, (k) => ({ p: mix3(out20(-5.8, 3.8, 17.5), out20(-7, 4.2, 20), smooth(k)), l: out20(0.4, 3.35, 0), f: 48, h: 0.01 })]]) };
 BE.e2 = { in() { SSM.ROOM_QUESTIONS.forEach(r => SSM.hear(r.who, r.q)); anim('murray', 'talk'); }, cam: (k) => ({ p: mix3(out20(9, 5.5, 18), out20(7, 6.5, 19), k), l: out20(0, 4, -3), f: 44, h: 0.01 }) };
 BE.e3 = { in() { hud.card(null); anim('murray', 'talk'); }, cam: close('murray', 0.6, 2.2, 34, 0.12, 0.55) };
@@ -299,7 +384,7 @@ BE.e4 = { in() { anim('victorianist', 'talk'); face('victorianist', 'skeptic'); 
 BE.e5 = { in() { anim('salter', 'talk'); }, cam: cuts([[0, close('salter', -0.5, 2.2, 34, 0.12, 0.55)], [0.26, move([344.6, 2.95, 313.4], [345.4, 2.95, 312.8], [345, 1.7, 300], [345, 1.7, 300], 46)], [0.62, ride(hero, [[-0.36, 1.61, -0.36], [-0.36, 1.61, -0.31]], [-0.32, 0.80, 1.4], 88, 0.004)] /* the wheel and the stage, from in front of the string of flags on the roll bar */]) };
 
 /* What plays under each chapter. */
-const MUSIC = { open: 'citrus', type: 'citrus', click: 'swamp', paste: 'synergy', launch: 'public', approve: 'citrus', orchestrate: 'synergy', forecast: 'public', judge: 'storm', read: 'public', room: 'citrus' };
+const MUSIC = { open: 'citrus', type: 'citrus', click: 'swamp', paste: 'synergy', launch: 'public', approve: 'citrus', orchestrate: 'synergy', forecast: 'public', judge: 'storm', read: null /* only birds, until the walk begins: see `radio` in READ */, room: 'citrus' };
 
 /* ================================================================ THE CLOCK */
 let SHAKE = 0, scene = null, beat = null, seed = 0, hush = false; const cam = { p: new THREE.Vector3(), l: new THREE.Vector3(), q: new THREE.Vector3() };
@@ -311,13 +396,14 @@ const enterScene = (s) => { if (scene && scene !== s) { const o = SC[scene.id]; 
   SSM.game.state = Math.max(0, s.state); SSM.safe('auto.' + s.id + '.in', () => SC[s.id].in()); hud.state(s.state, SSM.STATES.map((x, i) => i < s.state)); hud.objective(s.name); if (M('audio').station) SSM.audio.station(MUSIC[s.id]);
   if (s.i && !A.seeking) hud.title({ kicker: s.state >= 0 && scenes.findIndex(q => q.state === s.state) === s.i ? 'STATE ' + (s.state + 1) + ' OF 7' : 'MEANWHILE', big: s.name, small: s.state >= 0 && scenes.findIndex(q => q.state === s.state) === s.i ? (SSM.STATES[s.state].sub || '') : '' }, 2.6); };
 
-/* What the hands do in the beats that need it. The quiet ones have open hands and no fidgets beside them. Fingers that make quotation marks are for the one line that is about the wording of a label. */
-const CALM = ['open', 'offer', 'heart'], HANDS = { a4: ['half', 'palm'], /* well above the handlebar; the other hand steers */ f3: CALM, j7: ['small', 'offer'], j8: ['open', 'up', 'offer'], j9: ['offer', 'small'], j10: ['offer', 'small', 'heart', 'offer'], d5: ['offer', 'quotes', 'small', 'open'], e1: ['open', 'offer'], e3: ['offer', 'heart', 'open'], e4: ['offer'], e5: ['open', 'offer'] };
+/* What the hands do in the beats that need it. The quiet ones have open hands and no fidgets beside them. */
+const hands = (b) => HANDS[b.id + ' ' + b.who] || HANDS[b.id];   /* one beat changes its speaker */
+const CALM = ['open', 'offer', 'heart'], HANDS = { a4: ['half', 'palm'], /* well above the handlebar; the other hand steers */ f3: CALM, j7: ['small', 'offer'], j8: ['open', 'up', 'offer'], j9: ['offer', 'small'], j10: ['offer', 'small', 'heart', 'offer'], d1: CALM, 'd2 salter': ['small'], d5: ['offer', 'small', 'open'], d6: ['small', 'offer'], d7: ['offer', 'open'], d8: ['small', 'offer'], d9: ['offer'], d10: ['small', 'offer'], d11: ['open', 'offer'], d13: ['offer'], e1: ['open', 'offer'], e3: ['offer', 'heart', 'open'], e4: ['offer'], e5: ['open', 'offer'] };
 const enterBeat = (i) => { if (who('salter')) who('salter').hold(null); const b = beats[i]; if (beat && beat.vote && beat !== b) settle(beat); if (b.s !== scene) enterScene(b.s); beat = b; A.i = i; const e = BE[b.id]; if (!b.card) hud.card(null); hud.choice(null);
   if (e && e.in) SSM.safe('auto.' + b.id + '.in', () => e.in());
   if (b.vote) { if (!A.seeking || i === A.goal || SSM.game.votes[b.vote] === undefined) { delete SSM.game.votes[b.vote]; count(b.vote, null); } hud.choice({ title: b.card.title || '', sub: b.card.sub || '', options: b.card.options.map(o => ({ label: o })), secs: Math.max(2, b.dur - 0.4), onPick: (n) => A.pick(n) }); if (b.card.k === 'photo') hud.card(b.card); }
   else if (b.card) hud.card(resolveCard(b.card));
-  for (const id in SSM.CAST) { const P = who(id); if (P && P.talk) P.talk(false); } if (b.who && who(b.who)) who(b.who).talk(true, HANDS[b.id]); M('people').still = !!HANDS[b.id]; speaking = true;
+  for (const id in SSM.CAST) { const P = who(id); if (P && P.talk) P.talk(false); } if (b.who && who(b.who)) who(b.who).talk(true, hands(b)); M('people').still = !!hands(b); speaking = true;
   const line = typeof b.say === 'function' ? b.say() : b.say, c = SSM.CAST[b.who]; hud.caption(line ? { who: c ? c.short || c.name : '', text: line, color: c ? c.color : '#fff' } : null); A.line = line; SSM.emit('beat', { i, b, line }); };
 let speaking = false;
 const resolveCard = (c) => { const o = typeof c === 'function' ? c() : c; return o.k === 'unseen' ? Object.assign({ items: SSM.UNSEEN }, o) : o; };
@@ -341,13 +427,13 @@ A.go = (d) => { const i = clamp(A.i + d, 0, beats.length - 1); if (d < 0 && A.t 
 A.chapter = (i) => i >= scenes.length ? finish() : A.seek(scenes[clamp(i, 0, scenes.length - 1)].t0 + 0.01);
 A.chapterNow = () => scene ? scene.i : 0;
 /* Someone touched the controls: hand over the car, here and now. */
-A.takeWheel = () => { if (!A.on) return; A.left = A.t; stop(); SSM.setMode('play', { from: 'auto', x: hero().x, z: hero().z }); };
+A.takeWheel = () => { if (!A.on) return; A.left = A.t; const garden = A.t >= T0('d0') && A.t < T0('d12'); stop(); if (garden) parked(160, 301, 0); /* the garden is on the screen, so the car waits at its gate, at the end of the lane */ SSM.setMode('play', { from: 'auto', x: hero().x, z: hero().z }); };
 A.resume = () => { const t = A.left || 0, v = Object.assign({}, SSM.game.votes); A.start(t || 0.001); const b = beats[A.i]; if (b.vote && v[b.vote]) A.pick(v[b.vote]); /* going back into a vote asks again, unless the room has answered */ };
 const stop = () => { A.on = false; M('people').still = false; if (who('salter')) who('salter').hold(null); SSM.slow = 1; if (scene && SC[scene.id].out) SSM.safe('auto.stop', () => SC[scene.id].out()); if (beat && beat.vote) hud.choice(null); hud.card(null); hud.caption(null); hud.letterbox(0); hud.fade(0); hud.clock(null); if (SSM.post) SSM.post.blur = 0; SSM.u.uPower.value = 1; if (M('audio').silence) SSM.audio.silence(false); scene = null; beat = null; for (const id of used) { const P = who(id); if (P) { P.stop(); P.show(false); } } used.clear(); for (const k in cars) if (cars[k].show) cars[k].show(false); };
 A.stop = stop;
 /* the last card counts only what the room itself said, or did not say */
-const finish = () => { if (A.done) return; A.done = true; A.t = TALK; const g = SSM.game, said = [0, 0, 0, 0]; for (const id of ['upload', 'route']) if (g.votes[id] != null) said[g.votes[id]]++; if (g.votes.butterfly === 3) said[3]++; hud.caption(null); hud.choice(null); hud.clock(null); SSM.emit('finished');
-  hud.card({ k: 'credits', lines: ['THANK YOU', 'Anastasia Salter and John Murray', '', 'This room: approved ' + said[1] + ', read first ' + said[2] + ', refused ' + said[3] + ', let the default run ' + said[0] + '.', 'Questions heard: ' + g.heard.length + '. Questions settled: 0.', ''].concat(SSM.CREDITS || [], ['Apart from the two of us, everyone here is invented. So is the bill. The quotations are real.']), foot: SSM.tell('Press W, A, S or D to take the wheel.', 'Tap TAKE THE WHEEL to go on by yourself.') }); };
+const finish = () => { if (A.done) return; A.done = true; A.t = TALK; const g = SSM.game, said = [0, 0, 0, 0]; for (const id of ['upload', 'route']) if (g.votes[id] != null) said[g.votes[id]]++; if (g.votes.label === 3) said[3]++; hud.caption(null); hud.choice(null); hud.clock(null); SSM.emit('finished');
+  hud.card({ k: 'credits', lines: ['THANK YOU', 'Anastasia Salter and John Murray', '', 'This room: approved ' + said[1] + ', read first ' + said[2] + ', refused ' + said[3] + ', let the default run ' + said[0] + '.', 'Questions heard: ' + g.heard.length + '. Questions settled: 0.', ''].concat(SSM.CREDITS || [], ['Apart from the two of us and the dog, everyone here is invented. So is the bill.', 'The quotations are real, and so is the garden.']), foot: SSM.tell('Press W, A, S or D to take the wheel.', 'Tap TAKE THE WHEEL to go on by yourself.') }); };
 
 const drawCam = (dt) => { if (!beat) return; const e = BE[beat.id], k = clamp((A.t - beat.t0) / beat.dur); let s = e && e.cam ? SSM.safe('auto.' + beat.id + '.cam', () => e.cam(k, A.t - beat.t0)) : null; if (!s) s = orbit(hero, 9, 3, 0.4, 0.8)(k);
   const c = SSM.camera, t = SSM.wall, h = (s.h || 0) + SHAKE; if (A.held) { seed += dt; } else seed = Math.max(0, seed - dt * 2); const sway = Math.sin(seed * 0.25) * 0.05; cam.p.set(...s.p); cam.l.set(...s.l); if (sway) cam.p.sub(cam.l).applyAxisAngle(UP, sway).add(cam.l);
@@ -356,7 +442,7 @@ const drawCam = (dt) => { if (!beat) return; const e = BE[beat.id], k = clamp((A
   cam.q.copy(cam.l).sub(cam.p); const d = cam.q.length(); if (d > 60) cam.q.multiplyScalar(60 / d); SSM.focus.copy(cam.p).add(cam.q); SHAKE *= Math.exp(-dt * 4); };
 const UP = new THREE.Vector3(0, 1, 0);
 
-SSM.module({ name: 'auto', order: 85, label: 'Writing the director\u2019s notes', api: A, build() { bigCone(0); }, update(d, time, dt) {
+SSM.module({ name: 'auto', order: 85, label: 'Writing the director\u2019s notes', api: A, build() { bigCone(0); stake(-1); }, update(d, time, dt) {
   if (!A.on || SSM.mode !== 'auto') return; A.rate = clamp(A.rate + (A.held ? -1 : 1) * dt / 0.9, 0, 1);
   if (!A.done) { A.t = Math.min(TALK, A.t + dt * smooth(A.rate)); if (A.t >= TALK) { if (beat && beat.vote) settle(beat); finish(); } }
   const i = A.i; if (!A.done && beat && A.t >= beat.t1 && i < beats.length - 1) enterBeat(i + 1); if (!beat) return;

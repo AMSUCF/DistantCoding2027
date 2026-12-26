@@ -755,6 +755,11 @@ const street = () => {
   gantry(-150, -1, [{ z: 4.6, w: 7.4, h: 3.0, t: ['I-4 EAST', 'EVENTUALLY'] }, { z: -4.6, w: 7.0, h: 3.0, t: ['I-4 WEST', 'ALSO EVENTUALLY'] }]); gantry(28, -1, [{ z: 4.8, w: 7.6, h: 3.2, t: ['BOOTCAMP', 'EXIT DIRECTLY BELOW'] }, { z: -4.4, w: 7.6, h: 3.2, t: ['ROAD WORK', 'SINCE BEFORE YOU', 'WERE HIRED'], bg: '#ff8a1f', fg: '#17172a' }]); gantry(300, -1, [{ z: 3, w: 9.5, h: 3.0, t: ['WELCOME BACK TO I-4', 'WE MISSED YOU, NARROWLY'] }]); gantry(-420, -1, [{ z: 4.4, w: 8.2, h: 3.0, t: ['EXPRESS LANE', 'SAME LANE, FASTER FEE'], bg: '#5b2f7a' }]);
 };
 
+/* The way to the garden: the name of the lane on a post, and further in one small painted board, the only sign the garden has. */
+const gardenSigns = () => { const [x0] = L.lanes[0].pts[0], nm = L.lanes[0].name;
+  at(x0 + 5.5, 251.3, PI, (b, f) => { const q = '#5b666e'; b.cyl(0, 0, 0, 0.045, 0.055, 2.67, q, { seg: 7, mat: 'gloss' }); cb(b, 0, 2.66, 0, 1.92, 0.36, 0.04, 0.015, '#0f4d30', { ao: 1 }); for (const s of [0, PI]) sg(f, 0, 2.68, s ? -0.026 : 0.026, 1.86, 0.32, { r: s, px: 150, draw: (c, W2, H2) => blade(nm, W2, H2, c) }); post(f, 0, 0, 0.1, 3); });
+  at(x0 - 5.7, 257.5, PI - 0.14, (b, f) => { const w = '#7a5a3e'; for (const s of [-1, 1]) cb(b, s * 0.72, -0.2, 0, 0.1, 1.42, 0.1, 0.02, w); cb(b, 0, 0.46, 0, 1.62, 0.62, 0.07, 0.03, '#e9e1cd', { ao: 1 }); for (const s of [0, PI]) sg(f, 0, 0.49, s ? -0.04 : 0.04, 1.54, 0.54, { r: s, px: 220, glow: false, draw: (c, W2, H2) => { box(c, 0, 0, W2, H2, '#efe8d6'); rr(c, H2 * 0.07, H2 * 0.07, W2 - H2 * 0.14, H2 * 0.86, H2 * 0.06, null, '#6f8f78', H2 * 0.025); tx(c, 'MIDDLE GROUNDS', W2 / 2, H2 * 0.5, 'sign', H2 * 0.42, W2 * 0.72, '#2f4a3a', { ls: 0.06 }); } }); solid(f, 0, 0, 1.6, 0.2, 1.1, 0, 'sign'); }); };
+
 /* ---------- billboards ---------- */
 const BW = 12.8, BH = 5.0;
 /* Seven sheets, pasted one over another as the advice changes. Each returns its own art. */
@@ -835,8 +840,8 @@ const update = (dt, t) => { const n = Math.floor(t * 8); if (n >> 1 !== sigTick)
   if (M.tubes && Math.abs(SSM.focus.x - tubes[0].x) < 260 && Math.abs(SSM.focus.z - tubes[0].z) < 260) poseTubes(t); };
 const build = () => {
   let tn = 0;
-  L.lots.forEach((l, id) => { const t = KIND[id] || l.type; if (t === 'strip' && SHOPS[id]) strip(l, id); else if (t === 'motel') motel(l, id); else if (t === 'office') office(l, id); else if (t === 'storage') storage(l, id); else if (t === 'church') (PLACES[id].kind === 'hall' ? hall : church)(l, id); else if (t === 'hotel') hotel(l, id); else if (t === 'tower') tower(l, tn++); });
-  street(); boards(); estates();
+  L.lots.forEach((l, id) => { if (l.gone) { drives.push([l.x - l.w / 2 + 2.4, 247.8, 4.4]); return; }   /* this one made way for the garden's lane; the lamps still think of its driveway */ const t = KIND[id] || l.type; if (t === 'strip' && SHOPS[id]) strip(l, id); else if (t === 'motel') motel(l, id); else if (t === 'office') office(l, id); else if (t === 'storage') storage(l, id); else if (t === 'church') (PLACES[id].kind === 'hall' ? hall : church)(l, id); else if (t === 'hotel') hotel(l, id); else if (t === 'tower') tower(l, tn++); });
+  L.garden.hide(() => { street(); boards(); estates(); }); gardenSigns();
   for (const k in chunks) chunks[k].done();
   for (const k in details) { const g = details[k].done(); g.traverse(m => { if (m.isMesh) { const q = m.geometry.boundingBox; g.userData.box = g.userData.box ? g.userData.box.union(q) : q.clone(); } }); if (g.userData.box) near.push(g); else SSM.world.remove(g); }
   movers();
